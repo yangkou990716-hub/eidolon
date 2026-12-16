@@ -1,8 +1,8 @@
-# 雙弦橋 · 3.3 支線原型
+# 雙弦橋 · 第三章支線
 
-對應 [Issue #5](https://github.com/yangkou990716-hub/eidolon/issues/5)。這個原型只驗證一段跨區回路。正式遊戲仍採用 [PR #3](https://github.com/yangkou990716-hub/eidolon/pull/3)，擴充範圍與發布時間等 [#4](https://github.com/yangkou990716-hub/eidolon/issues/4) 實測後再決定。
+對應 [Issue #5](https://github.com/yangkou990716-hub/eidolon/issues/5)。[PR #7](https://github.com/yangkou990716-hub/eidolon/pull/7) 已將這段跨區回路併入[正式遊戲](https://yangkou990716-hub.github.io/eidolon/?v=1df1c82)。想直接體驗可按[支線入口](https://yangkou990716-hub.github.io/eidolon/?v=1df1c82#duet)。實機與新手複驗仍由 [#4](https://github.com/yangkou990716-hub/eidolon/issues/4) 追蹤。
 
-[開啟獨立試玩頁](https://yangkou990716-hub.github.io/eidolon/duet/index.html#duet) 後按「進入雙弦橋」。從本分支下載 `dist/index.html` 離線玩時，先按「試玩雙弦橋」。起點是主線完成 31 次機關操作後可抵達的離合臺。試玩存檔與一般旅程分開，線上版連偏好設定也獨立。想重試另一條路，請在試玩模式選「暫停 → 重新開始」。
+[開啟獨立試玩頁](https://yangkou990716-hub.github.io/eidolon/duet/index.html#duet) 後按「進入雙弦橋」。從 main 下載 `dist/index.html` 離線玩時，先按「試玩雙弦橋」。起點是主線完成 31 次機關操作後可抵達的離合臺。試玩存檔與一般旅程分開，獨立試玩頁另存偏好設定。想重試另一條路，請在試玩模式選「暫停 → 重新開始」。
 
 > 雙輪合，倒庭鳴。雙輪分，左壁應。
 

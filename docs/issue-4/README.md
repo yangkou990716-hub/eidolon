@@ -1,8 +1,10 @@
 # 第三章實機與新手驗收
 
-2026 年 12 月 16 日（台灣時間） · [Issue #4](https://github.com/yangkou990716-hub/eidolon/issues/4) · [正式遊戲](https://yangkou990716-hub.github.io/eidolon/?v=caea094)
+2026 年 12 月 16 日（台灣時間） · [Issue #4](https://github.com/yangkou990716-hub/eidolon/issues/4) · [正式遊戲](https://yangkou990716-hub.github.io/eidolon/?v=1df1c82)
 
-[PR #3](https://github.com/yangkou990716-hub/eidolon/pull/3) 合併至 [3a6b420](https://github.com/yangkou990716-hub/eidolon/commit/3a6b4204171f590b5df0e8f7896a79ec56994e5c)。[caea094](https://github.com/yangkou990716-hub/eidolon/commit/caea09496d73c5103a9f0eade609d012a25c1e79) 把相同遊戲檔發到 Pages。正式版 SHA-256 為 `da88daf0befb2e616a4438fc828edbb5d6744d37bd90f90270bf34e946a9bf16`。後續試玩頁更新只改 `trial/index.html`。
+[PR #3](https://github.com/yangkou990716-hub/eidolon/pull/3) 合併至 [3a6b420](https://github.com/yangkou990716-hub/eidolon/commit/3a6b4204171f590b5df0e8f7896a79ec56994e5c)。[caea094](https://github.com/yangkou990716-hub/eidolon/commit/caea09496d73c5103a9f0eade609d012a25c1e79) 把相同遊戲檔發到 Pages。當時的 SHA-256 為 `da88daf0befb2e616a4438fc828edbb5d6744d37bd90f90270bf34e946a9bf16`。以下數據來自這個基準版本。
+
+[雙弦橋](https://github.com/yangkou990716-hub/eidolon/pull/7) 上線後，`trial/index.html` 仍保留原測試版本。若要量測新版，請從 main 重建測試頁，依報告中的版本分開統計。
 
 ## 公開版已驗證
 
@@ -45,7 +47,7 @@
 | D | 選測 | | | | |
 | E | 選測 | | | | |
 
-分類使用「操作不清楚」「找不到路」「知道目標但解不出謎」。先排查 P0 掉幀和碰撞，接著檢視 P1 鏡頭、路面和遠端回饋，再評估 P2 的文字、圖示和角色反應。測試未完成前保留 #4，不將 #5 原型併入正式版。
+分類使用「操作不清楚」「找不到路」「知道目標但解不出謎」。先排查 P0 掉幀和碰撞，接著檢視 P1 鏡頭、路面和遠端回饋，再評估 P2 的文字、圖示和角色反應。雙弦橋已發布，#4 保留至實測完成。
 
 ## 重建與本機統計
 

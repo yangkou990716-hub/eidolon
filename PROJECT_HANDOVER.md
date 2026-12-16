@@ -1,6 +1,6 @@
 # EIDOLON III.2 接手指南
 
-2026 年 12 月 16 日　版本 3.2.0「尋路之藝」
+2026 年 12 月 16 日　尋路之藝 · 雙弦橋更新
 
 ## 專案規則 · 僅使用 GitHub 與 GitHub Pages
 
@@ -9,6 +9,12 @@
 除非專案擁有者另有明確指示，請勿同步、部署或測試 ChatGPT Sites（GPT Site）。其登入與運作狀態不影響交付或驗收。
 
 詳見 [AGENTS.md](AGENTS.md)。
+
+## 雙弦橋已上線
+
+[正式首頁](https://yangkou990716-hub.github.io/eidolon/?v=1df1c82) 使用 [ecbd067](https://github.com/yangkou990716-hub/eidolon/commit/ecbd06747805ec62fb43d2898d1fc740cfc6be17) 的 `dist/index.html`，發佈提交為 [1df1c82](https://github.com/yangkou990716-hub/eidolon/commit/1df1c82ebb2c534237efcbfd0f8ecf05784eb21c)。標題仍顯示 III.2。兩種重力解法、進度遷移和復原步驟見[雙弦橋紀錄](docs/issue-5/)。
+
+[實機及新手驗收](docs/issue-4/) 仍待補測。保留 `trial/` 的原始測試基準及 `duet/` 的獨立預覽。正式首頁用 `#duet` 開支線時，試玩進度與主線分開儲存。
 
 ## 第三章修正進度
 
@@ -66,7 +72,7 @@ III.1 由原始單檔內嵌的 21 個模組及資產還原，重建檔案與原�
 ## 驗收標準與重跑
 
 - `npm test` 已通過。第一章 9 次操作、第二章 15 關 115 次、第三章最短主線 39 次、雙支線路徑 53 次、逐步提示 40 次。詳見 results。測試於記憶體建立進度，無需玩家檔案。
-- `node tests/graph.mjs --navigation` 檢驗 10,033 個主圖狀態、24,951 條轉移、23,452 個站位路線及 25,063 個預演結果。浮鐘另算。圖譜全可解不代表真實玩家找得到路。
+- `node tests/graph.mjs --navigation` 檢驗 17,289 個主圖狀態、42,951 條轉移、41,036 條站位路線及 43,111 個預演結果。浮鐘另算。圖譜全可解不代表真實玩家找得到路。
 - `node tests/flight.mjs` 覆蓋長按、取消、手動接管、重力、鏡頭、地圖及通關。`node tests/transfer.mjs` 覆蓋 III.1 格式與錯誤輸入。這些程式使用 DOM 模擬層，實體觸控仍要另外驗證。
 - `npm run bench` 量測軟體繪圖與地圖開合。`npm run gallery` 需要含基線提交的 Git 歷史，或使用 `npm run gallery -- /path/to/III.1/source` 指向已解壓的基線 source 目錄。輸出在 ../qa。不要把歷史測試入口留在遊戲模組內。
 - `npm run film` 使用 4 個程序、FFmpeg 與系統中文字型，依同一條輸入時間線建立無聲影片。預設在 ../qa/frames，建議留至少 1 GB 空間。重播約 65 秒，離線計算時間視機器而定。

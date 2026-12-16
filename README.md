@@ -10,9 +10,11 @@
 
 詳見 [AGENTS.md](AGENTS.md)。
 
-## 雙弦橋原型
+## 雙弦橋
 
-[直接試玩](https://yangkou990716-hub.github.io/eidolon/duet/index.html#duet) 或閱讀[重現步驟、畫面與測試紀錄](docs/issue-5/)。本分支的離線版在標題畫面選「試玩雙弦橋」，再選「進入雙弦橋」。試玩使用獨立存檔。
+[開始遊戲](https://yangkou990716-hub.github.io/eidolon/?v=1df1c82) · [直接進入雙弦橋](https://yangkou990716-hub.github.io/eidolon/?v=1df1c82#duet) · [操作、畫面與測試紀錄](docs/issue-5/)
+
+第三章接通歸途迴廊後，可以回到初始鉸橋找出隱藏捷徑。想直接體驗支線，在標題畫面選「試玩雙弦橋」，再選「進入雙弦橋」。試玩進度獨立保存。
 
 ## 開始遊戲
 

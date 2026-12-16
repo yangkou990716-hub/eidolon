@@ -77,7 +77,7 @@ function tile(id,parent){
  if(!['e','r','f','end','v'].includes(id))shaft(b,2.41,length)
  }
  if(['a','v','hub','p','j','c','key','s','d','z','out','end'].includes(id)){
- let a=id==='hub'?PI/6:['c','v','out'].includes(id)?PI/4:['p','j','d','s','z'].includes(id)?H:0
+ let a=id==='hub'?PI/6:id==='v'?-PI/4:['c','out'].includes(id)?PI/4:['p','j','d','s','z'].includes(id)?H:0
  b.save(0,0,0,0,a)
  for(let side of sides){
   b.cyl(pearl,side*2.43,.48,0,.297,.86,8,.188)
@@ -131,7 +131,13 @@ function deck(length,kind){
  if(kind==='aqua'){
   b.box(teal,0,.036,d/2,.93,.08,d)
   for(let k of sides)b.box(brass,k*.46,.086,d/2,.092,.1,d)
- }else beam(b,.05,d-.05)
+ }else{
+  beam(b,.05,d-.05)
+  if(kind==='duet'){
+   for(const k of sides)b.box(blue,k*.78,.055,d/2,.09,.07,d)
+   for(let i=1;i<12;i++)b.box(gold,0,.067,d*i/12,.33,.06,.33,0,PI/4)
+  }
+ }
  }
  return b
 }
@@ -144,6 +150,28 @@ export function build(){
  let sail=group(root,0,0,-50),socket=group(sail,0,0,12),wheel=group(root,24,10,-50),arm=group(wheel,0,-10,0)
  let drum=group(root,-48,6,-98),railcar=group(drum,0,8,0)
  for(let id of Object.keys(names))if(id!=='o')nodes[id]=tile(id,id==='n'?socket:id==='u'?arm:id==='room'?railcar:id==='end'?dawn:root)
+ // Matching paired arcs hang above the two inverted docks. They are
+ // completely outside the head clearance of every entrance.
+ const resonators=['v','l'].map(id=>{
+  const pivot=group(nodes[id],0,4.35,0)
+  const f=new Batch()
+  for(const side of sides){
+   f.save(side*.65,0,0,0,0,side*.42)
+   f.rim(brass,0,0,0,1.32,.12,.13,32).rim(blue,0,.085,0,1.26,.052,.052,32)
+   f.restore()
+  }
+  f.ball(light,0,0,0,.22,.22,.22,10)
+  mesh(f,pivot);halo(pivot,0,0,0,2.65,blue,.68)
+  return pivot
+ })
+ events.push((s,t)=>{
+  for(const [i,m] of resonators.entries()){
+   m.visible=!!s.link&&s.duet>0
+   if(!m.visible)continue
+   m.scale.setScalar(s.duet)
+   m.rotation.set(.86,(i?-1:1)*t*.23,0)
+  }
+ })
  let vp=new Batch();shaft(vp,2.41,25)
  let plunger=mesh(vp,nodes.v)
  events.push((s,t,end)=>plunger.scale.y=1-.96*smooth(end*2.31))
@@ -633,7 +661,11 @@ export function build(){
    let same=e1.some(([i,j])=>a===i&&b===j)&&[a,b].every(i=>!['x','y','z','r','a'].some(c=>old[i][c]!==newp[i][c]))
    bridge(a,b,k,old,same?1:1-smooth(u/.143))
   }
-  for(let [a,b,k] of e1)if(u>.81&&!links.get(a+'-'+b+'-'+k)?.visible)bridge(a,b,k,newp,smooth((u-.81)/.19))
+  for(let [a,b,k] of e1){
+   if(links.get(a+'-'+b+'-'+k)?.visible)continue
+   const extent=anim.kind==='duet'&&k==='duet'?smooth((u-.3)/.44):smooth((u-.81)/.19)
+   if(extent>0)bridge(a,b,k,newp,extent)
+  }
  }
  let pt=p[id]
  lamp.position.set(pt.x,pt.y,pt.z);lamp.rotation.z=pt.r*H
@@ -649,7 +681,7 @@ export function build(){
  // Thin ornaments do not pump the camera. The fragment mask keeps the
  // approach visible even before the damped boom finishes its travel.
  let hit=v(),box=new T.Box3(),ray=new T.Ray(),inv=new T.Matrix4(),center=v(),dir=v(),cells=new WeakMap(),last=0,pull=0
- function trim(foot,id,wide,t,dest=null,steady=false){
+ function trim(foot,id,wide,t,dest=null,steady=false,duet=false){
   let eye=cam.position,focus=foot.clone().addScaledVector(cam.up,.93)
   root.updateMatrixWorld()
   let along=eye.clone().sub(focus),length=along.length(),depth=-focus.clone().applyMatrix4(cam.matrixWorldInverse).z
@@ -657,6 +689,7 @@ export function build(){
   let limit=length,obstacles=0
   const protectedFloor=new Set()
   if(nodes[id].children[0])protectedFloor.add(nodes[id].children[0])
+  if(duet)for(let dock of ['v','l'])nodes[dock].traverse(m=>protectedFloor.add(m))
   if(dawn.visible)for(let k of ['o','w','c','end'])protectedFloor.add(nodes[k].children[0])
 
   for(let [k,n] of Object.entries(nodes)){

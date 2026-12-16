@@ -114,7 +114,7 @@ function inspect(s){
  })
  for(const [a,b,kind] of bridges(s)){
   const A=g.p[a],B=g.p[b]
-  const sig=JSON.stringify([A,B,kind])
+  const sig=JSON.stringify([A,B,kind,kind==='duet'?[s.orbit,s.flip,s.roll,s.final]:null])
   if(seen.has(sig))continue
   seen.add(sig)
   const p=atPoint(A),q=atPoint(B),normal=up(A),d=p.distanceTo(q)
@@ -138,6 +138,10 @@ function inspect(s){
 }
 let s=initial
 inspect(s)
-for(const [i,k] of search(s,'a').list){s=options(s,i)[k].next;inspect(s)}
+for(const [i,k] of search(s,'a').list){
+ s=options(s,i)[k].next;inspect(s)
+ // Check the deck while every endgame alignment along the solution changes.
+ if(s.link)inspect({...s,duet:1})
+}
 inspect({...initial,gate:1,valve:1,reverse:1,water:2,wheel:2,v8:4,v5:4})
 console.log('Distinct spans and mesh ray samples',seen.size,samples)

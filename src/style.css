@@ -197,6 +197,7 @@ h1 span{color:var(--gold);letter-spacing:.07em}
 .iii #title #third{background:#ffdfa4;border-radius:32px;min-height:52px;min-width:220px;padding:0 21px;box-shadow:0 6px 30px #01122345;color:#132736;text-shadow:none;font-weight:600}
 .iii #title #third:before,.iii #title #third:after{display:none}
 .iii #title #third:hover{background:#fff2cd}
+.iii #title .duet{color:#98ede1;min-height:44px;font-size:16px;letter-spacing:.18em;padding:7px 18px;border-bottom:1px solid #88dcca70}
 .iii #title #part,.iii #title #begin,.iii #menu button{min-height:44px}
 .iii #menu,.iii #menu *{touch-action:pan-y}
 .iii #menu{overflow-y:auto;padding: max(12px,env(safe-area-inset-top)) 14px max(15px,env(safe-area-inset-bottom))}

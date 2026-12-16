@@ -10,6 +10,10 @@
 
 詳見 [AGENTS.md](AGENTS.md)。
 
+## 雙弦橋原型
+
+[直接試玩](https://yangkou990716-hub.github.io/eidolon/duet/index.html#duet) 或閱讀[重現步驟、畫面與測試紀錄](docs/issue-5/)。本分支的離線版在標題畫面選「試玩雙弦橋」，再選「進入雙弦橋」。試玩使用獨立存檔。
+
 ## 開始遊戲
 
 下載 [離線遊戲](https://github.com/yangkou990716-hub/eidolon/raw/refs/heads/main/dist/index.html)，用支援 JavaScript 的瀏覽器開啟。也可以下載儲存庫 ZIP，解壓後開啟 `dist/index.html`。網頁包含三章、字型、繪圖引擎與音效程式，遊玩時不需安裝套件。第三章為本次更新的重點。

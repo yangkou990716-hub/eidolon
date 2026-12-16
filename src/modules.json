@@ -16,6 +16,8 @@
   "./navigation.js",
   "./chart.js",
   "./living.js",
+  "./support.js",
+  "./portals.js",
   "./cosmos.js",
   "./migration.js",
   "./passage.js",

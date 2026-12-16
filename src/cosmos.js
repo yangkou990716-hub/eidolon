@@ -1,3 +1,5 @@
+import {profile,widthOf,steps,pierRadius} from './support.js'
+import {doorway} from './portals.js'
 import {tools,intro} from './navigation.js'
 import {area,options} from './instrument.js'
 import {living} from './living.js'
@@ -24,8 +26,9 @@ function pine(b,x,y,z,h){
 function plant(b,x,y,z,n=13){
  for(let j=0;j<n;j++)b.box(j%3?leaf:0x91ac69,x+.094*sin(j*2),y-.148*j,z+.08*cos(j),.19,.29,.06,j*1.4,j%2?.63:-.72)
 }
-function leaves(b,r,count){
+function leaves(b,r,count,clearSockets=false){
  polar(count,(a,j)=>{
+ if(clearSockets&&Math.min(Math.abs(r*cos(a)),Math.abs(r*sin(a)))<1.5)return
  b.save(0,0,0,0,a)
  b.ball(j%2?leaf:0x75a054,0,.02,r,.62,.39,.46,7)
  if(!(j%3))b.ball(j%2?0xe88632:0xffbd53,.14,.3,r,.2,.22,.23,7)
@@ -59,10 +62,14 @@ function cap(b,r,y){
  finial(b,0,y+r,0,1.8)
 }
 const templates={}
+function solid(tile,x,z,r,active){
+ ;(tile.userData.solids??=[]).push({x,z,r,active})
+}
 function tile(id,parent){
  let kind=['g','s','f','r','e','m','z','x','i','k'].includes(id)?2:['t','u','n','room','h','turn','l','key','c','bolt'].includes(id)?1:0
  let g=group(parent),b=new Batch()
- if(!templates[kind]){engraved(b,3.04,kind);templates[kind]=mesh(b,g)}
+ g.userData.solids=[]
+ if(!templates[kind]){engraved(b,pierRadius(id),kind);templates[kind]=mesh(b,g)}
  else g.add(templates[kind].clone())
  b=new Batch()
  if(['v','a','p','j','l','hub','arc','s','f','r','e','d','out','c','bolt','end'].includes(id)){
@@ -70,25 +77,28 @@ function tile(id,parent){
  if(!['e','r','f','end','v'].includes(id))shaft(b,2.41,length)
  }
  if(['a','v','hub','p','j','c','key','s','d','z','out','end'].includes(id)){
- let a=id==='p'||id==='j'||id==='d'||id==='s'?H:0
+ let a=id==='hub'?PI/6:['c','v','out'].includes(id)?PI/4:['p','j','d','s','z'].includes(id)?H:0
  b.save(0,0,0,0,a)
  for(let side of sides){
   b.cyl(pearl,side*2.43,.48,0,.297,.86,8,.188)
   b.cyl(brass,side*2.43,.95,0,.245,.122,8)
   b.ball(light,side*2.43,1.2,0,.116,.246,.116,8)
+  solid(g,side*2.43*cos(a),-side*2.43*sin(a),.30)
   halo(g,side*2.43*cos(a),1.24,-side*2.43*sin(a),2.36)
  }
  b.restore()
  }
  if(['m','g','s','r','f','e','z'].includes(id)){
  for(let k of sides){
+  solid(g,k*1.97,1.63,.35)
   pine(b,k*1.97,.1,1.63,2.3+sin(id.charCodeAt(0)+k)*.86)
   plant(b,k*2.47,.16,1.76,15)
  }
- if(id!=='m')leaves(b,2.91,17)
+ if(id!=='m')leaves(b,2.91,17,true)
  }
  if(['w','m','k','b','door','room','x'].includes(id)){
  for(let k of sides)for(let j of sides){
+  solid(g,k*2.13,j*2.13,.21)
   b.cyl(slate,k*2.13,.68,j*2.13,.189,1.36,8,.134)
   b.cyl(brass,k*2.13,1.38,j*2.13,.21,.112,8)
   b.cyl(light,k*2.13,1.59,j*2.13,.156,.315,6,.02)
@@ -109,15 +119,15 @@ function tile(id,parent){
  return g
 }
 function deck(length,kind){
- let b=new Batch(),d=length
+ let b=new Batch(),d=length,width=widthOf(kind)
  if(kind==='stair'){
- for(let j=0;j<28;j++){
-  let w=d/28,y=6*(j+.5)/28
-  b.box(pearl,0,y-.24,w*(j+.5),4.33,.42,w+.018).box(brass,0,y-.122,w*j+.04,4.36,.175,.11)
+ for(let j=0;j<steps;j++){
+  let w=d/steps,y=6*(j+.5)/steps
+  b.box(pearl,0,y-.24,w*(j+.5),width,.42,w+.018).box(brass,0,y-.122,w*j+.04,4.36,.175,.11)
   for(let k of sides)b.box(j%4?gold:light,1.89*k,y-.012,w*(j+.5),.083,.052,w+.02)
  }
  }else{
- span(b,0,d,kind==='aqua'?3.63:3.14)
+ span(b,0,d,width)
  if(kind==='aqua'){
   b.box(teal,0,.036,d/2,.93,.08,d)
   for(let k of sides)b.box(brass,k*.46,.086,d/2,.092,.1,d)
@@ -130,7 +140,7 @@ export function build(){
  let root=group(scene),nodes={},events=[],far=[],sight=[],structures=[],atmos=[],rail=[],dawn=group(root)
  let prev=scene.children.length,hg=hinge(0,0,true),hframe=group(root)
  for(let item of scene.children.slice(prev))hframe.add(item)
- nodes.o=hg.pivot
+ nodes.o=hg.pivot;nodes.o.userData.solids=[]
  let sail=group(root,0,0,-50),socket=group(sail,0,0,12),wheel=group(root,24,10,-50),arm=group(wheel,0,-10,0)
  let drum=group(root,-48,6,-98),railcar=group(drum,0,8,0)
  for(let id of Object.keys(names))if(id!=='o')nodes[id]=tile(id,id==='n'?socket:id==='u'?arm:id==='room'?railcar:id==='end'?dawn:root)
@@ -143,16 +153,18 @@ export function build(){
   let cap=[8,5,3][j],x=24+12*j,station=nodes[id],tower=nodes['tower'+cap]
   let b=new Batch();b.cyl(slate,0,-.93,0,2.78,.43,24)
   for(let d of sides){
-   b.cyl(teal,2.31*d,1.16,0,.245,2.34,10)
-   for(let i=0;i<cap;i++)b.cyl(brass,2.31*d,.35+2*i/cap,0,.257,.065,10)
-   b.cyl(gold,2.31*d,2.44,0,.34,.21,10,.15)
+   solid(station,1.72*d,-1.65,.34)
+  b.save(1.72*d,0,-1.65)
+  b.cyl(teal,0,1.16,0,.245,2.34,10)
+   for(let i=0;i<cap;i++)b.cyl(brass,0,.35+2*i/cap,0,.257,.065,10)
+   b.cyl(gold,0,2.44,0,.34,.21,10,.15).restore()
   }
   mesh(b,station)
   let basin=mesh(new Batch().cyl(blue,0,.07,0,1.62,.134,32),station,0,.097,0)
   let b2=new Batch();shaft(b2,2.24,46)
   for(let i=0;i<cap;i++)b2.cyl(brass,0,-2.54-i*1.72,0,2.25,.22,12)
   mesh(b2,tower)
-  let water=mesh(new Batch().cyl(blue,0,.5,0,.236,1,12),station,2.31,.17,0)
+  let water=mesh(new Batch().cyl(blue,0,.5,0,.236,1,12),station,1.72,.17,-1.65)
   events.push(s=>{
    let v=s['v'+cap];basin.visible=v>.001;basin.scale.setScalar(Math.sqrt(.23+.77*v/cap))
    water.scale.set(1.21,Math.max(.001,v/cap*2.12),1.21)
@@ -168,9 +180,10 @@ export function build(){
  let chapel=new Batch()
  for(let d of sides){
   chapel.save(0,0,d*4.33,0,H);arch(chapel,0,5.2,0,4.67,27,.92,1.42);chapel.restore()
+  solid(nodes.chime,1.2,d*2.3,.47)
   pine(chapel,1.2,0,d*2.3,4.15)
  }
- cap(chapel,5.61,9.78);leaves(chapel,3.1,22)
+ cap(chapel,5.61,9.78);leaves(chapel,3.1,22,true)
  mesh(chapel,nodes.chime)
  let pair=bg(orrery(root,64,23,-26,3.14,true));pair.rotation.y=H
  const backdrop=(b,x=0,y=0,z=0,hide=true)=>{
@@ -263,16 +276,20 @@ export function build(){
    b.restore()
   })
   b.cyl(teal,0,0,0,1.57,1.57,16).cyl(brass,0,0,0,1.67,.59,16);b.restore()
+  // The moving bucket docks through the wheel along its local X axis.
+  doorway(b,[-2,-12.7,-2.4],[2,-7.3,2.4])
   let o=mesh(b,wheel,d*3.73,0,0);sight.push(o)
  }
  b=new Batch().save(0,0,0,0,0,H).cyl(ink,0,0,0,1.08,14.2,16).restore()
  polar(24,a=>b.save(0,0,0,a).box(brass,0,10.94,0,7.28,.11,.16).restore())
+ doorway(b,[-5,-12.7,-3],[5,-7.3,3])
  let spokes=mesh(b,wheel);sight.push(spokes)
  b=new Batch()
  b.cyl(brass,0,-2.24,0,1.68,.38,16).cyl(teal,0,-2.99,0,1.16,1.26,16,1.53)
  mesh(b,nodes.u)
  for(let d of sides){
- let bucket=mesh(new Batch().cyl(blue,0,.14,0,.47,.26,16).hoop(gold,0,.24,0,.48,.043),nodes.u,d*2.14,.1,0)
+ let bucket=mesh(new Batch().cyl(blue,0,.14,0,.47,.26,16).hoop(gold,0,.24,0,.48,.043),nodes.u,d*1.8,.1,-1.53)
+ solid(nodes.u,d*1.8,-1.53,.5,s=>s.water===1)
  events.push(s=>bucket.visible=s.water>.5&&s.water<1.5)
  }
  let cistern=mesh(new Batch().cyl(blue,0,0,0,.63,8.41,14),root,33.4,5.52,-60)
@@ -344,8 +361,8 @@ export function build(){
  }
  b=new Batch()
  for(let j=0;j<3;j++)b.box(j===1?blue:sea,(j-1)*.45,-15,0,.484,30,.24)
- let stream=mesh(b,root,-26.78,19.95,-98)
- let wheel2=group(root,-30.2,11.22,-98)
+ let stream=mesh(b,root,-29.08,19.95,-104)
+ let wheel2=group(root,-32.5,11.22,-104)
  for(let d of sides){
  let b=new Batch();b.save(0,0,0,H);band(b,6.74,52,.53,.38,teal);gear(b,4.97,.27,.39,32);b.restore()
  mesh(b,wheel2,0,0,d*1.53)
@@ -365,12 +382,17 @@ export function build(){
  sight.push(gardenDrum)
  events.push(s=>gardenDrum.rotation.z=-PI*s.garden)
  // Pearled cage with a moving roof, an internal axial rail and an independent gimbal.
+ // Two radial doorways rotate with the cage. The other exits run axially.
  for(let j=0;j<=3;j++){
   let b=new Batch();b.save(0,0,0,H)
   band(b,12.19,72,.89,1.1,j%2?teal:ivory)
   b.rim(gold,0,0,0,10.88,.126,.56,72)
   polar(16,(a,k)=>b.save(0,0,0,0,a).box(k%4?brass:ink,0,0,10.99,k%4?.23:1.06,1.22,1.67).restore())
-  b.restore();sight.push(mesh(b,drum,0,0,9*j-1.5))
+  b.restore()
+  const z=9*j-1.5
+  for(let dock of [0,12])if(Math.abs(dock-z)<3)
+   doorway(b,[0,5.42,dock-z-1.85],[17,10.58,dock-z+1.85])
+  sight.push(mesh(b,drum,0,0,z))
  }
  polar(8,(a,j)=>{
  let b=new Batch()
@@ -382,16 +404,20 @@ export function build(){
    arch(b,0,0,0,4.56,2.44,.45,.63);b.restore()
   }
  }
+ if(j===7){
+  for(let z of [0,12])doorway(b,[-4,-4,z-1.85],[4,4,z+1.85])
+ }
  let m=mesh(b,drum,-11.51*sin(a),11.51*cos(a),0)
  m.rotation.z=a;sight.push(m)
  })
  b=new Batch()
  for(let d of sides){
- b.box(brass,d*2.41,10.11,12,.34,.38,29)
- for(let j=0;j<42;j++)b.box(ink,d*2.41,10.02,j*.663-1.27,.47,.39,.23)
+ b.box(brass,d*2.41,11.11,12,.34,.38,29)
+ for(let j=0;j<42;j++)b.box(ink,d*2.41,11.02,j*.663-1.27,.47,.39,.23)
  }
  mesh(b,drum)
  b=new Batch();b.save(0,0,0,H);band(b,4.91,56,.42,.74,slate);b.restore()
+ for(let d of sides)doorway(b,[d*4.7-1,-2.6,-2],[d*4.7+1,2.6,2])
  let rr=mesh(b,railcar);sight.push(rr)
  events.push(s=>rr.rotation.z=-s.inside*PI)
  b=new Batch()
@@ -413,7 +439,7 @@ export function build(){
  let o=backdrop(b,-33.33+13.33*j,0,-26);o.rotation.z=PI
  events.push(s=>{o.position.y=mix(20.1,7.8,s.link)-s.final*7.2;o.scale.y=1-.96*smooth(s.final*1.8)})
  }
- for(let [x,z,r] of [[-40,-50,7.16],[-40,-62,5.49]]){
+ for(let [x,z,r] of [[-40,-46.1,7.16],[-40,-58.5,5.49]]){
  let b=new Batch().save(0,0,0,H);band(b,r,64,.57,.72);b.restore()
  let m=mesh(b,root,x,0,z);sight.push(m);events.push(s=>m.rotation.z=s.return*H-s.link*PI)
  }
@@ -454,22 +480,29 @@ export function build(){
  // moving part retract. None are walkable until their locking pins settle.
  let links=new Map(),segments=new Map()
  function bridge(i,j,kind,p,f){
-  let a=p[i],b=p[j],start=i==='o'?6.98:2.64,stop=j==='o'?6.98:2.64
-  if(i==='turn'||j==='turn'){start=2.41;stop=2.41}
-  let delta=v(b.x-a.x,b.y-a.y,b.z-a.z).applyAxisAngle(v(0,0,1),-a.r*H)
-  let len=Math.hypot(delta.x,delta.z)-start-stop
-  if(len<.01)return
-  let key=i+'-'+j+'-'+kind,segkey=kind+len.toFixed(2)
+  if(f<=.001)return
+  const {a,start,length,yaw}=profile(p[i],p[j],kind)
+  if(length<.01)return
+  const key=i+'-'+j+'-'+kind,segkey=kind+length.toFixed(4)
   let g=links.get(key)
-  if(!g){
-   g=group(root);let o
-   if(segments.has(segkey)){o=segments.get(segkey).clone();g.add(o)}
-   else{let b=deck(len,kind);o=mesh(b,g);segments.set(segkey,o)}
-   o.position.z=start;o.userData.landmark=true;o.userData.lane=true
-   links.set(key,g)
+  if(!g){g=group(root);links.set(key,g)}
+  // The same sockets can have multiple lengths. Retain one mesh per link,
+  // but choose the deck geometry from the current, locked endpoint poses.
+  if(g.userData.deck!==segkey){
+   let deckMesh=segments.get(segkey)
+   if(!deckMesh){
+    deckMesh=mesh(deck(length,kind),g)
+    g.remove(deckMesh)
+    segments.set(segkey,deckMesh)
+   }
+   if(!g.children.length)g.add(deckMesh.clone())
+   const surface=g.children[0]
+   surface.geometry=deckMesh.geometry
+   surface.position.z=start;surface.userData.landmark=true;surface.userData.lane=true
+   g.userData.deck=segkey
   }
-  g.visible=f>.001;g.position.set(a.x,a.y,a.z)
-  g.rotation.set(0,Math.atan2(delta.x,delta.z),a.r*H,'ZYX')
+  g.visible=true;g.position.set(a.x,a.y,a.z)
+  g.rotation.set(0,yaw,a.r*H,'ZYX')
   g.children[0].scale.z=f
  }
  let lamp=mesh(new Batch().rim(light,0,0,0,2.024,.042,.036,64).rim(gold,0,0,0,2.169,.021,.033,64),root)
@@ -489,7 +522,7 @@ export function build(){
  const cyan=0x76e9dc,beacons=[],linksOn=[]
  let bell=new Batch()
  for(const d of [-1,1]){
-  let x=3.64*d
+  let x=3.64*d;solid(nodes.o,x,0,.47)
   bell.cyl(ink,x,.19,0,.47,.41,8).cyl(gold,x,.42,0,.43,.06,8)
   bell.cyl(teal,x,1.29,0,.17,1.72,8).cyl(brass,x,2.11,0,.32,.19,8)
   bell.hoop(gold,x,2.98,0,.8,.054,0,0,24)
@@ -507,6 +540,7 @@ export function build(){
  const sample=sign.bake(nodes.c,1.99,0,1.3)
  for(let id of Object.keys(nodes)){
   if(!tools[id])continue
+  solid(nodes[id],1.99,1.3,.39,s=>!!options(s,id).length)
   const m=id==='c'?sample:sample.clone()
   if(id!=='c')nodes[id].add(m)
   let glow=halo(nodes[id],1.99,1.14,1.38,2.4,cyan,.65)
@@ -733,5 +767,5 @@ export function build(){
    else o.geometry=g
   })
  }
- return {root,nodes,apply,trim,hg,detail,guide}
+ return {root,nodes,links,apply,trim,hg,detail,guide}
 }

@@ -104,7 +104,8 @@ export function living({root,nodes,events,drum,sail,hframe}){
    tree(b,-d*1.4,0,0,j===1?11:7+j,0)
    for(let k=-3;k<4;k++)garland(b,-d*4.96,.08,k*1.31,7+Math.floor(r()*17))
    b.restore()
-   place(b,x,j===1?11:-1+j,z,root,false)
+   // Lower the western hanging garden clear of the inverted arc-to-court crossing.
+   place(b,x,j===1?11:d<0&&j===2?-17:-1+j,z,root,false)
    let weight=new Batch().box(bronze,0,0,0,3.2,11,3.2).box(rust,0,-.21,0,3.45,8,3.47)
    for(let z of [-1,1])weight.box(gold,0,-.2,z*1.77,.26,8,.16).cyl(brass,z*1.12,17,0,.11,34,8)
    for(let h of [-5,-3,3,5])weight.box(brass,0,h,0,3.73,.39,3.72)

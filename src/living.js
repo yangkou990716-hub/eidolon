@@ -1,0 +1,273 @@
+// Regional masonry, suspended orchards, a barrel organ, glass vaults and the dawn sail.
+// All positions are in the same coordinate system as the docking model.
+import {T,v,group,Batch,halo,PI,H,TAU,clamp,sin,cos,smooth,mix,ivory,pearl,old,slate,ink,teal,brass,gold,light} from './world.js'
+import {gear,arch} from './works.js'
+const sides=[-1,1],jade=0x175656,bronze=0x734431,iron=0x292027,ox=0x24746a,plum=0x51354f,
+  stone=0xd8a177,rust=0xa04428,sea=0x84c8c2,mint=0xade0d8,blue=0x60e7ed
+let seed=71861
+function r(){seed=(Math.imul(1664525,seed)+1013904223)>>>0;return seed/4294967296}
+const choose=a=>a[Math.floor(r()*a.length)]
+function stick(b,c,x,y,z,u,v,w,width,taper=.74){
+ let h=Math.hypot(u-x,v-y,w-z),a=Math.atan2(u-x,w-z)
+ b.save((x+u)*.5,(y+v)*.5,(z+w)*.5,Math.acos((v-y)/h),a).cyl(c,0,0,0,width,h,6,width*taper).restore()
+}
+// Tessellated petal clumps with upward-facing highlight facets.
+function crown(b,x,y,z,R,palette){
+ for(let j=0;j<19;j++){
+  let t=j*2.39996,h=Math.sqrt(j/19),u=x+R*h*cos(t),w=z+R*h*sin(t),v=y+R*(.32-h*.44+r()*.28),d=R*(.25+r()*.29)
+  let color=choose(palette)
+  for(let a=0;a<6;a++){
+   let A=t+a*PI/3,B=t+(a+1)*PI/3
+   let U=[u+d*cos(A),v,w+d*sin(A)],V=[u+d*cos(B),v,w+d*sin(B)]
+   b.face(color,[u,v+.57*d,w],V,U,[u,v+.57*d,w],.79+.21*r())
+   b.face(color,[u,v-.64*d,w],U,V,[u,v-.64*d,w],.59+.19*r())
+  }
+  let fluff=b.i.length
+  for(let a=0;a<7;a++){
+   let t=r()*TAU,i=u+d*cos(t),k=w+d*sin(t),m=v+d*(r()-.4),q=d*(.08+r()*.27)
+   b.face(choose(palette),[i-q,m,k],[i,m+q,k-q],[i+q,m+.3*q,k],[i,m-q,k+q])
+  }
+  b.fine.push(fluff,b.i.length)
+ }
+}
+function tree(b,x,y,z,h,theme){
+ const palette=[[0xdd5834,0xf77a36,0xffb340,0xf6a949,0xd24b20],[0x216450,0x289469,0x5eae60,0x9bbe4e,0x16624f],[0xf06986,0xff9186,0xffb4a2,0xffd6bf,0xdd3f62],[0xba4162,0xf68a67,0x80305a,0xd94664]][theme]
+ b.save(x,y,z,0,r()*TAU)
+ stick(b,0x614130,0,-.15,0,h*.08,h*.44,0,h*.074)
+ for(let i=0;i<5;i++){
+  let a=i*2.4,q=h*(i===4?.08:.21+r()*.19),u=q*cos(a),w=q*sin(a),v=h*(.6+r()*.25+(i===4?.26:0))
+  stick(b,0x654035,.08*h,h*.41,0,u*.76,v*.71,w*.8,h*.041,.5)
+  stick(b,0x673735,u*.76,v*.71,w*.8,u,v,w,h*.024,.38)
+  crown(b,u,v,w,h*(.23+r()*.11),palette)
+ }
+ for(let j=0;j<6;j++)stick(b,bronze,.018*h,.16*h,0,h*.18*sin(j),0,h*.18*cos(j),.045*h,.07)
+ b.restore()
+}
+function garland(b,x,y,z,n){
+ for(let i=0;i<n;i++){
+  let a=i*.117+.27*sin(i*.47+x),h=y-.33*i,u=x+.22*sin(a*2.1)
+  b.box(0x36472b,u,h,z,.073,.47,.06,0,.21*cos(a*2))
+  for(let d of sides)b.box(choose([0x236151,0x4e843a,0x87b343,0x388354]),u+.13*d,h+.1*d,z+.02,.23,.52,.09,a,d*.76)
+ }
+}
+function lightwell(b,x,z,R,h){
+ b.save(x,0,z)
+ for(let i=0;i<12;i++){
+  b.save(0,0,0,0,TAU*i/12)
+  b.box(i%3?iron:bronze,0,-13,R,2*R*.276,h,2)
+  for(let y of [-29,-13,3,19])b.box(i%2?ox:bronze,0,y,R-1,2*R*.276,.85,.76).box(brass,0,y+.52,R-1.2,2*R*.276,.12,.56)
+  b.box(ox,-.16*R,-10,R-1.22,.38,h,.42)
+  b.box(light,-.16*R,-11,R-1.45,.092,28,.2)
+  b.restore()
+ }
+ b.restore()
+}
+function lancet(b,x,y,z,w,h,colors){
+ // A pointed window. The coloured voussoirs are double-sided.
+ const pane=(a,b1,c,d,color)=>{b.face(color,a,b1,c,d);b.face(color,d,c,b1,a)}
+ b.save(x,y,z)
+ for(let i=-3;i<3;i++){
+  let x=i*w/6,xx=(i+1)*w/6,top=q=>h*(1-.34*Math.pow(Math.abs(q/w*2),1.7))
+  for(let j=0;j<6;j++){
+   let pts=(q,k)=>[q,.03+top(q)*k/6,0]
+   let a=pts(x,j),d=pts(xx,j),u=pts(x,j+1),v=pts(xx,j+1),m=[(x+xx)*.5,.25*(a[1]+d[1]+u[1]+v[1]),.06]
+   let col=colors[(Math.abs(i*2+1)+j*2)%colors.length]
+   pane(a,d,m,a,col);pane(d,v,m,d,choose(colors));pane(v,u,m,v,colors[(i+j+4)%colors.length]);pane(u,a,m,u,col)
+   b.box(plum,(x+xx)*.5,(a[1]+d[1])*.5,.067,w/6+.02,.055,.12,0,Math.atan2(d[1]-a[1],xx-x))
+  }
+  b.box(i?plum:brass,x,top(x)/2,0,.097,top(x),.19)
+  stick(b,gold,x,top(x),0,xx,top(xx),0,.105,1)
+ }
+ for(let d of sides)b.box(plum,d*w/2,h*.33,0,.31,h*.69,.52).box(brass,d*w/2,h*.33,.27,.058,h*.69,.08)
+ b.hoop(brass,0,h*.61,.2,w*.313,.079,0,0,36)
+ b.hoop(gold,0,h*.61,.2,w*.19,.047,0,0,28)
+ for(let i=0;i<8;i++)b.save(0,h*.61,.2,0,0,i*PI/4).box(light,0,w*.188,0,.056,.24*w,.077).restore()
+ b.restore()
+}
+export function living({root,nodes,events,drum,sail,hframe}){
+ seed=71861
+ function place(b,x,y,z,to=root,bg=true){
+  let o=b.bake(to,x,y,z);o.userData.landmark=true;if(bg)o.layers.set(1);return o
+ }
+ // The court hangs on two immense braided weights. The first cable actually
+ // carries the wall which reappears, turned, at the final landing.
+ for(let d of sides){
+  for(let j=0;j<3;j++){
+   let b=new Batch(),x=d*(j===1?23:14),z=10-14*j
+   b.save(0,0,0,0,0,j===1?PI:0)
+   b.box(stone,0,-2,0,9,4,10).box(rust,0,-1.6,0,9.38,.6,10.4).box(pearl,0,-.4,0,10,.73,10.84)
+   for(let k=0;k<4;k++){
+    b.box(j%2?stone:old,0,-5-k*1.57,0,7-k*1.19,1.74,8-k*1.16)
+    b.box(bronze,0,-5.7-k*1.57,0,7.3-k*1.19,.13,8.25-k*1.16)
+   }
+   b.cyl(brass,0,-12,0,.35,5,8,.72)
+   tree(b,-d*1.4,0,0,j===1?11:7+j,0)
+   for(let k=-3;k<4;k++)garland(b,-d*4.96,.08,k*1.31,7+Math.floor(r()*17))
+   b.restore()
+   place(b,x,j===1?11:-1+j,z,root,false)
+   let weight=new Batch().box(bronze,0,0,0,3.2,11,3.2).box(rust,0,-.21,0,3.45,8,3.47)
+   for(let z of [-1,1])weight.box(gold,0,-.2,z*1.77,.26,8,.16).cyl(brass,z*1.12,17,0,.11,34,8)
+   for(let h of [-5,-3,3,5])weight.box(brass,0,h,0,3.73,.39,3.72)
+   let a=place(weight,d*9.91,13,z-5)
+   events.push(s=>a.position.y=11+9*j-7*s.claw+(j%2?-1:1)*5*s.roll+12*s.final)
+  }
+  let wall=new Batch()
+  for(let j=0;j<6;j++){
+   let h=12+j*2.7,z=-22+j*10
+   wall.box(rust,0,h/2-21,z,5.6,h+36,8.69)
+   for(let k=0;k<5;k++)wall.box(k===0?ivory:stone,-d*.21,h-2.47*k-2,z,6.52,.23,9)
+   wall.save(0,h-4,z,0,H)
+   for(let k=0;k<11;k++)wall.box(k%4?pearl:stone,4.6*cos(k*.19),4.6*sin(k*.19),0,.81,.94,3,0,k*.19)
+   wall.restore()
+  }
+  place(wall,d*31,0,0)
+ }
+ // Deep organ pipes face the moon. Offset crank pins ride independent flywheels.
+ for(let d of sides){
+  let b=new Batch()
+  for(let j=0;j<13;j++){
+   let height=18+6*cos(j*.76),x=d*(33+6*cos(j*.46)),z=-30-3.43*j
+   b.cyl(j%2?bronze:ox,x,-13,z,1.62,2*height+23,10)
+   for(let k=0;k<5;k++)b.cyl(k===4?gold:iron,x,height-2-8*k,z,1.83,1.09,12)
+   b.box(light,x-d*1.57,-3,z,.12,17+j%4,.16)
+  }
+  place(b,d>0?12:-18,0,0)
+  for(let j=0;j<4;j++){
+   let m=new Batch(),x=d*(20+j*5),z=-42-j*7
+   m.cyl(iron,0,-8,0,2.9,22,12)
+   for(let y of [-14,-5,1])m.cyl(ox,0,y,0,3.41,1.71,12).cyl(brass,0,y+.9,0,3.51,.23,12)
+   m.cyl(bronze,0,8,0,1.36,16,8).cyl(iron,0,16,0,2.57,3,8)
+   let a=place(m,x,-16,z)
+   events.push((s,t)=>a.position.y=-26+6*cos(t*.41+j+H*s.orbit)+s.water*2)
+  }
+ }
+ let pit=new Batch();lightwell(pit,0,-50,31,32);place(pit,0,-13,0)
+ for(let i=0;i<3;i++){
+  let b=new Batch(),R=24-6*i
+  b.rim(i%2?bronze:ox,0,0,0,R,3.6,2.61,72)
+  for(let j=0;j<52;j++)b.save(0,0,0,0,j*TAU/52).box(bronze,0,.36,R-3.71,1.27,2.34,2.27).box(j%4?brass:light,0,1.36,R-1,.45,.29,1.42).restore()
+  let a=place(b,0,-11-i*3.6,-50)
+  events.push((s,t)=>a.rotation.y=(i%2?-1:1)*(.047*t+s.wheel*.62+s.orbit*.44))
+ }
+ // Hanging orchards with split waterfalls, blossoms and exposed roots.
+ for(let [x,y,z,h] of [[9,20,-94,9],[-6,20,-104,8],[-19,20,-89,7],[-29,21,-104,11],[-8,21,-80,6],[-31,20,-82,9],[-34,14,-92,7],[-19,14,-106,7],[-5,14,-93,6]]){
+  let b=new Batch(),down=y<17
+  b.save(0,0,0,0,0,down?PI:0)
+  b.cyl(0x304644,0,-1.82,0,1.26,3.6,9,3.17).cyl(jade,0,-.38,0,3.21,.7,12)
+  b.cyl(0x79a749,0,-.067,0,3.29,.26,12)
+  tree(b,0,0,0,h,down?3:2)
+  for(let i=0;i<12;i++){
+   let t=i*TAU/12
+   garland(b,3.12*cos(t),0,3.12*sin(t),6+Math.floor(r()*16))
+   stick(b,bronze,2*cos(t),-1,2*sin(t),1.46*cos(t+1),-3-r()*5,1.46*sin(t+1),.149,.02)
+  }
+  b.restore();place(b,x,y,z,root,false)
+ }
+ for(let [x,z,dir] of [[-9,-118,1],[-31,-115,1],[15,-91,1],[-20,-78,-1],[-2,-106,-1],[-40,-103,-1]]){
+  let b=new Batch(),ribs=new Batch()
+  for(let i=0;i<16;i++){
+   let x=(i-7.5)*.29
+   b.box(choose([blue,mint,sea,sea,0x41b4bb]),x,-17,cos(i)*.12,.29,34,.14)
+   for(let j=0;j<4;j++)ribs.box(mint,x,-j*6-r()*5,.28,.068,.64+r()*2,.11)
+  }
+  let a=place(b,x,dir>0?31:3,z),q=place(ribs,0,0,0,a)
+  a.rotation.z=dir>0?0:PI;events.push((s,t)=>{q.position.y=-((t*5)%6);a.scale.x=.92+.06*sin(t+z)})
+ }
+ let petals=new Batch()
+ for(let j=0;j<128;j++)petals.box(choose([0xffb69f,0xff7d83,pearl]),r()*38-34,8+r()*18,-80-r()*31,.16,.064,.11,j,j*1.832)
+ let drift=place(petals,0,0,0)
+ events.push((s,t)=>{drift.position.x=1.8*sin(t*.37);drift.position.y=1.7*cos(t*.5);drift.rotation.y=.02*sin(t*.326)})
+ // Two nested choirs. The inner lights travel with the outer frame.
+ const glass=[0x49d6d0,0x576cd2,0xd74680,0x7741a8,0xffbd5b,0xf78a58,0x56a8e9]
+ for(let i=0;i<4;i++){
+  let b=new Batch()
+  for(let j=0;j<3;j++){
+   let z=j*9+3
+   b.save(0,11.74,z,-H,H)
+   lancet(b,0,-4,0,7.3,8,glass);b.restore()
+   b.box(plum,4.8,11.7,z,1.43,.92,9.26)
+   b.box(gold,4.8,11.2,z,.15,.27,9.26)
+  }
+  let a=place(b,0,0,0,drum);a.rotation.z=i*H+PI/4
+ }
+ for(let d of sides){
+  for(let j=0;j<5;j++){
+   let b=new Batch()
+   lancet(b,0,0,0,10.4,24,glass)
+   b.box(plum,5.83,8,0,1.62,47,3.3).box(brass,5.71,8,1.69,.36,47,.4)
+   for(let k of [-6,0,15,20,24])b.box(plum,5.84,k,0,2.54,.79,3.7)
+   let a=place(b,-48+d*21,-7,-112+12*j);a.rotation.y=-d*H
+  }
+ }
+ for(let j=0;j<5;j++){
+  let b=new Batch()
+  b.save(0,0,0,H);b.rim(plum,0,0,0,22,.93,2.7,42,0,PI)
+  b.rim(gold,0,0,0,21.04,.14,2.8,42,0,PI);b.restore()
+  let q=place(b,-48,13,-112+j*12);q.rotation.z=H
+ }
+ let veil=new Batch()
+ for(let j=0;j<12;j++){
+  veil.save(0,0,0,0,0,j*PI/6);lancet(veil,0,1.8,0,3.61,11,glass);veil.restore()
+ }
+ for(let j of [2.2,6,13,14.2])veil.hoop(brass,0,0,0,j,.22,0,0,64)
+ place(veil,-48,6,-116)
+ for(let d of sides){
+  let b=new Batch()
+  b.box(plum,0,0,0,.36,.29,31)
+  for(let i=0;i<9;i++)b.box(gold,0,0,-14+i*3.53,.56,.57,.22)
+  let a=place(b,d*2.11,9.53,12,drum)
+  events.push(s=>a.rotation.y=-d*.155*smooth(s.hook-1))
+ }
+ // Lantern ribs fold out along the same arcade the player glimpsed from below.
+ for(let i=0;i<10;i++){
+  let q=group(root,-39+4.18*i,0,-26)
+  for(let d of sides){
+   let b=new Batch()
+   b.box(iron,0,-3.7,0,.21,7.4,.21).box(gold,0,-5.7,0,.43,1,.43)
+   b.cyl(light,0,-6.26,0,.41,1.72,6,.65).cyl(rust,0,-7.34,0,.117,.81,7,.49)
+   let a=place(b,0,0,d*3.11,q)
+   halo(a,0,-6.11,0,5.96,0xff7022,.72)
+   events.push((s,t)=>{a.rotation.x=d*((1-s.link)*1.41+.09*sin(t+i)+.86*s.final)})
+  }
+  events.push(s=>q.position.y=15*(1-s.link)+2*s.link)
+ }
+ // A pair of chain runs links the tower hoist to the bucket's escapement.
+ // The tooth index follows both the falling tower and the gear setting.
+ for(let [x,z,toX,toZ] of [[-40,-50,0,-74],[0,-74,24,-50]]){
+  let b=new Batch(),len=Math.hypot(toX-x,toZ-z),yaw=Math.atan2(toX-x,toZ-z)
+  for(let d of sides){
+   b.box(bronze,d*.51,0,len/2,.21,.26,len)
+   b.box(ox,d*.51,-.16,len/2,.11,.08,len)
+  }
+  let run=place(b,x,-6.35,z);run.rotation.y=yaw
+  let teeth=new Batch()
+  for(let j=0;j<len-1;j++)teeth.box(j%5?brass:light,0,0,j,1.2,.17,.21)
+  let pull=place(teeth,0,0,0,run)
+  events.push(s=>{run.visible=s.link>.001;run.scale.z=Math.max(.001,smooth(s.link));pull.position.z=(8.1+s.wheel+2-s.lift)%1;run.position.y=-10+3.65*s.link})
+ }
+ for(let d of sides){
+  let b=new Batch()
+  // Gold leaf shutter blades around the sun slide apart, opening a new view.
+  for(let i=0;i<8;i++){
+   b.save(0,0,0,0,0,d*(.1+i*.19))
+   b.box(i%2?bronze:rust,0,4.5,0,1.24,7.78,.15,0,d*.17)
+   b.box(gold,0,5.8,.13,.057,6.91,.1,0,d*.17)
+   b.restore()
+  }
+  let blind=place(b,d*3,10,-46)
+  events.push(s=>{blind.visible=s.final>.04;blind.position.x=d*(3+14*smooth((s.final-.38)/.62));blind.rotation.z=d*(.48+s.final*1.32);blind.scale.setScalar(.001+.91*smooth(s.final*3))})
+ }
+ // Dawn fans unfurl below the plane of gravity.
+ for(let d of sides){
+  let b=new Batch()
+  for(let i=0;i<17;i++){
+   b.save(0,0,0,0,0,d*(i*.075+.15))
+   let h=19+i*.94
+   b.box(i%3?pearl:stone,0,h/2,0,.41,h,.64).box(gold,.22,h/2,0,.17,h,.22)
+   b.box(light,0,h,0,.58,1.95,.47,0,PI*.25)
+   b.restore()
+  }
+  let a=place(b,d*6,1,-47)
+  events.push((s,t)=>{a.visible=s.final>.01;a.scale.y=.04+.96*smooth(s.final);a.rotation.z=d*(PI+(1-s.final)*1.6)})
+ }
+}

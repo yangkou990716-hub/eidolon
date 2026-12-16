@@ -1,0 +1,191 @@
+@font-face{font-family:Temple;src:url(data:font/ttf;base64,{{font}})}
+:root{color-scheme:dark;--paper:#fff4da;--gold:#ffda97;--left:max(22px,env(safe-area-inset-left));--right:max(22px,env(safe-area-inset-right));--top:max(22px,env(safe-area-inset-top));--bottom:max(26px,env(safe-area-inset-bottom))}
+*{box-sizing:border-box;touch-action:none;-webkit-user-select:none;user-select:none;-webkit-tap-highlight-color:transparent}
+body{margin:0;overflow:hidden;background:#122534;color:var(--paper);font:18px Georgia,serif}
+canvas,#shade,#title,#hud,#menu{position:fixed;inset:0;width:100%;height:100%}
+[hidden]{display:none!important}
+#shade,#hud{pointer-events:none}
+#shade{background:radial-gradient(ellipse at 50% 45%,#03172500 45%,#04101f38 89%,#02111f83),linear-gradient(#0d23385c,transparent 17%,transparent 76%,#07111e80);mix-blend-mode:multiply}
+#title{display:flex;flex-direction:column;justify-content:center;align-items:center;padding:0 48% 4% 4%;background:linear-gradient(90deg,#021121cf,#06182981 35%,transparent 70%);text-shadow:0 2px 22px #10202f;transition:opacity .8s}
+#insignia{width:clamp(58px,9vh,120px);color:var(--gold);filter:drop-shadow(0 0 8px #e5ac49aa)}
+h1,h2,p{margin:0;font-weight:400}
+h1{font:400 clamp(48px,7.1vw,145px)/1.16 Temple,Georgia;letter-spacing:.153em;padding-left:.153em}
+.subtitle,.caps,.word,button span{font:500 13px/1.4 'Trebuchet MS',Arial,sans-serif;text-transform:uppercase;letter-spacing:.22em}
+.subtitle{font-size:clamp(10px,1.05vw,22px);letter-spacing:.31em;white-space:nowrap;padding-left:.3em}
+button{font:inherit;background:none;color:inherit;border:none;cursor:pointer;pointer-events:auto;padding:0;transition:color .3s,background .3s,opacity .3s}
+button:hover,button:focus-visible{color:var(--gold)}
+.word{display:flex;align-items:center;justify-content:center;gap:1.3em;min-height:50px;letter-spacing:.32em;font-size:15px;padding-left:.32em}
+.word:before,.word:after{content:'';width:3.6em;height:1px;background:linear-gradient(90deg,transparent,#e6c586);transition:width .4s}
+.word:after{transform:rotate(180deg)}
+.word:hover:before,.word:hover:after{width:5em}
+#part{margin-top:10vh;text-shadow:0 2px 10px #000}
+#chapter,#controls{position:absolute;top:var(--top);display:flex;text-shadow:0 1px 5px #07111d,0 0 18px #05121e}
+#chapter{left:var(--left);flex-direction:column;transition:opacity 1s}
+#number{color:var(--gold);font-size:12px}
+#name{font:30px Temple,Georgia}
+#controls{right:var(--right);gap:7px}
+#controls button,#turns button,#stick{border:1px solid #fff6d753;border-radius:100%;width:46px;height:46px;background:#081b2c63;display:grid;place-items:center;backdrop-filter:blur(6px)}
+#hud button:hover,#hud button:active{background:#132b3dde}
+#controls svg,#turns svg{width:29px;fill:none;stroke:currentColor;stroke-width:1.5;stroke-linecap:round;stroke-linejoin:round}
+#turns{position:absolute;bottom:var(--bottom);left:50%;transform:translateX(-50%);display:flex;align-items:center;gap:5px;filter:drop-shadow(0 2px 5px #102339)}
+#turns button{width:59px;height:59px;position:relative}
+#turns button svg{width:45px}
+#turns span{position:absolute;letter-spacing:0;font-size:14px}
+#mode{width:88px;text-align:center;font-size:12px;text-shadow:0 1px 5px #07121f}
+#caption{position:absolute;bottom:calc(var(--bottom) + 83px);text-align:center;left:50%;transform:translateX(-50%);font:clamp(17px,1.42vw,24px) Georgia,serif;text-shadow:0 1px 6px black,0 1px 16px #000;opacity:0;transition:opacity .45s;padding:11px 20px;background:linear-gradient(90deg,transparent,#07172b9c 18%,#07172b9c 82%,transparent);width:max-content;max-width:88%}
+#stick{display:none;width:110px;height:110px;position:absolute;bottom:var(--bottom);left:var(--left);pointer-events:auto;background:#0b293935}
+#stick i{width:45%;height:45%;background:#f8e6b962;box-shadow:0 0 0 1px #ffecbf99;border-radius:50%}
+#menu{background:#061726bd;backdrop-filter:blur(10px);display:flex;flex-direction:column;align-items:center;justify-content:center;text-align:center;padding:24px;gap:14px;overflow:auto;touch-action:pan-y}
+#menu h2{font:clamp(34px,5.6vh,62px) Temple}
+#menu p{line-height:1.6;font-size:17px;max-width:500px}
+#menu button{padding:.37em .55em}
+#menu .caps{color:var(--gold)}
+@media(pointer:coarse),(max-width:760px){
+#stick{display:grid}#turns{left:auto;right:var(--right);transform:none;gap:9px}#mode{position:absolute;bottom:66px;left:50%;transform:translateX(-50%)}#turns span{display:none}
+#caption{bottom:calc(var(--bottom) + 116px);font-size:16px}
+#name{font-size:24px}#number{font-size:10px}
+}
+@media(max-aspect-ratio: 1/1){
+#title{padding:12vh 0 0;justify-content:flex-start;background:linear-gradient(180deg,#041427b0 0%,#04142770 28%,transparent 58%,#051b2bbd)}
+h1{font-size:13.7vw}#part{position:absolute;bottom:10%}.subtitle{font-size:2.39vw}#insignia{width:16vw}}
+@media(max-height:530px){#menu{gap:5px;padding:12px}#menu p{font-size:15px}#insignia{width:50px}#part{margin-top:6vh}#name{font-size:22px}#caption{bottom:16px;width:43%}#turns{right:14px;left:auto;transform:none}}
+#turns.held #mode,#controls .selected{color:var(--gold)}
+#turns.held button,#controls .selected{border-color:var(--gold);box-shadow:0 0 11px #fcbc4057}
+@media(max-width:444px){#controls{right:13px;gap:5px}#controls button{width:40px;height:40px}#chapter{left:14px}#name{font-size:21px}}
+#menu button:not(.word){font-size:17px}
+#hud.survey #caption{top:calc(var(--top) + 50px);bottom:auto}
+@media(min-width:800px){#hud.survey #caption{top:var(--top);max-width:50%}}
+@media(max-height:520px){#menu{justify-content:safe center;overflow-y:auto}#menu *{touch-action:pan-y}#menu button:not(.word){padding:5px;font-size:16px}#hud.survey #caption{top:12px;max-width:44%;font-size:14px}}
+@media(max-width:345px){#controls{gap:2px}#controls button{width:35px;height:35px}#name{font-size:18px}}
+
+h1{font-size:clamp(44px,6vw,128px);white-space:nowrap}
+h1 span{color:var(--gold);letter-spacing:.07em}
+#begin{color:#f2e7d3;font:21px Temple,Georgia;min-height:46px;text-shadow:0 1px 9px #000}
+#begin:hover{color:var(--gold)}
+#veil{position:fixed;inset:0;opacity:0;pointer-events:none;background:#ffecd1}
+.pin{position:absolute;transform:translate(-50%,-50%);font:14px Georgia;letter-spacing:.09em;color:#fff4da;background:#0d2336b5;padding:3px 8px;border:1px solid #f9e4b049;border-radius:15px;text-shadow:0 1px 4px #001022;white-space:nowrap}
+.paired{color:#ffdc85;border-color:#ffde8a}
+#turns button.stop{opacity:.43}
+#menu{justify-content:safe center;gap:8px}#menu *{touch-action:pan-y}
+#menu .index{display:grid;grid-template-columns:1fr 1fr;gap:5px}
+#menu .index button{text-align:left;border-bottom:1px solid #ffe8a32e}
+@media(max-aspect-ratio:1/1){h1{font-size:11.4vw}#part{bottom:14%}#begin{position:absolute;bottom:7%}.subtitle{font-size:2.19vw}}
+@media(max-width:600px){#chapter{width:47%}#name{line-height:1.07}#number{font-size:9px;letter-spacing:.15em}.pin{font-size:12px;padding:2px 6px}#menu{gap:6px}#menu p{font-size:15px}}
+@media(max-height:540px){#menu{gap:3px}#part{margin-top:4vh}#begin{font-size:18px;min-height:31px}#caption{font-size:14px}}
+
+#chart{pointer-events:none}
+#chapter,#controls,#turns{z-index:1}
+@media(max-width:520px){.survey .pin{font:11px Georgia;letter-spacing:0;padding:2px 4px}.survey #caption{top:calc(var(--top) + 60px);font-size:14px}}
+/* III · the keeper's meridian */
+.iii {font-family:Temple,Georgia,"Songti TC","Noto Serif CJK TC","PMingLiU",serif;--sand:#f9d69a;--glass:#041626b8}
+.iii #title{background:linear-gradient(90deg,#051629e6 0%,#05192cc4 24%,#081d2e44 50%,transparent 75%);padding:0 53% 0 2%;text-shadow:0 2px 12px #102236}
+.iii h1{font-size:clamp(40px,5.45vw,130px);letter-spacing:.125em}
+.iii .subtitle{font-size:clamp(9px,.91vw,19px);letter-spacing:.39em;color:#ffeac4}
+.iii #insignia{width:clamp(66px,10vh,125px);margin-bottom:2vh}
+.iii #third{font:500 clamp(17px,2.1vh,24px) inherit;letter-spacing:.23em;color:#ffe3ae;text-shadow:0 2px 9px #000;margin:9vh 0 2vh;font-family:inherit;font-size:19px}
+.iii #third:disabled{opacity:.64;cursor:progress}
+.iii #part,.iii #begin{position:static;margin:0;min-height:37px;font:16px Temple,Georgia,"Songti TC","Noto Serif CJK TC",serif;color:#f3ebd9cc;letter-spacing:.14em;transition:.3s}
+.iii #part::after,.iii #part::before{display:none}
+.iii #title button:hover{color:white;transform:translateY(-1px)}
+.iii #hud{font-family:inherit}
+.iii #chapter{cursor:pointer;pointer-events:auto;gap:5px;max-width:54%;filter:drop-shadow(0 1px 5px #031629)}
+.iii #number{font:14px Temple,Georgia;letter-spacing:.15em}
+.iii #name{font:500 23px/1.28 "Songti TC","Noto Serif CJK TC","PMingLiU",serif;letter-spacing:.15em}
+.iii #name small{display:inline-block;font-size:13px;color:var(--sand);letter-spacing:.1em}
+.iii #shade{background:radial-gradient(ellipse at 50% 44%,#03172500 42%,#04101f30 79%,#02111f94),linear-gradient(#03172596,transparent 18%,transparent 73%,#041222b5);mix-blend-mode:normal}
+.iii #hud #controls button{background:#071a2b8a;color:#ffedcd;width:43px;height:43px}
+.iii #controls svg{width:25px}
+.iii #hud #controls .selected{background:#e3b06c55}
+.iii #meter{position:absolute;top:calc(var(--top) + 64px);left:var(--left);font:13px/1.7 "Trebuchet MS",Arial,sans-serif;color:#fff0d4;text-shadow:0 1px 4px #000,0 1px 8px #071525;letter-spacing:.07em;white-space:pre}
+.iii #dock{position:absolute;bottom:var(--bottom);left:50%;transform:translateX(-50%);display:flex;gap:12px;justify-content:center}
+.iii #dock button,.iii #dock .docklabel,.iii #dock .dockmotion{
+ display:flex;align-items:center;gap:12px;white-space:nowrap;min-height:54px;padding:8px 20px 8px 12px;
+ border:1px solid #ecce8b8a;border-radius:32px;background:#071829db;box-shadow:0 4px 19px #07182736;
+ font:500 16px "Songti TC","Noto Serif CJK TC",serif;letter-spacing:.1em;color:#ffe4b5;backdrop-filter:blur(9px)}
+.iii #dock button:hover{border-color:#ffdf9a;background:#192f3cef;transform:translateY(-2px)}
+.iii #dock button.locked{border-color:#d3d6da47;background:#0616239e;color:#e1e4e7c4}
+.iii #dock b{font:19px Temple,serif;display:grid;place-content:center;height:34px;width:34px;border-radius:50%;border:1px solid #f5d09587;color:var(--gold)}
+.iii #dock .docklabel,.iii #dock .dockmotion{border:0;min-height:40px;background:transparent;box-shadow:none;backdrop-filter:none;text-shadow:0 1px 5px #000;letter-spacing:.2em;padding:0 12px}
+.iii #caption{bottom:calc(var(--bottom) + 74px);font-size:16px;line-height:1.62;letter-spacing:.065em;text-wrap:balance}
+.iii #pins{pointer-events:none}
+.iii #pins button{pointer-events:auto}
+.iii .pin{border-radius:2px;font:14px/1.4 "Songti TC","Noto Serif CJK TC",serif;letter-spacing:.11em;padding:5px 10px;background:#071a2ac9;border:1px solid #dfc9955c;white-space:nowrap}
+.iii .pin.ghost{color:#cedeead9;pointer-events:none;border-color:#a1c2d047;background:#122738a3;font-size:12px}
+.iii .pin.reach{color:#ffdfa2;border-color:#ffe2ac99}
+.iii .pin.here{border-color:#fff2bc;color:white;background:#803810cc;pointer-events:none}
+.iii .pin:hover{border-color:white;color:white}
+.iii #menu{background:linear-gradient(105deg,#061627e3,#0d2739d1);backdrop-filter:blur(16px);padding:var(--top) 19px var(--bottom);gap:13px;overscroll-behavior:none}
+.iii #menu h2{font:34px/1.48 Temple,"Songti TC","Noto Serif CJK TC",serif;letter-spacing:.17em;margin:0 0 6px}
+.iii #menu p{font-size:16px;line-height:1.95;letter-spacing:.08em;max-width:31em;text-wrap:balance}
+.iii #menu button{font-size:16px;letter-spacing:.13em;font-family:inherit}
+.iii #menu .word{color:#ffda97;font-size:18px}
+.iii #menu .caps{font:15px Temple,serif;letter-spacing:.23em}
+.iii #menu .pairs{display:grid;grid-template-columns:repeat(2,1fr);gap:6px;width:min(380px,96%)}
+.iii #menu .pairs button{padding:10px 5px;font-size:15px;border-bottom:1px solid #ffda973d;color:#f0e5cc}
+.iii #menu .pairs button:hover{background:#edc07724}
+.iii #menu .measures{display:grid;gap:8px;font-size:15px;letter-spacing:.09em;text-align:left}
+.iii #menu .on{color:#abefea}
+.iii #menu .off{color:#ffcf94}
+.iii #menu .note{color:#dfd4bfad;font-size:14px}
+@media(max-aspect-ratio:1/1){
+ .iii #title{padding:8vh 0 4vh;justify-content:flex-start;background:linear-gradient(180deg,#041529d9,transparent 48%,#06162631 62%,#041526db)}
+ .iii h1{font-size:10.3vw}
+ .iii .subtitle{font-size:2.05vw}
+ .iii #insignia{width:14vw}
+ .iii #third{margin-top:auto;margin-bottom:1vh}
+ .iii #title #part,.iii #title #begin{font-size:15px}
+}
+@media(pointer:coarse),(max-width:760px){
+ .iii #dock{left:auto;right:var(--right);width:auto;transform:none;gap:8px}
+ .iii #dock button{font-size:15px;letter-spacing:.025em;padding:12px 14px;min-height:54px}
+ .iii #dock button b{display:none}
+ .iii #stick{width:98px;height:98px}
+ .iii #caption{bottom:calc(var(--bottom) + 106px);font-size:15px}
+ .iii #meter{font-size:12px}
+}
+@media(max-width:620px){
+ .iii #hud #controls button{width:36px;height:36px}
+ .iii #controls{gap:5px;right:12px}
+ .iii #controls svg{width:22px}
+ .iii #chapter{gap:4px;left:15px}
+ .iii #name{font-size:17px;letter-spacing:.08em}
+ .iii #name small{display:block;margin-top:3px;font-size:12px}
+ .iii #number{font-size:11px;letter-spacing:.1em}
+ .iii #meter{left:15px;top:calc(var(--top) + 72px);letter-spacing:.04em;white-space:pre-wrap;max-width:84%}
+ .iii #menu{gap:9px}
+ .iii #menu p{font-size:15px}
+ .iii #menu h2{font-size:28px}
+ .iii #menu button{font-size:15px}
+ .iii .pin{font-size:12px;padding:4px 6px}
+ .iii #hud.survey #caption{bottom:calc(var(--bottom) + 102px);top:auto}
+}
+@media(max-height:560px){
+ .iii #title{padding-top:0}
+ .iii #third{margin-top:4vh;margin-bottom:1vh;min-height:40px}
+ .iii #insignia{width:42px}
+ .iii #menu{gap:6px}
+ .iii #caption{width:46%;bottom:12px;font-size:14px}
+ .iii #dock{right:12px;left:auto;transform:none}
+ .iii #dock button{min-height:44px;padding:10px 13px}
+ .iii #meter{top:calc(var(--top) + 52px)}
+ .iii #name{font-size:18px}
+ .iii #hud.survey #caption{top:auto;bottom:8px;left:42%}
+}
+
+.iii #glass{position:absolute;inset:0;pointer-events:none}
+.iii #edges{position:fixed;inset:env(safe-area-inset-top) env(safe-area-inset-right) env(safe-area-inset-bottom) env(safe-area-inset-left);pointer-events:none}
+.iii #controls,.iii #pins,.iii #dock{display:contents}
+.iii #hud #chapter,.iii #meter,.iii #caption,.iii #hud #controls button,.iii #hud #dock button,.iii #pins .pin{opacity:0;position:fixed;transform:none!important;pointer-events:auto;min-width:0;min-height:0;padding:0;border:0}
+.iii #hud #chapter:focus-visible,.iii #hud #controls button:focus-visible,.iii #hud #dock button:focus-visible,.iii #pins .pin:focus-visible{opacity:1;background:#0f1b24;color:var(--paper)}
+.iii #hud #meter,.iii #hud #caption,.iii #dock .dockmotion{display:none}
+.iii #hud #stick{z-index:4}
+.iii #hud #chapter{max-width:52%}
+.iii #hud #dock button{cursor:pointer}
+.iii #shade{background:none}
+.iii #hud #controls button,.iii #hud #chapter,.iii #hud #dock button{z-index:3}
+.iii #pins .pin{z-index:2}
+@media(max-width:470px){.iii #hud #stick{width:88px;height:88px;left:max(14px,env(safe-area-inset-left))}}
+.iii #pins .pin.ghost,.iii #pins .pin.here{pointer-events:none}
+
+.iii #menu .savebox{width:min(85vw,460px);height:100px;background:#0b1b29;border:1px solid #dbbd7f77;border-radius:6px;color:var(--paper);font-size:16px;padding:8px;touch-action:pan-y;-webkit-user-select:text;user-select:text}
+.iii #menu{overflow-y:auto;justify-content:safe center}

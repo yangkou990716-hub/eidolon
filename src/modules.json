@@ -1,0 +1,23 @@
+[
+  "./three.core.min.js",
+  "./three.module.min.js",
+  "./light.js",
+  "./cpu.js",
+  "./world.js",
+  "./echo.js",
+  "./works.js",
+  "./pilgrim.js",
+  "./kinetics.js",
+  "./atlas.js",
+  "./city.js",
+  "./voyage.js",
+  "./game.js",
+  "./instrument.js",
+  "./living.js",
+  "./cosmos.js",
+  "./migration.js",
+  "./passage.js",
+  "./overlay.js",
+  "./interface.js",
+  "./entry.js"
+]

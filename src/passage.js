@@ -1,0 +1,313 @@
+import {normalize} from './migration.js'
+import {exposure} from './light.js'
+import {T,cam,scene,v,PI,H,clamp,smooth,mix,render,ren,group,halo} from './world.js'
+import {names,zones,initial,regions,flow,poses,bridges,area,path,options,milestone,ready,mod} from './instrument.js'
+import {build} from './cosmos.js'
+import {traveler} from './pilgrim.js'
+import * as sound from './echo.js'
+const key='eidolon.infinite.3',X=v(1,0,0),Y=v(0,1,0),Z=v(0,0,1)
+const quat=(axis,a)=>new T.Quaternion().setFromAxisAngle(axis,a)
+const pt=p=>v(p.x,p.y,p.z)
+const angle=(a,b)=>Math.atan2(Math.sin(b-a),Math.cos(b-a))
+const duration={balance:4.35,swing:5.04,vault:5.52,pour:2.39,screw:2.22,hinge:3.24,slide:1.89,leaf:1.73,wheel:2.13,house:3.16,orbit:2.62,lift:2.31,link:4.58,final:13}
+const scale=[.145,.28,.11,.57,.48,.14]
+function read(){try{let data=JSON.parse(localStorage.getItem(key));normalize(data)
+ if(names[data.at]&&Object.keys(initial).every(k=>Number.isInteger(data.s[k])))return data}catch{}}
+export class Passage{
+ constructor(notify=()=>{}){
+  this.say=notify;this.city=build();this.pilot=traveler(true);this.saved=read()
+  this.time=0;this.live=false;this.stack=[];this.memories=[];this.phase=0;this.survey=false;this.wide=0;this.anim=null
+  this.stick=[0,0];this.keys={};this.bearing=0;this.yaw=0;this.pitch=.52;this.zoom=17;this.cy=0;this.cp=.52;this.cz=17
+  this.dusk=.11;this.foot=v();this.focus=v(0,0,15);this.route=[];this.speed=0
+  this.resetTo({s:initial,at:'a',count:0})
+ }
+ snapshot(){return {s:this.s,at:this.at,count:this.count}}
+ save(){
+  if(!this.live)return
+  const d={...this.snapshot(),stack:this.stack.slice(-72),mem:this.memories,marks:this.marks,won:this.won,visited:this.visited}
+  try{localStorage.setItem(key,JSON.stringify(d));this.persisted=true}catch{this.persisted=false}
+  this.savedAt=this.time
+  this.saved=d
+ }
+ start(fresh=false){
+  const d=fresh?null:this.saved
+  this.live=true;this.won=!!d?.won;this.done=false;this.stack=d?.stack||[];this.marks=d?.marks||{};this.memories=d?.mem||[];this.visited=d?.visited||['a']
+  this.resetTo(d||{s:initial,at:'a',count:0});this.visit(this.at)
+  this.intro=d?0:1.85;this.save();this.say(d?'星儀記得你上次停留的地方。':'沿著金線走上橋心。點地面移動，拖曳環視。',6)
+ }
+ resetTo(d){
+  this.pending=null;this.aimExit=null;this.watch=0;this.odometer=0;this.at=d.at;this.s=d.s;if(!this.s.final)this.won=false;this.count=d.count||0;this.anim=null;this.route=[];this.ending=0;this.done=false
+  this.p=poses(this.s);this.edges=bridges(this.s);this.pos=pt(this.p[this.at]);this.face=0;this.speed=0
+  this.wide=0;this.survey=false;this.phase=this.s.final;this.focus.copy(this.pos);this.centre(true)
+ }
+ visit(i){
+  let z=zones[i]
+  if(!this.marks[z])this.marks[z]=this.snapshot()
+  if(!this.visited.includes(i)){
+   this.visited.push(i)
+   const text={
+    o:'橋身共有三個停點。',w:'石壁上刻著另一座庭院的輪廓。',c:'牽引栓通向橋下那條軌道。',b:'上方的石廊，如今懸在你的腳下。',
+    y:'八刻水，兩口鐘。將水分成相等的兩份。',cup5:'滿則止，空亦止。三座浮鐘跟著水位升降。',v:'南端接長橋，西邊的空廊仍在等待。',n:'月舟能沿環公轉，也能繞自己的軸翻面。',l:'銅鏈繃緊時，水斗會追隨月舟。',u:'一邊是泉口，另一邊是空心軸。',t:'塔身每升一層，出口就轉過一個直角。',d:'逆齒也牽著花園西側的舊吊索。',
+    g:'一座渡槽，兩條河床。',r:'合上蓄池，水離開後，壓力仍在。',i:'橋下的底閘比這裡更低。',k:'對岸那圈水痕，低了整整一層。',bolt:'配重的另一端，正繫在你腳下。',door:'北渠的水輪正推動整座房屋。',room:'一面朝內，一面朝外。牆上有兩個不同的開口。',key:'直索向內進給，交叉索向外進給。另一端牽著天井。',out:'那扇窗外，就是你走過的星儀。',
+    hub:'遠處那道光，是長橋的背面。',arc:'原來，這一路都在同一座橋下。',end:'風停了。'
+   }[i]
+   if(text)this.say(text,4.6)
+   if(['chime','z'].includes(i)&&!this.memories.includes(i)){
+    this.memories.push(i);sound.memory(i==='chime'?0:3);this.say(i==='chime'?'雙星鐘樓  ·  旅人舉起手，天上的星也舉起了手。':'棲星庭  ·  原來每一盞星光，都有人在等。',8)
+   }
+  }
+  this.save()
+ }
+ centre(instant=false){
+  this.manual=false;this.yaw=0;this.pitch=.51;this.zoom=16.8
+  if(instant){this.cy=this.yaw;this.cp=this.pitch;this.cz=this.zoom}
+ }
+ undo(){
+  if(this.anim||this.ending)return
+  let old=this.stack.pop()
+  if(old){this.resetTo(old);this.save();sound.bell(261.63);this.say('已回到上一次操作前。',2)}else this.say('這裡是旅程的起點。',2)
+ }
+ rewind(){
+  let z=zones[this.at],d=this.marks[z]
+  if(!d)return
+  this.stack.push(this.snapshot());this.resetTo(d);this.save();this.say('已還原初次抵達這一區時的整座星儀。',4)
+ }
+ go(id){
+  if(this.anim||this.ending)return false
+  let ids=path(this.edges,this.at,id)
+  if(!ids){this.say('這段路還沒有接上。',2);return false}
+  if(ids.length>1){
+   let a=pt(this.p[this.at]),b=pt(this.p[ids[1]])
+   if(this.pos.distanceTo(a)+this.pos.distanceTo(b)<a.distanceTo(b)+.11)ids.shift()
+  }
+  this.pending=null;this.route=ids;return true
+ }
+ click(x,y){
+  let ray=new T.Raycaster()
+  ray.setFromCamera({x:x/innerWidth*2-1,y:1-y/innerHeight*2},cam)
+  let best=Infinity,id
+  let reach=area(this.edges,this.at)
+  for(let j of reach){
+   let p=this.p[j],center=pt(p),d=ray.ray.distanceToPoint(center)
+   let pos=center.clone().project(cam),near=Math.hypot((pos.x+1)*innerWidth/2-x,(1-pos.y)*innerHeight/2-y)
+   if(pos.z>1||pos.z< -1)continue
+   let val=d<3.42||near<29?near:Infinity
+   if(val<best){id=j;best=val}
+  }
+  if(!id)for(let [a,b] of this.edges)if(reach.has(a)){
+   let mid=v(),dist=ray.ray.distanceSqToSegment(pt(this.p[a]),pt(this.p[b]),v(),mid)
+   if(dist<3.61&&dist<best){let closer=mid.distanceTo(pt(this.p[a]))<mid.distanceTo(pt(this.p[b]))?a:b;id=a===this.at?b:b===this.at?a:closer;best=dist}
+  }
+  if(id)this.go(id)
+ }
+ command(index){
+  if(!this.live||this.anim||this.ending)return false
+  let s=this.s,i=this.at,acts=options(s,i),a=acts[index]||acts[0]
+  if(!a){this.say('沿金線走到帶星紋的機關。',2.7);return false}
+  if(!a.next){this.say(a.blocked,3);sound.bell(82.41,0,.036);return false}
+  let {next,kind}=a
+  if(this.pos.distanceTo(pt(this.p[i]))>.026){this.go(i);this.pending={i,index};this.say('正在走回機關中央。',1.6);return true}
+  let time=kind==='hinge'&&i==='o'&&!this.count?6.3:duration[kind]
+  if(i==='l'&&index===1)time=3.52
+  this.stack.push(this.snapshot());if(this.stack.length>100)this.stack.shift()
+  this.route=[];this.speed=0;this.say('',0)
+  let delta={}
+  for(let k in s)if(next[k]!==s[k]){
+   let d=next[k]-s[k]
+   if(['orbit','house','wheel'].includes(k)&&Math.abs(d)===3)d=-Math.sign(d)
+   delta[k]=d
+  }
+  this.anim={label:a.label,age:0,duration:time,kind,delta,next,old:this.p,newp:poses(next),e0:this.edges,e1:bridges(next),ease:0,fraction:0,start:this.pos.clone(),sy:this.yaw,sp:this.pitch,sz:this.zoom}
+  if(kind==='hinge'||kind==='final'||kind==='vault'){this.survey=false;this.yaw=0}
+  sound.motion(Math.min(time,7.5),time>3)
+  sound.coupling(({vault:'orbit',swing:'slide',balance:'lift',hinge:'wheel',final:'screw',link:'slide',house:'orbit',pour:'leaf'})[kind]||kind,this.pos.x/50,time)
+  return true
+ }
+ advance(dt){
+  let a=this.anim,s=this.s
+  let u=a.fraction=clamp((a.age+=dt)/a.duration),final=a.kind==='final'
+  let q=clamp((u-(a.duration===6.3?.23:.145))/(final?.636:.66))
+  let f=a.ease=.49*smooth(q)+.51*q**3*(10-15*q+6*q*q)
+  let p={...s}
+  for(let k in a.delta)p[k]+=a.delta[k]*f
+  if(final){
+   p.roll=2*smooth((u-.28)/.5);p.final=smooth((u-.1)/.57)
+   if(u>.56&&!a.chord){a.chord=true;sound.motion(5.18,true);sound.memory(2)}
+  }
+  if(a.kind==='vault'){p.orbit=s.orbit+(s.orbit===3?2:-2)*f;p.vaultY=19*Math.sin(PI*f)**2}
+  if(a.kind==='balance')p.wheel=s.wheel+a.delta.wheel*smooth((f-.16)/.84)
+  this.phase=p.final
+  this.p=poses(p)
+  let centre=pt(this.p[this.at])
+  this.pos.copy(centre).addScaledVector(a.start.clone().sub(pt(a.old[this.at])),1-smooth(u/.1))
+  if(u>=1){
+   let birth=a.e1.find(([i,j])=>(i===this.at||j===this.at)&&!a.e0.some(([l,m])=>i===l&&j===m))
+   this.aimExit=birth&&(birth[0]===this.at?birth[1]:birth[0]);this.watch=this.aimExit?4.1:0
+   this.anim=null;this.count++;this.s=a.next;this.p=a.newp;this.edges=a.e1;this.pos.copy(pt(this.p[this.at]))
+   this.save();sound.bell([392,293.66,329.63,246.94,440,523.25][zones[this.at]],0,.054)
+   let msg=''
+   if(a.kind==='vault')msg='同一根軸，也能把你從倒庭送到正面。'
+   if(!s.claw&&this.s.claw)msg='軌道已連上橋軸。'
+   if(a.kind==='pour'&&this.s.v8===4&&this.s.v5===4)msg='雙星平衡。三刻壺旁的鐘橋已接通。'
+   if(s.water!==2&&this.s.water===2)msg='中軸充水，螺旋塔已解鎖。'
+   if(!s.siphon&&this.s.siphon)msg='北渠的水留在下層。抬頭看看上方的渡槽。'
+   if(a.kind==='balance')msg='塔身落下，水斗沿著銅鏈移了一格。'
+   if(a.kind==='swing')msg='牆變成了船。東窗已在腳下。'
+   if(s.tank!==this.s.tank)msg=this.s.gate?'底閘已開。水車需要北渠持續供水。':'水已封存。西渠的重量仍壓著渡槽。'
+   if(!flow(s).power&&flow(this.s).power)msg='水車轉了。雙穹之屋的天窗已開。'
+   if(!s.link&&this.s.link)msg='迴廊已接通。點左上角檢查合軸條件。'
+   if(ready(this.s)&&!ready(s))msg='所有銅環已對齊。回到白石長橋。'
+   if(final)msg='天階已展開。'
+   if(msg)this.say(msg,5)
+   return this.s
+  }
+  return p
+ }
+ // Rotate the control frame with the floor. Correct bearing at a docking seam
+ // so walking off the orbit does not rotate the world around the player.
+ frame(){
+  let p=this.p[this.at],q=quat(Z,p.r*H)
+  return this.at==='n'?q.premultiply(quat(Y,p.a*H)):q
+ }
+ cross(id){
+  if(id===this.at)return
+  let q=this.frame();this.at=id
+  let change=Z.clone().applyQuaternion(q).applyQuaternion(this.frame().invert())
+  let d=Math.atan2(change.x,change.z)
+  this.cy+=d;this.yaw+=d;this.face+=d
+  if(id==='b'&&this.s.link&&!this.manual)this.yaw=0
+  this.visit(id)
+ }
+ // Collision is the union of the standing disc and the swept lanes incident
+ // on it. Project the player onto the step profile only on the last stair.
+ locate(q){
+  let from=this.at,p=this.p[from],a=pt(p),dist=a.distanceTo(q)
+  if(dist<=2.676)return [q,from]
+  for(let [i,j,kind] of this.edges){
+   let other=i===from?j:j===from?i:null
+   if(!other)continue
+   let b=pt(this.p[other]),d=b.clone().sub(a),len=d.length()
+   d.normalize()
+   let rel=q.clone().sub(a)
+   if(kind==='stair'){
+    if(Math.abs(q.x)>1.84||q.z> -13.99||q.z< -26.01)continue
+    q.y=22-6*clamp((-q.z-16.64)/6.72)
+    return [q,q.z< -20?'c':'w']
+   }
+   let u=rel.dot(d)
+   if(u<0||u>len||rel.addScaledVector(d,-u).length()>(len<7?1.01:1.19))continue
+   return [q,u>len*.5?other:from]
+  }
+ }
+ walk(dt){
+  let k=this.keys,h=+(!!(k.KeyD||k.ArrowRight))-(!!(k.KeyA||k.ArrowLeft))+this.stick[0]
+  let f=+(!!(k.KeyS||k.ArrowDown))-(!!(k.KeyW||k.ArrowUp))+this.stick[1]
+  let dir=v(h,0,f),speed=clamp(dir.length()),base=this.frame(),auto=this.route.length>0
+  if(speed>.09){this.pending=null;this.route=[];auto=false;dir.normalize().applyAxisAngle(Y,this.cy).applyQuaternion(base)}
+  else if(auto){
+   let goal=pt(this.p[this.route[0]]);dir.copy(goal).sub(this.pos)
+   if(this.s.final)dir.y=0
+   if(dir.length()<.012){this.pos.copy(goal);this.cross(this.route.shift());this.speed=0;return}
+   speed=1;dir.normalize()
+  }else speed=0
+  if(auto&&this.route.length===1)speed=Math.min(1,Math.sqrt(1.13*this.pos.distanceTo(pt(this.p[this.route[0]]))))
+  this.speed=mix(this.speed,speed,1-Math.exp(-dt*(speed>this.speed?9:16)))
+  if(!speed)return
+  let d=dt*(auto?5.1:4.56)*this.speed
+  if(auto){let gap=pt(this.p[this.route[0]]).sub(this.pos);if(this.s.final)gap.y=0;d=Math.min(d,gap.length())}
+  let local=dir.clone().applyQuaternion(base.invert());this.face+=angle(this.face,Math.atan2(-local.x,-local.z))*(1-Math.exp(-dt*14))
+  let r=this.locate(this.pos.clone().addScaledVector(dir,d))
+  if(!r&&!auto)for(let [a,b] of this.edges){
+   let j=a===this.at?b:b===this.at?a:null
+   if(!j)continue
+   let lane=pt(this.p[j]).sub(pt(this.p[this.at])).normalize(),w=lane.dot(dir)
+   if(Math.abs(w)>.38){r=this.locate(this.pos.clone().addScaledVector(lane,d*w));if(r)break}
+  }
+  if(r){this.odometer+=this.pos.distanceTo(r[0]);this.pos.copy(r[0]);this.cross(r[1])}else if(auto){this.route=[];this.say('請重新點選落腳處。',2)}else this.speed=0
+ }
+ step(dt){
+  this.time+=dt;let s=this.s
+  if(this.live){
+   if(this.anim)s=this.advance(dt)
+   else if(!this.ending){
+    const n=Math.max(1,Math.ceil(dt/.019))
+    for(let j=0;j<n;j++)this.walk(dt/n)
+    if(this.pending&&!this.route.length){
+     let {i,index}=this.pending;this.pending=null
+     if(i===this.at&&this.pos.distanceTo(pt(this.p[i]))<.026)this.command(index)
+    }
+    if(s.final&&this.pos.z< -31.15&&!this.route.length&&!this.won){this.ending=.01;this.route=[];sound.memory(4)}
+   }
+   if(this.ending){
+    this.ending+=dt;this.speed=0
+    if(this.ending>=10.7){this.done=true;this.won=true;this.ending=0;this.save()}
+   }
+   this.intro=Math.max(0,this.intro-dt)
+   sound.update(this.time,this.s.final?3:this.s.link?2:[0,5,7,8,2,3][zones[this.at]],this.speed*dt*5,this.anim,this.p[this.at].r%4)
+   sound.resonance(this.time,this.s.final?5:this.s.link?4:zones[this.at],this.s,!!this.anim)
+   sound.river?.(Math.min(1,Math.hypot(this.pos.x+21,this.pos.z+97)/44),flow(this.s).power,dt)
+  }
+  this.p=this.city.apply(s,this.time,this.at,this.anim,this.phase,this.s,dt)
+  let a=this.anim,wind=a?Math.sin(a.fraction*PI):0,q=this.frame(),up=Y.clone().applyQuaternion(q)
+  let body=this.pilot.root
+  let range=this.pos.distanceTo(pt(this.p[this.at]))
+  let height=.121-.105*smooth((range-1.41)/1.28)
+  if(['s','r','e','g','m','f','y','cup3','cup5'].includes(this.at))height+=.087
+  if(this.s.final&&this.pos.z< -16.64&&this.pos.z> -23.36){
+    let u=(-this.pos.z-16.64)/6.72*28
+    height=.2142857*(.5-u+Math.floor(u))-.027
+  }
+  this.foot.copy(this.pos).addScaledVector(up,height)
+  this.watch=Math.max(0,this.watch-dt)
+  let dest=this.route.find(i=>i!==this.at)||this.watch>0&&this.aimExit
+  if(!dest){
+   let best=-1
+   let forward=v(-Math.sin(this.cy),0,-Math.cos(this.cy)).applyQuaternion(q)
+   for(let [i,j] of this.edges){
+    let k=i===this.at?j:j===this.at?i:''
+    if(k){let score=pt(this.p[k]).sub(this.pos).normalize().dot(forward);if(score>best){best=score;dest=k}}
+   }
+  }
+  this.destination=dest?pt(this.p[dest]):null
+  body.position.copy(this.foot);body.quaternion.copy(q).multiply(quat(Y,this.face))
+  let look=this.destination?.clone().sub(this.pos).applyQuaternion(q.clone().invert())
+  this.pilot.update(this.time,dt,this.speed,wind,this.odometer,look?clamp(angle(this.face,Math.atan2(-look.x,-look.z)),-1,1)*Math.min(1,this.watch):0)
+  let zone=this.phase>.12?5:this.s.link&&(zones[this.at]===0||['n','l'].includes(this.at))?4:zones[this.at]
+  exposure(cam,zone,dt)
+  this.dusk=mix(this.dusk,this.live?scale[zone]+.14*(1-up.y):.16,1-Math.exp(-dt*1.2))
+  this.camera(dt,q,up)
+  this.city.trim(this.foot,this.at,this.wide,this.time,a?null:this.destination,!this.live||this.intro>0||a?.kind==='final'||this.ending>0)
+ }
+ camera(dt,q,up){
+  let t=this.time,P=cam.aspect<1,a=this.anim
+  let blend=1-Math.exp(-dt*6)
+  this.cy+=angle(this.cy,this.yaw)*blend;this.cp=mix(this.cp,this.pitch,blend);this.cz=mix(this.cz,this.zoom,blend)
+  this.wide=mix(this.wide,this.survey?1:0,1-Math.exp(-dt*4.6))
+  let w=this.wide,u=a?.fraction??0,fold=a?.kind==='hinge'?Math.sin(PI*u):0
+  let fly=a?.kind==='final'?Math.sin(PI*u)**2:0,ending=smooth((this.ending-.1)/7.7)
+  let swing=a&&['vault','balance','swing','link'].includes(a.kind)?Math.sin(PI*u)**2:0
+  let y=this.cy+fly*.57+ending*.32+swing*(a?.kind==='balance'?.86:.24),h=mix(this.cp+(P?.055:0),1.105,w)-fold*.224+fly*.08+swing*.09
+  let d=mix(this.cz*(P?1.08:.94),P?45:39,w)+fold*5.2+fly*34+ending*18+swing*9.7
+  let aim=this.pos.clone().addScaledVector(up,.84).addScaledVector(v(-Math.sin(y),0,-Math.cos(y)).applyQuaternion(q),(P?2.62:1.81)+w*2+fly*8)
+  if(a?.kind==='final')aim.addScaledVector(up,.8*fly)
+  if(a?.kind==='balance')aim.addScaledVector(v(4.25,.72,-2.8),swing)
+  if(this.destination&&!a){
+   let ahead=this.destination.clone().sub(this.pos)
+   let len=ahead.length()
+   if(len>.01)aim.addScaledVector(ahead,Math.min(.19,(P?1.38:2.18)/len)*(1-w)*Math.max(this.speed,Math.min(1,this.watch)))
+  }
+  this.focus.lerp(aim,1-Math.exp(-dt*10))
+  if(a)this.focus.copy(aim)
+  let focus=this.focus.clone()
+  let eye=v(Math.sin(y)*Math.cos(h),Math.sin(h),Math.cos(y)*Math.cos(h)).multiplyScalar(d).applyQuaternion(q).add(focus)
+  let intro=this.live?smooth(this.intro/1.85):1
+  if(intro>0){
+   eye.lerp(v(P?1.42:5.6,4.5+.43*Math.sin(t*.19),P?31.28:26.7),intro)
+   focus.lerp(v(P?-.5:-6.7,P?3.2:1.45,-3.93),intro)
+  }
+  let fov=48+w*16+fly*10+(P?12:0)
+  if(Math.abs(cam.fov-fov)>.01){cam.fov=fov;cam.updateProjectionMatrix()}
+  cam.position.copy(eye);cam.up.copy(up);cam.lookAt(focus);cam.updateMatrixWorld()
+ }
+ photo(refresh=true){render(this.foot,this.time,this.dusk,this.phase*.71,refresh)}
+}

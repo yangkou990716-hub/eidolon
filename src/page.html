@@ -1,0 +1,167 @@
+<!doctype html>
+<html lang="zh-Hant">
+<head>
+<meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover,user-scalable=no">
+<title>EIDOLON III.1 — The Living Architecture</title><meta name="theme-color" content="#122334">
+<link rel="icon" href="data:,"><style>{{styles}}</style>
+</head>
+<body>
+<canvas id="view" aria-label="The observatory"></canvas>
+<div id="shade"></div><div id="veil"></div>
+<section id="title">
+<div id="insignia"><svg viewBox="0 0 110 110" fill="none" stroke="currentColor"><circle cx="55" cy="55" r="37"/><circle cx="55" cy="55" r="30" stroke-dasharray="1 3.71" stroke-width="4"/><path d="M55 0L59 50L97 55L59 60L55 110L51 60L13 55L51 50Z"/><ellipse cx="55" cy="55" rx="50" ry="13" transform="rotate(-32 55 55)"/><circle cx="55" cy="55" r="4" fill="currentColor"/></svg></div>
+<h1>EIDOLON<span> III.1</span></h1>
+<div class="subtitle">The Living Architecture</div>
+<button id="third" class="word" disabled>星儀甦醒中</button>
+<button id="part" class="word" disabled>II　無盡之城</button>
+<button id="begin" disabled>I　初始天文臺</button>
+</section>
+<div id="hud" hidden>
+<div id="glass" aria-hidden="true"></div><div id="edges"></div>
+<div id="pins" hidden></div><div id="chapter" role="button" tabindex="0"><div class="caps" id="number"></div><div id="name"></div></div>
+<div id="meter"></div><div id="controls"><button id="undo" hidden aria-label="復原 Z"><svg viewBox="0 0 32 32"><path d="M5 14a11 11 0 1 1 2 10 M5 5v9h9"/></svg></button>
+<button id="overview" aria-label="Survey the route"><svg viewBox="0 0 32 32"><path d="M2 16Q16 -1 30 16Q16 33 2 16Z"/><circle cx="16" cy="16" r="5"/></svg></button>
+<button id="help" aria-label="Guidance"><svg viewBox="0 0 32 32"><circle cx="16" cy="16" r="11"/><path d="M10 22L13.5 13.5 22 10 18.5 18.5Z M16 1V6M16 26V31M1 16H6M26 16H31"/></svg></button>
+<button id="pause" aria-label="Pause"><svg viewBox="0 0 32 32"><path d="M12 8V24 M20 8V24" stroke-width="2.5"/></svg></button>
+</div>
+<div id="stick"><i></i></div>
+<div id="dock"></div><div id="caption"></div>
+<div id="turns"><button id="left" aria-label="Wind left"><svg viewBox="0 0 40 40"><path d="M10 12A13 13 0 1 1 10 28 M10 4V12H18"/></svg><span>Q</span></button>
+<div id="mode" class="caps">Wind</div>
+<button id="right" aria-label="Wind right"><svg viewBox="0 0 40 40"><path d="M30 12A13 13 0 1 0 30 28 M30 4V12H22"/></svg><span>E</span></button></div>
+</div>
+<section id="menu" hidden></section>
+<div id="msg" style="position:fixed;left:4px;bottom:4px;pointer-events:none;font-size:13px;white-space:pre-wrap;text-shadow:1px 1px #000"></div>
+<script>
+window.onerror=(m,u,l)=>{document.getElementById('msg').textContent=m+' '+l}
+</script>
+<script type="module">
+const pack={{scripts}};
+const links=new Map;
+for(const [name,source] of Object.entries(pack)){
+ let text=source;
+ for(const [k,path] of links)text=text.replaceAll('"'+k+'"','"'+path+'"').replaceAll("'"+k+"'","'"+path+"'");
+ links.set(name,URL.createObjectURL(new Blob([text],{type:'text/javascript'})));
+ delete pack[name]
+}
+try{await import(links.get('./entry.js'))}catch(e){document.getElementById('msg').textContent=e.message}
+</script>
+<!--
+The MIT License
+
+Copyright © 2010-2025 three.js authors
+
+Permission is hereby granted, free of charge, to any person obtaining a copy
+of this software and associated documentation files (the "Software"), to deal
+in the Software without restriction, including without limitation the rights
+to use, copy, modify, merge, publish, distribute, sublicense, and/or sell
+copies of the Software, and to permit persons to whom the Software is
+furnished to do so, subject to the following conditions:
+
+The above copyright notice and this permission notice shall be included in
+all copies or substantial portions of the Software.
+
+THE SOFTWARE IS PROVIDED "AS IS", WITHOUT WARRANTY OF ANY KIND, EXPRESS OR
+IMPLIED, INCLUDING BUT NOT LIMITED TO THE WARRANTIES OF MERCHANTABILITY,
+FITNESS FOR A PARTICULAR PURPOSE AND NONINFRINGEMENT. IN NO EVENT SHALL THE
+AUTHORS OR COPYRIGHT HOLDERS BE LIABLE FOR ANY CLAIM, DAMAGES OR OTHER
+LIABILITY, WHETHER IN AN ACTION OF CONTRACT, TORT OR OTHERWISE, ARISING FROM,
+OUT OF OR IN CONNECTION WITH THE SOFTWARE OR THE USE OR OTHER DEALINGS IN
+THE SOFTWARE.
+
+Copyright 2015 the Cormorant Project Authors (github.com/CatharsisFonts/Cormorant)
+
+This Font Software is licensed under the SIL Open Font License, Version 1.1.
+This license is copied below, and is also available with a FAQ at:
+https://scripts.sil.org/OFL
+
+
+–––––––––––––––––––––––––––––-
+SIL OPEN FONT LICENSE Version 1.1 - 26 February 2007
+–––––––––––––––––––––––––––––-
+
+PREAMBLE
+The goals of the Open Font License (OFL) are to stimulate worldwide
+development of collaborative font projects, to support the font creation
+efforts of academic and linguistic communities, and to provide a free and
+open framework in which fonts may be shared and improved in partnership
+with others.
+
+The OFL allows the licensed fonts to be used, studied, modified and
+redistributed freely as long as they are not sold by themselves. The
+fonts, including any derivative works, can be bundled, embedded, 
+redistributed and/or sold with any software provided that any reserved
+names are not used by derivative works. The fonts and derivatives,
+however, cannot be released under any other type of license. The
+requirement for fonts to remain under this license does not apply
+to any document created using the fonts or their derivatives.
+
+DEFINITIONS
+"Font Software" refers to the set of files released by the Copyright
+Holder(s) under this license and clearly marked as such. This may
+include source files, build scripts and documentation.
+
+"Reserved Font Name" refers to any names specified as such after the
+copyright statement(s).
+
+"Original Version" refers to the collection of Font Software components as
+distributed by the Copyright Holder(s).
+
+"Modified Version" refers to any derivative made by adding to, deleting,
+or substituting – in part or in whole – any of the components of the
+Original Version, by changing formats or by porting the Font Software to a
+new environment.
+
+"Author" refers to any designer, engineer, programmer, technical
+writer or other person who contributed to the Font Software.
+
+PERMISSION & CONDITIONS
+Permission is hereby granted, free of charge, to any person obtaining
+a copy of the Font Software, to use, study, copy, merge, embed, modify,
+redistribute, and sell modified and unmodified copies of the Font
+Software, subject to the following conditions:
+
+1) Neither the Font Software nor any of its individual components,
+in Original or Modified Versions, may be sold by itself.
+
+2) Original or Modified Versions of the Font Software may be bundled,
+redistributed and/or sold with any software, provided that each copy
+contains the above copyright notice and this license. These can be
+included either as stand-alone text files, human-readable headers or
+in the appropriate machine-readable metadata fields within text or
+binary files as long as those fields can be easily viewed by the user.
+
+3) No Modified Version of the Font Software may use the Reserved Font
+Name(s) unless explicit written permission is granted by the corresponding
+Copyright Holder. This restriction only applies to the primary font name as
+presented to the users.
+
+4) The name(s) of the Copyright Holder(s) or the Author(s) of the Font
+Software shall not be used to promote, endorse or advertise any
+Modified Version, except to acknowledge the contribution(s) of the
+Copyright Holder(s) and the Author(s) or with their explicit written
+permission.
+
+5) The Font Software, modified or unmodified, in part or in whole,
+must be distributed entirely under this license, and must not be
+distributed under any other license. The requirement for fonts to
+remain under this license does not apply to any document created
+using the Font Software.
+
+TERMINATION
+This license becomes null and void if any of the above conditions are
+not met.
+
+DISCLAIMER
+THE FONT SOFTWARE IS PROVIDED "AS IS", WITHOUT WARRANTY OF ANY KIND,
+EXPRESS OR IMPLIED, INCLUDING BUT NOT LIMITED TO ANY WARRANTIES OF
+MERCHANTABILITY, FITNESS FOR A PARTICULAR PURPOSE AND NONINFRINGEMENT
+OF COPYRIGHT, PATENT, TRADEMARK, OR OTHER RIGHT. IN NO EVENT SHALL THE
+COPYRIGHT HOLDER BE LIABLE FOR ANY CLAIM, DAMAGES OR OTHER LIABILITY,
+INCLUDING ANY GENERAL, SPECIAL, INDIRECT, INCIDENTAL, OR CONSEQUENTIAL
+DAMAGES, WHETHER IN AN ACTION OF CONTRACT, TORT OR OTHERWISE, ARISING
+FROM, OUT OF THE USE OR INABILITY TO USE THE FONT SOFTWARE OR FROM
+OTHER DEALINGS IN THE FONT SOFTWARE.
+
+-->
+</body></html>

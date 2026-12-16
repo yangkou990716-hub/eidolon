@@ -1,6 +1,6 @@
 import {zones,names,regions,options,area,mod} from './instrument.js'
-import {goal,tools,relationships,upName,intro,has} from './navigation.js'
-import {txt,ring,box,line,poly,symbol,card,head,face,vec,ribbon,pt,ice,gold,cream,amber,ink,dim} from './chart.js'
+import {goal,tools,relationships,upName,intro,has,localModel} from './navigation.js'
+import {txt,ring,box,line,poly,symbol,card,head,face,vec,ribbon,pt,ice,gold,cream,amber,ink,dim,glyph} from './chart.js'
 import {cam,v,clamp} from './world.js'
 
 const {min,max,round,sin,cos,PI}=Math
@@ -28,7 +28,30 @@ export function dial(g,W,H,mobile,status,caption,actions,labels,press,margin=[0,
  const top=put(vec(g.pos,...v(0,2.18,0).applyQuaternion(g.frame()).toArray()))
  const avoid=clamp(Math.hypot(top[0]-V[0],top[1]-V[1]),22,H*.25)
  o+='<defs><mask id="traveller"><rect width="100%" height="100%" fill="#fff"/><ellipse cx="'+V[0]+'" cy="'+(V[1]-avoid*.5)+'" rx="'+(avoid*.43)+'" ry="'+(avoid*.71)+'" fill="black"/></mask></defs><g mask="url(#traveller)">'
+ const exits=g.edges.filter(([a,b])=>a===at||b===at)
  if(!g.anim&&!g.ending){
+  if(g.survey&&!pr&&!watch){
+   // Draw just the immediate connections, never a route to the objective.
+   o+=box(0,0,W,H,0,ink,.22)
+   const from=loc(at)
+   for(const [i,j] of exits){
+    const id=i===at?j:i,to=loc(id)
+    if(Math.abs(to[2])<1&&Math.abs(from[2])<1){
+     o+=line(from,to,ink,7,'',.62)+line(from,to,gold,3.5)
+     o+=loop(id,2.67,gold)
+    }
+   }
+   for(const [i,j] of localModel(g,0).gaps){
+    if(i!==at&&j!==at)continue
+    const to=loc(i===at?j:i),dx=to[0]-from[0],dy=to[1]-from[1],d=Math.hypot(dx,dy)
+    if(Math.abs(to[2])>=1||!visible(from)||d<40)continue
+    const mark=(r,k=0)=>[from[0]+(dx*r-dy*k)/d,from[1]+(dy*r+dx*k)/d]
+    const end=min(56,d*.5),color='#ff9382'
+    o+=line(mark(10),mark(end),ink,5,'',.74)+line(mark(10),mark(end),color,3,'4 5')
+    o+=line(mark(end,-6),mark(end,6),ink,5)+line(mark(end,-6),mark(end,6),color,3)
+   }
+   o+=loop(at,2.72,ice)
+  }
   if(watch){
    for(let [i,j] of g.edges)if(reach.has(i)&&visible(loc(i))&&visible(loc(j)))o+=trail(loc(i),loc(j),gold,5)
    for(let [a,b,,active] of relationships(g))if(visible(loc(a))&&visible(loc(b))&&(reach.has(a)||reach.has(b)))o+=ribbon(loc(a),loc(b),active?ice:dim,active,!reduced)
@@ -72,20 +95,23 @@ export function dial(g,W,H,mobile,status,caption,actions,labels,press,margin=[0,
   }
  }
  o+='</g>'
+ if(g.survey&&!pr&&!watch&&!g.anim&&!g.ending)o+=ring(V[0],V[1],15,ink,4)+ring(V[0],V[1],15,ice,2)
  o+=box(0,0,W,low?121:p?169:184,0,'url(#haze)')
  const buttons=p?['map','help','pause']:['undo','overview','map','help','pause'],gap=p?48:53
  const edge=right-(buttons.length-1)*gap-44
  const title=regions[z]+'  ·  '+names[at]
  const fs=min(low?16:p?17:21,Math.floor((edge-left-4)/title.length))
  o+=txt(left,y+18,title,fs,cream,'start',true)
- const sub=g.anim?(g.anim.kind==='hinge'?'重力旋轉中':'機關運轉中'):upName(g.p[at].r)+(watch?'  /  觀察中':g.persisted===false?'  /  暫存於本頁':g.time-g.savedAt<1.86?'  /  已存檔':'')
+ // World Y distinguishes stacked floors even on a vertical or inverted wall.
+ const level=round(g.pos.y)
+ const sub=g.anim?(g.anim.kind==='hinge'?'重力旋轉中':'機關運轉中'):upName(g.p[at].r)+(watch?'  /  觀察中':g.survey?' · 高度 '+level+' m · '+exits.length+' 個出口':g.persisted===false?'  /  暫存於本頁':g.time-g.savedAt<1.86?'  /  已存檔':'')
  o+=txt(left,y+40,sub,14,watch?ice:gold,'start')
  safe('chapter',left-3,y-2,min(edge-left-4,259),46)
- const icons={undo:'M8 14a9 9 0 1 1 1 9 M7 6v8h8',overview:'M3 16Q16 1 29 16Q16 31 3 16ZM20 16A4 4 0 1 1 12 16A4 4 0 1 1 20 16',pause:'M12 9V23M20 9V23',help:'M16 23v1 M11 12a5 5 0 1 1 8 4l-3 2v1 M4 16a12 12 0 1 1 24 0a12 12 0 1 1 -24 0'}
+ const icons={pause:'M12 9V23M20 9V23',help:'M16 23v1 M11 12a5 5 0 1 1 8 4l-3 2v1 M4 16a12 12 0 1 1 24 0a12 12 0 1 1 -24 0'}
  for(let [j,k] of buttons.entries()){
   let x=edge+22+gap*j,Y=y+21,active=k==='map'||g.survey&&k==='overview'
   o+=ring(x,Y,21,active?gold:'#9aa6a7',1.1,active?'#254351':ink,.92)
-  if(k==='map')o+=txt(x,Y+5,'地圖',14,gold)
+  if(k==='map'||k==='overview'||k==='undo')o+=glyph(k,x,Y,active?gold:k==='undo'&&!g.stack.length?dim:cream)
   else o+='<path transform="translate('+(x-16)+' '+(Y-16)+')" d="'+icons[k]+'" fill="none" stroke="'+(k==='undo'&&!g.stack.length?dim:cream)+'" stroke-width="'+(k==='pause'?2.5:1.75)+'" stroke-linejoin="round" stroke-linecap="round"/>'
   safe(k,x-22,Y-22,44,44)
  }
@@ -93,7 +119,7 @@ export function dial(g,W,H,mobile,status,caption,actions,labels,press,margin=[0,
  if(!g.anim&&!g.ending){
   let shown=g.prefs.track&&m!==2,content=shown?ob.title:'目標',size=p||low?14:16,width=min((content.length+2)*size+33,right-left-6)
   let cy=y+53
-  o+=box(left,cy,width,34,8,ink,.8,gold,.39)+symbol(left+16,cy+17,amber,6)+txt(left+32,cy+22,content,size,cream,'start')+txt(left+width-13,cy+22,shown?'−':'＋',14,gold)
+  o+=box(left,cy,width,34,10,ink,.86,gold,.18)+symbol(left+16,cy+17,amber,6)+txt(left+32,cy+22,content,size,cream,'start')+txt(left+width-13,cy+22,shown?'−':'＋',14,gold)
   safe('track',left,cy-4,width,44)
   if(!low&&(watch||m===0||zones[at]>0&&!intro(g)&&m!==2)&&!pr){
    let info=watch?(tools[g.inspect||at]||'金線可走，青菱可操作，灰線尚未接通。'):status.split('\n')[0]
@@ -120,7 +146,8 @@ export function dial(g,W,H,mobile,status,caption,actions,labels,press,margin=[0,
   x=clamp(x,left+w/2,right-w/2)
   let maxY=(text||watch)?capY-(text&&text.length>Math.floor((right-left-34)/(p||low?14:16))?72:52):mobile&&p?obsY-28:bottom-height-33
   let valid=false
-  for(let dx of [0,-w-4,w+4])for(let shift of [0,-47,47,-94,94]){
+  const offsets=g.survey?[-w/2-59,w/2+59,0]:[0,-w-4,w+4]
+  for(let dx of offsets)for(let shift of [0,-47,47,-94,94]){
    if(valid)break
    let a=x+dx,b=clamp(Y+shift,y+(low?117:144),maxY)
    if(b<y+(low?116:135)||a-w/2<left||a+w/2>right||occupied.some(([u,v,r,t])=>Math.abs(u-a)<r+w/2+5&&Math.abs(v-b)<t+23))continue
@@ -132,7 +159,7 @@ export function dial(g,W,H,mobile,status,caption,actions,labels,press,margin=[0,
   if(visible(a)&&Math.hypot(x-a[0],Y-a[1])<202){
    o+=line([x,Y],a,c,1.2,'',.86)+ring(a[0],a[1],4,c,1.5,ink)
   }
-  o+=box(x-w/2,Y-16,w,32,14,ghost?'#10252f':ink,.9,c,.86)
+  o+=box(x-w/2,Y-16,w,32,14,ghost?'#10252f':ink,.86,c,.36)
   if(device)o+=symbol(x-w/2+13,Y,c,5)
   o+=txt(x+(device?7:0),Y+5,label,size,c)
   safe('pin_'+id,x-w/2,Y-22,w,44)
@@ -141,7 +168,7 @@ export function dial(g,W,H,mobile,status,caption,actions,labels,press,margin=[0,
   let x=start+(width+7)*(j%cols),Y=bottom-(rows-Math.floor(j/cols))*(height+6)+6
   let active=press===j,bright=!a.blocked&&!!ob.stage&&ob.stage<5&&count===1&&!g.route.length
   let c=bright?ink:a.blocked?'#b7c3ca':cream
-  o+=box(x,Y,width,height,12,bright?gold:active?'#296376':ink,.95,a.blocked?dim:gold,.85)
+  o+=box(x,Y,width,height,12,bright?gold:active?'#296376':ink,.95,a.blocked?dim:gold,a.blocked?.2:.54)
   let extra=a.key&&!mobile?16:0
   if(extra){o+=ring(x+23,Y+height/2,13,bright?ink:gold,1)+txt(x+23,Y+height/2+5,a.key,15,c)}
   o+=txt(x+width/2+extra,Y+height/2+6,a.label,min(p||low?15:17,Math.floor((width-extra*2-5)/a.label.length)),c)
@@ -167,7 +194,7 @@ export function dial(g,W,H,mobile,status,caption,actions,labels,press,margin=[0,
    o+=box(x,capY-23,262,46,18,ink,.96,gold)+txt(x+77,capY+5,text,15)+txt(x+180,capY+5,'看看',15,ice)+txt(x+236,capY+5,'略過',15,dim)
    safe('ask',x+149,capY-22,61,44);safe('skip',x+211,capY-22,48,44)
   }else{
-   o+=box(W/2-a/2,capY-19-(lines-1)*21,a,37+(lines-1)*21,12,ink,.88,pr?ice:gold,.44)
+   o+=box(W/2-a/2,capY-19-(lines-1)*21,a,37+(lines-1)*21,12,ink,.9,pr?ice:gold,.23)
    for(let j=0;j<lines;j++)o+=txt(W/2,capY+5-(lines-1-j)*21,short.slice(j*n,(j+1)*n),fs,pr?ice:cream)
   }
  }

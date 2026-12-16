@@ -1,4 +1,4 @@
-import {mapState,mapView,chartAction,chartClick} from './chart.js'
+import {mapState,mapView,chartAction,chartClick,glyph} from './chart.js'
 import {intro,tools,keep,goal,hints,relationships,forecast,observation} from './navigation.js'
 import {normalize} from './migration.js'
 import {dial} from './overlay.js'
@@ -21,13 +21,16 @@ let sheet=null,hold=null,tabDown=false
 const fingers=new Map(),pane=$('mapPane')
 function redraw(){
  if(!sheet)return
+ sheet.dirty=false
  $('paper').innerHTML=mapView(g,sheet,innerWidth,innerHeight,margin)
  let targets=$('mapKeys'),key=JSON.stringify([sheet.buttons,sheet.labels])
  if(targets.layout===key)return
  targets.layout=key;targets.replaceChildren()
  let targetsList=sheet.buttons.concat(sheet.labels.map(([id,x,y,w,h,known])=>['pin:'+id,x-w,y-h,w*2,h*2,known?names[id]:'未踏足的平台']))
- for(let [id,x,y,w,h,label] of targetsList){
+ for(let [id,x,y,w,h,label,on] of targetsList){
   let b=button(label,e=>{if(e.detail===0||e.detail==null)mapCommand(id)},'',targets)
+  b.title=label
+  if(on!=null)b.setAttribute('aria-pressed',String(on))
   b.setAttribute('aria-label',label);Object.assign(b.style,{left:x+'px',top:y+'px',width:w+'px',height:h+'px'})
  }
 }
@@ -55,7 +58,7 @@ function mapCommand(id){
 }
 function mapFrame(now){
  const tr=sheet?.transition
- if(!tr)return
+ if(!tr){if(sheet?.dirty)redraw();return}
  let u=clamp((now-tr.start)/235),w=u*u*(3-2*u)
  for(let k of ['dx','dy','zoom','yaw','pitch','floor'])sheet[k]=tr.from[k]*(1-w)+tr.to[k]*w
  if(u===1)sheet.transition=null
@@ -65,34 +68,63 @@ function two(){
  let [a,b]=fingers.values()
  return [(a.x+b.x)/2,(a.y+b.y)/2,Math.max(1,Math.hypot(a.x-b.x,a.y-b.y))]
 }
+// Pointer capture stays on the pane even when label buttons are re-laid out.
+// Accumulate input immediately, but paint at most once per animation frame.
+function zoomAt(before,after,ratio){
+ const zoom=clamp(sheet.zoom*ratio,.42,8),factor=zoom/sheet.zoom
+ const [cx,cy]=sheet.center
+ sheet.dx=after[0]-cx-(before[0]-cx-sheet.dx)*factor
+ sheet.dy=after[1]-cy-(before[1]-cy-sheet.dy)*factor
+ sheet.zoom=zoom
+}
 pane.onpointerdown=e=>{
- if(!sheet)return
+ if(!sheet||fingers.size>=2)return
+ if(sheet.dirty)redraw()
+ sheet.transition=null
  pane.setPointerCapture(e.pointerId)
- fingers.set(e.pointerId,{x:e.clientX,y:e.clientY,len:0,pan:e.shiftKey||e.button===2})
- if(fingers.size>1)for(let q of fingers.values())q.len=20
+ const x=e.clientX,y=e.clientY
+ fingers.set(e.pointerId,{x,y,x0:x,y0:y,drag:false,pan:e.shiftKey||e.button===2})
+ if(fingers.size===2)for(const p of fingers.values())p.drag=true
 }
 pane.onpointermove=e=>{
- let a=fingers.get(e.pointerId)
- if(!a||!sheet)return
- let before=fingers.size>=2?two():null
- const dx=e.clientX-a.x,dy=e.clientY-a.y
- a.x=e.clientX;a.y=e.clientY;a.len+=Math.hypot(dx,dy)
- if(a.len<5)return
- sheet.transition=null
+ const p=fingers.get(e.pointerId)
+ if(!p||!sheet)return
+ const before=fingers.size===2?two():null
+ const x=e.clientX,y=e.clientY
+ if(!p.drag&&Math.hypot(x-p.x0,y-p.y0)<6)return
+ const dx=x-p.x,dy=y-p.y
+ p.x=x;p.y=y;p.drag=true;sheet.transition=null
  if(before){
   const next=two()
-  sheet.zoom=clamp(sheet.zoom*next[2]/before[2],.42,8)
-  sheet.dx+=next[0]-before[0];sheet.dy+=next[1]-before[1]
- }else if(a.pan||sheet.pan){sheet.dx+=dx;sheet.dy+=dy}
- else{sheet.yaw-=dx*.009;sheet.pitch=clamp(sheet.pitch+.007*dy,-1.47,1.47)}
- redraw()
+  zoomAt(before,next,next[2]/before[2])
+ }else if(p.pan||sheet.pan){sheet.dx+=dx;sheet.dy+=dy}
+ else{
+  const turn=Math.PI/Math.max(380,Math.min(innerWidth,innerHeight)*1.27)
+  sheet.pivot??=sheet.view
+  sheet.yaw-=dx*turn
+  sheet.pitch=clamp(sheet.pitch+dy*turn*.82,-1.47,1.47)
+ }
+ sheet.dirty=true
 }
-pane.onpointerup=e=>{
- let a=fingers.get(e.pointerId);fingers.delete(e.pointerId)
- if(sheet&&a&&a.len<6)mapCommand(chartClick(g,sheet,a.x,a.y))
+function finishPointer(e,cancelled){
+ const p=fingers.get(e.pointerId)
+ if(!p||!sheet)return
+ fingers.delete(e.pointerId)
+ if(sheet.dirty)redraw()
+ if(cancelled||p.drag||p.pan||Math.hypot(e.clientX-p.x0,e.clientY-p.y0)>=6)return
+ mapCommand(chartClick(g,sheet,p.x0,p.y0))
 }
-pane.onpointercancel=pane.onlostpointercapture=e=>fingers.delete(e.pointerId)
-pane.onwheel=e=>{e.preventDefault();if(sheet){sheet.transition=null;sheet.zoom=clamp(sheet.zoom*Math.exp(-e.deltaY*.0017),.42,8);redraw()}}
+pane.onpointerup=e=>finishPointer(e,false)
+pane.onpointercancel=e=>finishPointer(e,true)
+pane.onlostpointercapture=e=>{if(e.target===pane)finishPointer(e,true)}
+pane.onwheel=e=>{
+ e.preventDefault()
+ if(sheet){
+  sheet.transition=null
+  const focus=[e.clientX,e.clientY]
+  zoomAt(focus,focus,Math.exp(-e.deltaY*.0017));sheet.dirty=true
+ }
+}
 pane.oncontextmenu=e=>e.preventDefault()
 function observe(on){
  g.observe=!!on&&!g.anim&&!paused&&!g.ending
@@ -213,7 +245,7 @@ function resize(){
  let cap=quality===1?2500:quality===2?920:1640
  cam.aspect=innerWidth/innerHeight;cam.updateProjectionMatrix()
  ren.setPixelRatio(Math.min(devicePixelRatio,quality===1?2:1.55,cap/Math.max(innerWidth,innerHeight))*(quality?1:scale))
- ren.setSize(innerWidth,innerHeight,false);if(sheet)redraw()
+ ren.setSize(innerWidth,innerHeight,false);if(sheet){sheet.pivot=null;sheet.transition=null;fingers.clear();redraw()}
 }
 function start(fresh=false){
  sound.start();g.start(fresh);document.body.classList.toggle('quiet',g.prefs.reduce);last=performance.now();$('title').hidden=true;$('hud').hidden=false
@@ -297,6 +329,7 @@ function pins(){
   if(g.anim||g.ending||g.route.length)continue
   if(!all&&(!open.includes(id)||g.speed>.35))continue
   if(!all&&intro(g)&&goal(g).stage<5&&goal(g).id!==id)continue
+  if(g.survey&&!g.observe&&!open.includes(id))continue
   if(all&&!reach.has(id)&&!g.visited.includes(id)&&!relationships(g).some(([a,b])=>a===id||b===id))continue
   if(g.prefs.mode===2&&!all)continue
   if(id==='end'&&!g.s.final||g.s.final&&!reach.has(id))continue
@@ -328,7 +361,7 @@ function close(){paused=false;$('menu').hidden=true;last=performance.now();sound
 function survey(){
  if(!g.live||paused||g.ending||g.anim)return
  g.survey=!g.survey
- if(g.survey)say('點金色地名查看地圖。拖曳可環視，灰色地名尚未接通。',4.7)
+ if(g.survey)say('金線是通路，紅色斷線是缺口。拖曳環視。',3.4)
  else say('',0)
 }
 function menu(page='pause'){
@@ -438,7 +471,14 @@ function menu(page='pause'){
  title(g.done?'初日之階':regions[z]);go('繼續旅程')
  para(small()?'左下搖桿行走。拖曳環視，雙指縮放。長按機關可預演。':'WASD 移動　拖曳環視　滾輪縮放　點地名看地圖\nQ / E / F / V 操作　M 地圖　Tab 觀察　空白鍵俯瞰　H 提示　Z 復原　P 攝影','note')
  let pair=el('div','','pairs')
- const opt=(txt,cb)=>button(txt,cb,'',pair)
+ const symbols={旅人:'journal',引導:'prefs',星儀:'map',俯瞰:'overview',朝向:'obj',略過:'close',鏡頭:'me',羅盤:'home',重置:'undo',聲音:'sound',畫質:'floor',顯示:'timing',攜帶:'transfer',重新:'undo',回到:'back'}
+ const opt=(txt,cb)=>{
+  const b=button(txt,cb,'',pair),id=symbols[txt.slice(0,2)]
+  if(!id)return
+  const icon=el('span','','menuIcon',b)
+  icon.setAttribute('aria-hidden','true')
+  icon.innerHTML='<svg width="21" height="21" viewBox="0 0 24 24">'+glyph(id,12,12)+'</svg>'
+ }
  opt('旅人手記',()=>menu('journal'));opt('引導與操作',()=>menu('prefs'))
  if(!g.anim&&!g.ending){
   opt('星儀地圖',()=>openMap());opt('俯瞰',()=>{close();survey()})

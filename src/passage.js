@@ -1,3 +1,4 @@
+import {ground,locate,tread} from './support.js'
 import {preferences,goal,intro,deltaOf,interpolate,tools} from './navigation.js'
 import {normalize} from './migration.js'
 import {exposure} from './light.js'
@@ -39,7 +40,7 @@ export class Passage{
  resetTo(d){
   this.offer=false;this.lastMove=this.time;this.cooldown=0;this.mistakes=0;this.trail=[];this.preview=null;this.inspect=null;this.observe=false;this.assisted=0
   this.pending=null;this.aimExit=null;this.watch=0;this.odometer=0;this.at=d.at;this.s=d.s;if(!this.s.final)this.won=false;this.count=d.count||0;this.anim=null;this.route=[];this.ending=0;this.done=false
-  this.p=poses(this.s);this.edges=bridges(this.s);this.pos=pt(this.p[this.at]);this.face=0;this.speed=0
+  this.p=poses(this.s);this.edges=bridges(this.s);this.ground=ground(this.p,this.edges,this.city.nodes,this.s);this.pos=pt(this.p[this.at]);this.face=0;this.speed=0
   this.wide=0;this.survey=false;this.phase=this.s.final;this.focus.copy(this.pos);this.centre(true)
  }
  visit(i){
@@ -148,7 +149,7 @@ export class Passage{
   if(u>=1){
    let birth=a.e1.find(([i,j])=>(i===this.at||j===this.at)&&!a.e0.some(([l,m])=>i===l&&j===m))
    this.aimExit=birth&&(birth[0]===this.at?birth[1]:birth[0]);this.watch=this.aimExit?4.1:0
-   this.anim=null;this.count++;this.s=a.next;this.p=a.newp;this.edges=a.e1;this.pos.copy(pt(this.p[this.at]))
+   this.anim=null;this.count++;this.s=a.next;this.p=a.newp;this.edges=a.e1;this.ground=ground(this.p,this.edges,this.city.nodes,this.s);this.pos.copy(pt(this.p[this.at]))
    this.note('turn:'+JSON.stringify(this.s))
    if(milestone(s)<milestone(this.s))this.progress()
    if(!this.manual&&this.aimExit&&this.prefs.mode!==2)this.faceTo(this.aimExit)
@@ -194,26 +195,9 @@ export class Passage{
   this.visit(id)
   if(intro(this)&&!this.route.length)this.say('',0)
  }
- // Collision is the union of the standing disc and the swept lanes incident
- // on it. Project the player onto the step profile only on the last stair.
+ // Never query a departed floor while the traveller is pinned to a carriage.
  locate(q){
-  let from=this.at,p=this.p[from],a=pt(p),dist=a.distanceTo(q)
-  if(dist<=2.676)return [q,from]
-  for(let [i,j,kind] of this.edges){
-   let other=i===from?j:j===from?i:null
-   if(!other)continue
-   let b=pt(this.p[other]),d=b.clone().sub(a),len=d.length()
-   d.normalize()
-   let rel=q.clone().sub(a)
-   if(kind==='stair'){
-    if(Math.abs(q.x)>1.84||q.z> -13.99||q.z< -26.01)continue
-    q.y=22-6*clamp((-q.z-16.64)/6.72)
-    return [q,q.z< -20?'c':'w']
-   }
-   let u=rel.dot(d)
-   if(u<0||u>len||rel.addScaledVector(d,-u).length()>(len<7?1.01:1.19))continue
-   return [q,u>len*.5?other:from]
-  }
+  if(!this.anim)return locate(this.ground,this.at,q)
  }
  walk(dt){
   let k=this.keys,h=+(!!(k.KeyD||k.ArrowRight))-(!!(k.KeyA||k.ArrowLeft))+this.stick[0]
@@ -273,10 +257,7 @@ export class Passage{
   let range=this.pos.distanceTo(pt(this.p[this.at]))
   let height=.121-.105*smooth((range-1.41)/1.28)
   if(['s','r','e','g','m','f','y','cup3','cup5'].includes(this.at))height+=.087
-  if(this.s.final&&this.pos.z< -16.64&&this.pos.z> -23.36){
-    let u=(-this.pos.z-16.64)/6.72*28
-    height=.2142857*(.5-u+Math.floor(u))-.027
-  }
+  if(this.s.final)height=tread(this.ground[this.at],this.pos)??height
   this.foot.copy(this.pos).addScaledVector(up,height)
   this.watch=Math.max(0,this.watch-dt)
   let dest=this.route.find(i=>i!==this.at)||this.watch>0&&this.aimExit
@@ -312,8 +293,8 @@ export class Passage{
   if(this.prefs.reduce){fold*=.2;fly*=.12;swing*=.12}
   let reveal=framed&&this.at==='o'&&a.next.roll===2&&a.next.claw&&!a.next.final?Math.sin(Math.PI*u)**2:0
   let chain=framed&&this.at==='c'?Math.sin(Math.PI*u)**2:0
-  let y=this.cy+fly*.57+ending*.32+swing*(a?.kind==='balance'?.86:.24),h=mix(this.cp+(P?.075:0),1.105,w)-fold*.224+fly*.08+swing*.09
-  let d=mix(this.cz*(P?1.08:.94),P?45:39,w)+fold*5.2+fly*34+ending*18+swing*9.7
+  let y=this.cy+fly*.57+ending*.32+swing*(a?.kind==='balance'?.86:.24),h=mix(this.cp+(P?.075:0),1.31,w)-fold*.224+fly*.08+swing*.09
+  let d=mix(this.cz*(P?1.08:.94),P?37:38,w)+fold*5.2+fly*34+ending*18+swing*9.7
   d+=chain*(P?11:8)+reveal*(P?9:14)
   y+=chain*.27+reveal*.23
   let aim=this.pos.clone().addScaledVector(up,.84).addScaledVector(v(-Math.sin(y),0,-Math.cos(y)).applyQuaternion(q),(P?2.62:1.81)+w*2+fly*8)
@@ -335,7 +316,7 @@ export class Passage{
    eye.lerp(v(P?1.42:5.6,4.5+.43*Math.sin(t*.19),P?31.28:26.7),intro)
    focus.lerp(v(P?-.5:-6.7,P?3.2:1.45,-3.93),intro)
   }
-  let fov=48+w*16+fly*10+(P?12:0)
+  let fov=48+w*11+fly*10+(P?12:0)
   if(Math.abs(cam.fov-fov)>.01){cam.fov=fov;cam.updateProjectionMatrix()}
   cam.position.copy(eye);cam.up.copy(up);cam.lookAt(focus);cam.updateMatrixWorld()
  }

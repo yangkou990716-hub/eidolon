@@ -114,19 +114,20 @@ h1 span{color:var(--gold);letter-spacing:.07em}
 .iii .pin.reach{color:#ffdfa2;border-color:#ffe2ac99}
 .iii .pin.here{border-color:#fff2bc;color:white;background:#803810cc;pointer-events:none}
 .iii .pin:hover{border-color:white;color:white}
-.iii #menu{background:linear-gradient(105deg,#061627e3,#0d2739d1);backdrop-filter:blur(16px);padding:var(--top) 19px var(--bottom);gap:13px;overscroll-behavior:none}
+.iii #menu{font-family:-apple-system,"PingFang TC","Noto Sans CJK TC","Microsoft JhengHei",sans-serif;background:linear-gradient(105deg,#061627e3,#0d2739d1);backdrop-filter:blur(16px);padding:var(--top) 19px var(--bottom);gap:13px;overscroll-behavior:none}
 .iii #menu h2{font:34px/1.48 Temple,"Songti TC","Noto Serif CJK TC",serif;letter-spacing:.17em;margin:0 0 6px}
-.iii #menu p{font-size:16px;line-height:1.95;letter-spacing:.08em;max-width:31em;text-wrap:balance}
-.iii #menu button{font-size:16px;letter-spacing:.13em;font-family:inherit}
+.iii #menu p{font-size:16px;line-height:1.76;letter-spacing:.04em;max-width:31em;text-wrap:balance}
+.iii #menu button{font-size:16px;letter-spacing:.055em;font-family:inherit}
 .iii #menu .word{color:#ffda97;font-size:18px}
 .iii #menu .caps{font:15px Temple,serif;letter-spacing:.23em}
 .iii #menu .pairs{display:grid;grid-template-columns:repeat(2,1fr);gap:6px;width:min(380px,96%)}
-.iii #menu .pairs button{padding:10px 5px;font-size:15px;border-bottom:1px solid #ffda973d;color:#f0e5cc}
+.iii #menu .pairs button{display:flex;align-items:center;justify-content:flex-start;gap:8px;padding:9px clamp(5px,2.1vw,16px);font-size:15px;line-height:1.5;border-bottom:1px solid #ffda971a;color:#faf2df}
+.iii .menuIcon{display:flex;order:-1;flex-shrink:0}
 .iii #menu .pairs button:hover{background:#edc07724}
 .iii #menu .measures{display:grid;gap:8px;font-size:15px;letter-spacing:.09em;text-align:left}
 .iii #menu .on{color:#abefea}
 .iii #menu .off{color:#ffcf94}
-.iii #menu .note{color:#dfd4bfad;font-size:14px}
+.iii #menu .note{color:#e5dece;font-size:14px}
 @media(max-aspect-ratio:1/1){
  .iii #title{padding:8vh 0 4vh;justify-content:flex-start;background:linear-gradient(180deg,#041529d9,transparent 48%,#06162631 62%,#041526db)}
  .iii h1{font-size:10.3vw}

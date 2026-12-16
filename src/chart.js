@@ -1,5 +1,5 @@
 import {names,zones,regions,options,area,mod} from './instrument.js'
-import {localModel,plan,goal,tools,upName,has,dist,relationships} from './navigation.js'
+import {localModel,goal,tools,upName,has,dist,relationships} from './navigation.js'
 import {T,v,cam,clamp} from './world.js'
 
 const tau=Math.PI*2,hp=tau/4,{sin,cos,abs,hypot,round}=Math
@@ -92,10 +92,7 @@ export function mapView(g,state,W,H,safe=[0,0,0,0]){
  const inner=right-left
  const m=localModel(g,mode,s.region),selected=s.selected,goalInfo=goal(g),obj=g.prefs.track&&g.prefs.mode!==2?goalInfo.id:null
  if(selected&&!preview&&mode!==3){
-  const route=plan(g,selected)
   m.shown.add(selected)
-  for(let id of route.route)m.shown.add(id)
-  if(route.gap)m.shown.add(route.gap[1])
   m.links=g.edges.filter(([a,b])=>m.shown.has(a)&&m.shown.has(b))
  }
  if(preview)m.shown=new Set(preview.affected)
@@ -121,7 +118,6 @@ export function mapView(g,state,W,H,safe=[0,0,0,0]){
  for(let i=0;i<151;i++){let a=sin(i*5.9)*.5+.5,t=cos(i*7.83)*.5+.5;body+=ring(W*a,H*t,i%7?.6:1.07,'none',0,cream,i%7?.16:.35)}
  for(let f of [.39,.64,.66,.95])b+=ring(cx,cy,r*f,gold,.65,'none',.15)
  for(let i=0;i<96;i++){let th=tau*i/96,d=r*.64;b+=line([cx+d*cos(th),cy+d*sin(th)],[cx+(d+(i%4?4:11))*cos(th),cy+(d+(i%4?4:11))*sin(th)],gold,1,'',.22)}
- const choice=selected?plan(g,selected):null
  let visible=id=>m.shown.has(id)
  if(!mech&&!preview){
   for(let [i,j] of m.gaps)if(!world||m.known.has(i)&&m.known.has(j))b+=line(at(i),at(j),dim,1.7,'3 7',.66)
@@ -132,13 +128,6 @@ export function mapView(g,state,W,H,safe=[0,0,0,0]){
   }
  }
  if(mech)for(let [i,j,,active] of m.rel)b+=ribbon(at(i),at(j),active?ice:dim,active,!g.prefs.reduce)
- if(choice&&!preview&&!mech){
-  let path=choice.route
-  for(let j=1;j<path.length;j++){
-   let a=at(path[j-1]),d=at(path[j]);b+=line(a,d,amber,6)+line(a,d,cream,2.7,'5 10',1,pulse(!g.prefs.reduce))
-  }
-  if(choice.gap){let [a,d]=choice.gap.map(at);if(visible(choice.gap[1]))b+=line(a,d,'#ff9174',3,'4 6')+symbol((a[0]+d[0])/2,(a[1]+d[1])/2,'#ff916b',7)}
- }
  let sorted=ids.sort((a,b)=>at(a)[2]-at(b)[2])
  for(let id of sorted){
   const p=g.p[id],[x,y]=at(id),known=m.known.has(id)||!!preview
@@ -178,13 +167,13 @@ export function mapView(g,state,W,H,safe=[0,0,0,0]){
   let title=world&&zh>=0?regions[zh]:known||preview?names[id]:'未踏足'
   if(id===g.at)title='你 · '+names[id]
   if(id===obj&&id!==g.at)title='◇ '+(known?title:'目標區域')
-  let fs=mobile||short?14:15,half=fs*title.length/2+10,pad=Math.min(48,Math.max(scale*2.5,20))+12
+  let fs=mobile||short?14:15,half=Math.max(22,fs*title.length/2+10),pad=Math.min(48,Math.max(scale*2.5,20))+12
   if(x< -12||x>W+12)continue
   for(let [dx,dy] of [[0,-pad],[0,pad],[half+17,0],[-half-17,0],[0,-pad-31],[0,pad+31]]){
    let X=clamp(x+dx,left+half+(short?62:0),right-half-49),Y=y+dy
-   if(Y<low+15||Y>high-15||abs(X-x)>half+40||occupied.some(([a,d,w,h])=>abs(a-X)<w+half+5&&abs(d-Y)<h+17))continue
+   if(Y<low+22||Y>high-22||abs(X-x)>half+40||occupied.some(([a,d,w,h])=>abs(a-X)<w+half+5&&abs(d-Y)<h+23))continue
    let c=id===g.at?'white':id===obj?amber:mech&&known?ice:known?gold:dim
-   occupied.push([X,Y,half,17]);hit.push([id,X,Y,half+3,19,known])
+   occupied.push([X,Y,half,22]);hit.push([id,X,Y,half,22,known])
    overlay+=line([x,y],[X,Y],c,1,'',.63)+card(X,Y,title,c,fs)
    break
   }
@@ -210,7 +199,9 @@ export function mapView(g,state,W,H,safe=[0,0,0,0]){
  if(short)controls=[['pan','移'],['home','復位']]
  for(let i=0;i<controls.length;i++)btn(...controls[i],right-44,low+7+i*49,44,44,s.pan&&i===2||s.pan&&controls[i][0]==='pan')
  if(short){
-  btn('me','自己',left,low+5,52,44);btn('obj','目標',left,low+55,52,44);btn('floor','分層',left,low+105,52,44,!!s.floor)
+  btn('me','自己',left,low+5,52,44)
+  if(!preview)btn('obj','目標',left,low+55,52,44)
+  btn('floor','分層',left,low+(preview?55:105),52,44,!!s.floor)
  }else{
   const top=high+2,n=preview?2:3,w=Math.min((inner-12)/n,116)
   let set=preview?[['floor','分層'],['me','旅人']]:[['me','定位自己'],['obj','追蹤目標'],['floor',s.floor?'合併樓層':'分開樓層']]
@@ -226,16 +217,15 @@ export function mapView(g,state,W,H,safe=[0,0,0,0]){
   const links=m.rel.filter(([a,b])=>!selected||a===selected||b===selected)
   title=links.length?(links[0][2]+' · '+(links[0][3]?'連動中':'已分離')):'還沒觀察到傳動關係'
   note=links.length>1?links[1][2]:'只記下你看過的機關。點選一座平台查看關聯。'
- }else if(choice){
+ }else if(selected){
   const known=m.known.has(selected)
-  title=(known?names[selected]:'尚未踏足')+' · '+(choice.ok?(choice.meters<.1?'你在這裡':Math.ceil(choice.meters)+' 米，約 '+choice.seconds+' 秒'):choice.reason)
-  note=choice.ok?(choice.route.length>1?choice.route.map(i=>names[i]).join(' › '):tools[selected]||'旅人所在的落腳處。'):'最近可到達 '+names[choice.to]
-  if(choice.meters>.15){act='walk';desc=choice.ok?'步行前往':'走到近端'}
-  else if(g.at!==selected&&known){act='focus';desc='聚焦'}
+  title=(known?names[selected]:'尚未踏足')+' · '+(selected===g.at?'你在這裡':m.reach.has(selected)?'已接通':'尚未接通')
+  note=known&&tools[selected]||'金線可走　灰虛線未接　青菱為機關'
+  if(g.at!==selected&&known){act='focus';desc='聚焦'}
  }else{
   title=obj?'◇ '+goalInfo.title:'你在'+names[g.at]
   note='金線可走　灰虛線未接　青菱為機關'
-  if(mode===0&&obj&&visible(obj)&&m.known.has(obj)&&g.at!==obj){act='select';desc='查看路線'}
+  if(mode===0&&obj&&visible(obj)&&m.known.has(obj)&&g.at!==obj){act='select';desc='查看目標'}
  }
  let space=inner-(act?126:28),size=mobile||short?14:16,chars=Math.floor(space/size)
  const clip=(str,n)=>str.length>n?str.slice(0,n-1)+'…':str
@@ -265,7 +255,6 @@ export function chartAction(g,s,id){
  if(id==='floor')s.floor=1-s.floor
  if(id==='pan')s.pan=!s.pan
  if(id==='region'){reset();s.region=(s.region+1)%6;s.selected=null}
- if(id==='walk'&&s.selected&&!s.preview)return {walk:plan(g,s.selected).to}
  if(s.preview&&id!=='me')return
  if(id==='me'){reset();s.focus='me';s.selected=g.at;if(s.mode===1)s.region=zones[g.at];if(s.mode===2)s.zoom=1.65}
  if(id==='obj'||id==='select'){

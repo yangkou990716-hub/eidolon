@@ -1,12 +1,12 @@
 // 連續錄製使用相同的 1/20 秒虛擬步進，多個進程各畫一部分影格。
-import {install,load,ready,$,emit,sharp,compose} from './runtime.mjs'
+import {install,load,ready,$,emit,sharp,compose,follow} from './runtime.mjs'
 import fs from 'node:fs'
 import assert from 'node:assert/strict'
 const W=1024,H=576,F=20,part=+(process.argv[2]||0),total=+(process.argv[3]||1)
 const dry=process.argv.includes('dry'),folder=process.env.OUTPUT||'../qa/frames'
 fs.mkdirSync(folder,{recursive:true})
 install(W,H)
-const {ui}=await load('interface.js'),{ren,cam}=await load('world.js'),{forecast}=await load('navigation.js')
+const {ui}=await load('interface.js'),{ren,cam}=await load('world.js'),{forecast,plan}=await load('navigation.js')
 await ready()
 const {g}=ui;ui.start(true)
 ren.setPixelRatio(.78);ren.setSize(W,H,false)
@@ -40,7 +40,7 @@ async function pass(seconds,adjust){
  stamp()
 }
 function act(i){ui.command(i);assert(g.anim)}
-function go(id){assert(g.go(id))}
+function go(id){follow(g,id,plan)}
 await pass(2.8)
 await pass(1.6,u=>{g.yaw=.37*Math.sin(u*Math.PI);g.pitch=.51+.12*Math.sin(u*Math.PI)})
 g.yaw=0;g.pitch=.51
@@ -48,7 +48,7 @@ ui.openMap()
 await pass(1.5)
 ui.mapCommand('select')
 await pass(1.45)
-ui.mapCommand('walk')
+ui.closeMap();go('o')
 await pass(4.25);assert.equal(g.at,'o')
 g.preview=forecast(g.s,'o',1);await pass(1.65)
 ui.openMap(0,null,g.preview)
@@ -61,7 +61,7 @@ go('c');await pass(3.75)
 act(0);await pass(3.3)
 ui.openMap(3);await pass(1.85,u=>ui.sheet.yaw=-.53+.41*u)
 ui.mapCommand('mode0');ui.mapCommand('pin:b');await pass(2.15)
-ui.mapCommand('walk');await pass(8.25);assert.equal(g.at,'o');assert(!g.route.length)
+ui.closeMap();go('o');await pass(8.25);assert.equal(g.at,'o');assert(!g.route.length)
 act(1);await pass(5)
 go('n');await pass(10.25);assert.equal(g.at,'n');assert(!g.route.length)
 if(part===0)console.log({frames:frame,seconds:frame/F,actions:g.count,trace})

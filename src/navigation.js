@@ -29,7 +29,7 @@ export function goal(g){
  if(s.final)return make('end',g.won?'日心已亮':'沿天階走到日心')
  if(s.sun)return make('o','升起初日')
  if(intro(g)){
-  if(!s.roll&&at==='a')return make('o','走到初始鉸橋','點金色橋心，沿著光走。',1)
+  if(!s.roll&&at==='a')return make('o','走到初始鉸橋','用搖桿或方向鍵，沿金線走向橋心。',1)
   if(!s.roll)return make('o',s.claw?'重新回到側面':'試著翻轉鉸橋','站在橋上，輕點「翻轉」。',2)
   if(s.roll===2&&!s.claw)return make('o','找回側廊','這一面沒有接上。轉回去看看。',3)
   if(!s.claw&&at==='o')return make('w','沿著原來的牆走','現在，側廊就在腳下。',3)
@@ -51,9 +51,16 @@ export function goal(g){
  if(!ready(s))return make('a','讓長橋與天穹合軸', '已合軸 '+demands(s).filter(x=>x[1]).length+' / 6')
  return make('a','回到白石長橋，扣上日銷')
 }
+export function observation(s){
+ const m=milestone(s)
+ if(m===1&&!s.gear)return '輪軸已分離。留意月舟和水斗各自的位置。'
+ if(m===1&&s.water)return '滿斗的重量會影響行進方向。'
+ if(m===1&&s.reverse)return '逆齒已接上，月舟和水斗會反向轉動。'
+ return clues[m][1]
+}
 export function hints(g){
- let {s,at}=g,m=milestone(s),ob=goal(g),step
- if(s.final)return {id:'end',lines:['最後的光在長橋上方。','橋升起後，側廊已經成為天階。','前往日心。','點選日心，沿著天階走到盡頭。']}
+ let {s,at}=g,ob=goal(g),step
+ if(s.final)return {id:'end',lines:['最後的光在長橋上方。','橋升起後，側廊已經成為天階。','前往日心。','沿著天階走到盡頭。']}
  const jars=vessels.includes(at)&&s.water===2&&(s.v8!==4||s.v5!==4)
  if(jars)step=measure(s)?.[0]
  else if(intro(g)){
@@ -65,10 +72,10 @@ export function hints(g){
  step??=nextStep(s,at).list?.[0]||search(s,at).list?.[0]
  if(!step)return {id:at,lines:Array(4).fill('這個位置沒有可用的操作，試著復原。')}
  const [id,index]=step,a=options(s,id)[index]
- const look=jars?'留意三座浮鐘的刻度。':ob.stage===1?'金色嵌線通往橋心。':ob.stage===2?'看看橋後那道直立的石廊。':ob.stage===5?'同一座橋還有另一面。':m===1&&s.water?'滿斗的重量會影響行進方向。':clues[m][1]
+ const look=jars?'留意三座浮鐘的刻度。':ob.stage===1?'金色嵌線通往橋心。':ob.stage===2?'看看橋後那道直立的石廊。':ob.stage===5?'同一座橋還有另一面。':observation(s)
  let relation=tools[id]||'比較上下兩側的齒軌。'
  if(id==='o'&&s.claw&&!s.link)relation='掛鉤後，橋轉向倒面時會牽動倒庭。'
- if(id==='n'&&s.gear)relation='輪軸還接著，月舟和水斗會一起走。'
+ if(id==='n'&&s.gear)relation=s.reverse?'逆齒讓月舟和水斗反向轉動。':'輪軸還接著，月舟和水斗會一起走。'
  return {id,index,lines:[look,relation,(at===id?'觀察腳下的':'前往')+names[id]+'。',(at===id?'在這裡':names[id]+' · ')+'選擇「'+a.label+'」。']}
 }
 const connections=[

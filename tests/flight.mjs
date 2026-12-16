@@ -1,5 +1,5 @@
 import assert from 'node:assert/strict'
-import {install,load,ready,emit,$,resize} from './runtime.mjs'
+import {install,load,ready,emit,$,resize,follow} from './runtime.mjs'
 import {initial,names,options,area,bridges,poses,search,measure,mod,nextStep} from '../src/instrument.js'
 import {goal,plan,forecast,hints} from '../src/navigation.js'
 install()
@@ -21,7 +21,7 @@ function step(dt=1/24){
 function walk(to){
  const route=plan(g,to)
  assert(route.ok)
- assert(g.go(to))
+ follow(g,to,plan)
  let k=0
  do{step();if(k++>2400)throw Error('超時 '+g.at+' '+to)}while(g.route.length)
  assert.equal(g.at,to)
@@ -50,10 +50,22 @@ for(let i=0;i<60;i++){
  assert.deepEqual([cam.position.toArray(),cam.quaternion.toArray(),g.yaw,g.pitch,g.zoom].flat(),view)
 }
 assert.equal(count(),objects)
-ui.openMap();ui.mapCommand('select');ui.mapCommand('walk')
-assert(g.route.length)
-step();emit('keydown','KeyS');step();emit('keyup','KeyS')
-assert(!g.route.length)
+for(const mode of [0,2,1]){
+ g.prefs.mode=mode
+ for(const [w,h] of [[844,390],[390,844]]){
+  resize(w,h)
+  ui.openMap()
+  assert(ui.sheet.labels.length)
+  for(const [id,x,y,rx,ry] of ui.sheet.labels)assert(rx>=22&&ry>=22,id)
+  ui.mapCommand('pin:o')
+  assert(!ui.sheet.buttons.some(([id])=>id==='walk'))
+  ui.mapCommand('walk')
+  assert(ui.sheet&&!g.route.length)
+  ui.closeMap()
+  assert.equal(get(),saved)
+ }
+}
+emit('keydown','KeyS');step();emit('keyup','KeyS')
 let anchor=g.pos.clone()
 $('stick').onpointerdown({pointerId:8,clientX:54,clientY:innerHeight-108})
 for(let j=0;j<6;j++)step()
@@ -62,13 +74,28 @@ assert(g.pos.distanceTo(anchor)>.01)
 walk('o')
 ui.refresh();let b=$('dock').firstChild
 let before=get()
+for(const [mode,preview] of [[1,false],[2,true]]){
+ Object.assign(g.prefs,{mode,preview})
+ b.onpointerdown({pointerId:2,timeStamp:0})
+ await new Promise(ok=>setTimeout(ok,480))
+ b.onpointerup({timeStamp:480});b.click()
+ assert(!ui.sheet&&!g.anim&&!g.pending);assert.equal(get(),before)
+}
+g.prefs.mode=1
+b.onpointerdown({pointerId:4,timeStamp:0});b.onpointerup({timeStamp:460});b.click()
+b.onpointerdown({pointerId:5});b.onpointercancel();b.click()
+assert(!g.anim&&!g.pending);assert.equal(get(),before)
+resize(844,390)
 b.onpointerdown({pointerId:3})
 await new Promise(ok=>setTimeout(ok,500))
 b.onpointerup();b.click()
 assert(ui.sheet?.preview?.next?.roll===1)
+assert(!ui.sheet.buttons.some(([id])=>id==='obj'))
 ui.closeMap();assert.equal(get(),before)
+resize(390,844)
 for(let i=0;i<18;i++){ui.openMap(0,null,forecast(g.s,g.at,1));ui.closeMap();assert.equal(get(),before)}
-emit('keydown','KeyE');assert.equal(g.anim.duration,6.3)
+b.onpointerdown({pointerId:6,timeStamp:0});b.onpointerup({timeStamp:90});b.click()
+assert.equal(g.anim.duration,6.3)
 ui.openMap();assert(!ui.sheet)
 while(g.anim)step()
 assert.equal(goal(g).id,'w');walk('w');assert.equal(goal(g).id,'c')
@@ -80,10 +107,16 @@ for(let mode of [0,2,1]){
  let d=get();g.prefs.mode=mode;g.prefs.guide=mode!==2;assert(names[goal(g).id]);assert.equal(d,get())
 }
 let r=plan(g,'b');assert(!r.ok);assert.equal(r.to,'o');assert(r.gap)
-g.go('b');g.go('b');g.go('b');g.time+=15;g.helpCheck();assert(g.offer);g.dismiss()
+for(let i=0;i<3;i++){ui.openMap();ui.mapCommand('pin:b');ui.closeMap()}
+g.time+=15;g.helpCheck();assert(g.offer);g.dismiss()
 let h=hints(g);assert(options(g.s,h.id)[h.index].next)
 console.log('地圖開合 60 回，預演取消 19 回，鏡位與存檔未變。場景物件數',objects)
-console.log('已驗證搖桿、手動取消、重力、略過、切換輔助、區域還原、撤銷、長按與斷路。')
+console.log('已驗證搖桿、手動探索、重力、略過、切換輔助、區域還原、撤銷、長按與斷路。')
+const split=end(script.slice(0,script.findIndex(([id])=>id==='l')+1))
+const compass=gear=>hints({s:{...split,gear},at:'l',visited:['n']}).lines
+assert.match(compass(0)[0],/已分離/)
+assert(!compass(0).join('').includes('同轉'))
+assert.match(compass(1)[0],/同轉/)
 const scripts=[script]
 let first=search(initial,'a',(s,a)=>s.water===2&&a.has('y')).list
 function end(seq,init=initial){let s=init;for(let [i,k] of seq)s=options(s,i)[k].next;return s}

@@ -49,7 +49,8 @@ function mapCommand(id){
  if(r?.walk){closeMap();g.go(r.walk);return}
  if(!sheet.preview&&sheet.selected&&sheet.selected!==before.selected&&plan(g,sheet.selected).reason)g.note('miss')
  if(!g.prefs.reduce&&['home','me','obj','focus','floor','plus','minus'].includes(id)){
-  sheet.transition={start:performance.now(),from:before,to:{...sheet}}
+  const pose=state=>Object.fromEntries(['dx','dy','zoom','yaw','pitch','floor'].map(k=>[k,state[k]]))
+  sheet.transition={start:performance.now(),from:pose(before),to:pose(sheet)}
  }else sheet.transition=null
  redraw()
 }
@@ -148,6 +149,7 @@ function extra(page,{eyebrow,title,para,go}){
    button('在地圖上看',()=>openMap(0,h.id))
    if(h.id!==g.at)button('標出可走的路',()=>{close();g.trace=path(g.edges,g.at,h.id).slice(1);g.faceTo(h.id)})
   }
+  button('帶著提示走',()=>{close();say('羅盤 '+(hint+1)+' / 4 · '+h.lines[hint],10)})
   if(hint>0)button('回到觀察提示',()=>{hint=0;menu('guide')})
   go('回到旅程');return true
  }
@@ -356,16 +358,41 @@ function menu(page='pause'){
  }
  if(page==='transfer'){
   eyebrow('S A V E   /   I I I');title('攜帶旅程')
-  para('可複製這段紀錄到另一個檔案，或貼入第三章的舊紀錄。讀入後會取代本頁進度。','note')
+  para('可下載第三章存檔，或在下方貼上舊紀錄。選檔後仍需按「讀入並取代進度」。','note')
   let box=el('textarea','','savebox');box.value=JSON.stringify(g.saved);box.setAttribute('aria-label','旅程紀錄')
   button('選取紀錄',()=>{box.focus();box.select()})
   let warning=para('','note')
+  const pair=el('div','','pairs'),file=el('input')
+  file.type='file';file.hidden=true;file.accept='.json,.txt,application/json,text/plain'
+  button('下載存檔',()=>{
+   const a=document.createElement('a'),url=URL.createObjectURL(new Blob([JSON.stringify(g.saved)],{type:'application/json'}))
+   a.href=url;a.download='EIDOLON-III-'+g.count+'.json';a.click()
+   setTimeout(()=>URL.revokeObjectURL(url),30000)
+  },'',pair)
+  button('選擇檔案',()=>file.click(),'',pair)
+  file.onchange=async()=>{
+   let entry=file.files?.[0]
+   if(!entry)return
+   try{
+    if(entry.size>1048576)throw Error()
+    box.value=await entry.text();warning.textContent='已選擇檔案。尚未取代進度。'
+   }catch{warning.textContent='無法讀取這個檔案，請改用小於 1 MB 的存檔。'}
+   file.value=''
+  }
   button('讀入並取代進度',()=>{
    try{
-    let copy=normalize(JSON.parse(box.value)),q=copy.s
-    if(!names[copy.at]||!Object.keys(initial).every(k=>Number.isInteger(q[k])&&q[k]>=0&&q[k]<=({orbit:3,wheel:3,house:3,roll:2,lift:2,water:2,tank:2,rail:2,hook:2,v8:8,v5:5,v3:3}[k]||1))||q.v8+q.v5+q.v3!==8)throw Error()
-    if(!search(q,copy.at,(u,a)=>u.final&&a.has('end')).list)throw Error()
-    g.saved={s:q,at:copy.at,count:Math.max(0,Number(copy.count)||0),mem:['chime','z'].filter(i=>copy.mem?.includes(i)),visited:Object.keys(names).filter(i=>copy.visited?.includes(i)),won:!!copy.won}
+    let copy=normalize(JSON.parse(box.value))
+    const max={orbit:3,wheel:3,house:3,roll:2,lift:2,water:2,tank:2,rail:2,hook:2,v8:8,v5:5,v3:3}
+    function restore(d){
+     let q=d.s
+     if(!Object.hasOwn(names,d.at)||!Object.keys(initial).every(k=>Number.isInteger(q[k])&&q[k]>=0&&q[k]<=(max[k]||1))||q.v8+q.v5+q.v3!==8)throw Error()
+     return {at:d.at,s:Object.fromEntries(Object.keys(initial).map(k=>[k,q[k]])),count:Number.isSafeInteger(d.count)&&d.count>=0?d.count:0}
+    }
+    const cur=restore(copy)
+    if(!search(cur.s,cur.at,(u,a)=>u.final&&a.has('end')).list)throw Error()
+    const stack=(copy.stack||[]).slice(-72).map(restore),marks={}
+    for(let i=0;i<regions.length;i++)if(copy.marks?.[i])marks[i]=restore(copy.marks[i])
+    g.saved={...cur,stack,marks,mem:['chime','z'].filter(i=>copy.mem?.includes(i)),visited:Object.keys(names).filter(i=>copy.visited?.includes(i)),won:!!copy.won}
     start()
    }catch{warning.textContent='無法讀入。請檢查紀錄是否完整。'}
   })

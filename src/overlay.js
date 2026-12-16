@@ -119,12 +119,16 @@ export function dial(g,W,H,mobile,status,caption,actions,labels,press,margin=[0,
   o+=box(obsX,obsY,76,45,22,watch?'#185965':ink,.9,ice,.8)+ring(obsX+19,obsY+21,7,ice,1.45)+ring(obsX+19,obsY+21,2,'none',0,ice)+txt(obsX+49,obsY+27,'觀察',14,ice)
   safe('observe',obsX,obsY,76,45)
  }else safe('observe',-120,-120,76,45)
+ let text=pr?pr.blocked||'預演 · '+pr.note+'　／　'+upName(pr.p[at].r):watch&&g.inspect?names[g.inspect]+' · '+(tools[g.inspect]||'這裡是通行平台。'):g.offer?'需要一點方向嗎？':caption
+ if(g.route.length&&!pr)text='沿光線步行 · 手動移動可停下'
+ if(!text&&!watch&&!g.survey&&!g.anim&&!g.route.length&&intro(g))text=ob.note
+ if(!text&&!watch&&!g.survey&&!g.anim&&!g.route.length&&m===0&&ob.note)text=ob.note
  let occupied=[[V[0],V[1]-27,p?41:45,58]]
  for(let [id,x,Y,label,cls] of labels){
   const isGoal=id===ob.id&&g.prefs.track&&m!==2,ghost=cls.includes('ghost'),here=cls.includes('here'),device=!!options(g.s,id).length
   const size=p?14:15,w=label.length*size+(device?37:21),c=ghost?dim:isGoal?gold:device?ice:cream
   x=clamp(x,left+w/2,right-w/2)
-  let maxY=(caption||pr||watch||g.route.length||g.offer)?capY-52:mobile&&p?obsY-28:bottom-height-33
+  let maxY=(text||watch)?capY-(text&&text.length>Math.floor((right-left-34)/(p||low?14:16))?72:52):mobile&&p?obsY-28:bottom-height-33
   let valid=false
   for(let dx of [0,-w-4,w+4])for(let shift of [0,-47,47,-94,94]){
    if(valid)break
@@ -158,20 +162,23 @@ export function dial(g,W,H,mobile,status,caption,actions,labels,press,margin=[0,
   let w=max(174,title.length*15+32),Y=bottom-25
   o+=box(W/2-w/2,Y-20,w,40,18,ink,.89,gold)+txt(W/2,Y+5,title,15,gold)+line([W/2-w/2+14,Y+14],[W/2-w/2+14+(w-28)*a.fraction,Y+14],gold,2)
  }
- let text=pr?pr.blocked||'預演 · '+pr.note+'　／　'+upName(pr.p[at].r):watch&&g.inspect?names[g.inspect]+' · '+(tools[g.inspect]||'這裡是通行平台。'):g.offer?'需要一點方向嗎？':caption
- if(g.route.length&&!pr)text='沿光線步行 · 手動移動可停下'
- if(!text&&!watch&&!g.survey&&!g.anim&&!g.route.length&&intro(g))text=ob.note
- if(!text&&!watch&&!g.survey&&!g.anim&&!g.route.length&&m===0&&ob.note)text=ob.note
  if(text&&!g.anim&&!g.ending){
   let fs=p||low?14:16,n=Math.max(12,Math.floor((right-left-34)/fs))
-  let lines=Math.min(2,Math.ceil(text.length/n)),a=min(n,text.length)*fs+29
+  const short=cut(text,n*2)
+  let lines=Math.min(2,Math.ceil(short.length/n))
+  if(lines===2){
+   const limit=n
+   n=Math.ceil(short.length/2)
+   while(n<limit&&'，。！？、」） ·'.includes(short[n]))n++
+  }
+  let a=min(n,short.length)*fs+29
   if(g.offer&&!pr&&!watch){
    let x=W/2-131
    o+=box(x,capY-23,262,46,18,ink,.96,gold)+txt(x+77,capY+5,text,15)+txt(x+180,capY+5,'看看',15,ice)+txt(x+236,capY+5,'略過',15,dim)
    safe('ask',x+149,capY-22,61,44);safe('skip',x+211,capY-22,48,44)
   }else{
    o+=box(W/2-a/2,capY-19-(lines-1)*21,a,37+(lines-1)*21,12,ink,.88,pr?ice:gold,.44)
-   for(let j=0;j<lines;j++)o+=txt(W/2,capY+5-(lines-1-j)*21,cut(text,n*2).slice(j*n,(j+1)*n),fs,pr?ice:cream)
+   for(let j=0;j<lines;j++)o+=txt(W/2,capY+5-(lines-1-j)*21,short.slice(j*n,(j+1)*n),fs,pr?ice:cream)
   }
  }
  if(!g.offer||pr||watch){safe('ask',-160,-60,50,44);safe('skip',-160,-60,50,44)}

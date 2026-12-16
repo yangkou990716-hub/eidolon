@@ -1,1 +1,39 @@
-# eidolon
+# EIDOLON III.2 · 尋路之藝
+
+一座會翻面的天文臺。走到鉸橋上，轉動它，再試試沿著剛才的牆走回去。
+
+## 開始遊戲
+
+下載 [離線遊戲](https://github.com/yangkou990716-hub/eidolon/raw/refs/heads/main/dist/index.html)，用支援 JavaScript 的瀏覽器開啟。也可以下載儲存庫 ZIP，解壓後開啟 `dist/index.html`。網頁包含三章、字型、繪圖引擎與音效程式，遊玩時不需安裝套件。第三章為本次更新的重點。
+
+| 操作 | 手機 | 鍵盤與滑鼠 |
+|---|---|---|
+| 行走 | 左下搖桿、點地名 | WASD、方向鍵、點地名 |
+| 看向四周 | 拖曳、雙指縮放 | 拖曳、滾輪、R 歸中 |
+| 操作機關 | 輕點動作，長按預演 | Q、E、F、V，滑鼠停留預演 |
+| 觀察與俯瞰 | 按住觀察，暫停選單可俯瞰 | 按住 Tab，空白鍵俯瞰 |
+| 尋路 | 地圖、問號、點所在地 | M 地圖、H 羅盤、點所在地開手記 |
+| 復原與設定 | 暫停選單 | Z 復原、Esc 暫停 |
+
+第三章的地圖可看附近、區域、世界與機關。金色是通路，青色標記機關。選擇還無法抵達的地方，可先走到中斷點。手動移動會停止自動步行。
+
+換瀏覽器、網址或離線檔前，先在舊版「暫停 → 攜帶旅程」複製第三章紀錄。新版也可下載 JSON。在新頁貼上或選檔，確認後按「讀入並取代進度」。請先備份目的地的紀錄。
+
+## 建置及驗證
+
+```sh
+python3 tools/standalone.py
+python3 -m http.server 8000 --bind 127.0.0.1 --directory dist
+```
+
+瀏覽器開啟 http://127.0.0.1:8000/ 。靜態部署時只需發佈 `dist/`。用 Python 3.10 以上即可建置。測試採 Node.js 24，圖片需要支援繁體中文的系統字型。
+
+```sh
+npm install
+npm test
+npm run bench
+```
+
+[接手指南](PROJECT_HANDOVER.md) · [開發與易用性報告](EIDOLON-III.2-report.md) · [效能與限制](EIDOLON-III.2-performance.md) · [III.1 基線](https://github.com/yangkou990716-hub/eidolon/tree/fdc8cfe43581d7d49c19a80a84339067b28d26b4)
+
+遊戲隨附的 Three.js 與字型授權聲明保存在 `src/page.html` 和發行檔中。

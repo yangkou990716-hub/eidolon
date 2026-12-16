@@ -1,5 +1,6 @@
 import {install,load,ready,compose,$,tick,resize} from './runtime.mjs'
 import fs from 'node:fs'
+fs.mkdirSync('../qa',{recursive:true})
 install()
 await load('interface.js');await ready()
 $('third').click();let t=performance.now()

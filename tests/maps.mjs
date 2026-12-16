@@ -1,3 +1,5 @@
+import fs from 'node:fs'
+fs.mkdirSync('../qa',{recursive:true})
 import {install,load,ready,sharp} from './runtime.mjs'
 install()
 const {Passage}=await load('passage.js'),{mapState,mapView}=await load('chart.js')

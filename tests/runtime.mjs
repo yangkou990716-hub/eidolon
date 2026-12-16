@@ -28,7 +28,7 @@ class Node{
 export function $(id){return nodes[id]??=new Node('div',id)}
 export function install(W=390,H=844,hash=''){
  const view=nodes.view=createCanvas(W,H),ctx=view.getContext.bind(view)
- const native=ctx('2d'); view.getContext=k=>k==='webgl2'?null:{putImageData:(im,x,y)=>native.putImageData(new ImageData(im.data.slice(),im.width,im.height),x,y)};view.style={};view.setPointerCapture=()=>{}
+ const native=ctx('2d'); view.getContext=k=>k==='webgl2'?null:{getImageData:(...a)=>native.getImageData(...a),putImageData:(im,x,y)=>native.putImageData(new ImageData(im.data.slice(),im.width,im.height),x,y)};view.classList={toggle:()=>{}};view.style={};view.setPointerCapture=()=>{}
  $('stick').append(new Node('i'))
  Object.assign(globalThis,{innerWidth:W,innerHeight:H,devicePixelRatio:1,ImageData:class{constructor(data,width,height){Object.assign(this,{data,width,height})}},
   matchMedia:q=>({matches:q.includes('coarse')&&innerWidth<900}),location:{hash,reload(){}},localStorage:{getItem:k=>save.get(k),setItem:(k,v)=>save.set(k,v),removeItem:k=>save.delete(k)},

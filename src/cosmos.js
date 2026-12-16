@@ -1,3 +1,5 @@
+import {tools,intro} from './navigation.js'
+import {area,options} from './instrument.js'
 import {living} from './living.js'
 // Sculpture and motion. Transformations are sampled from the same parametric
 // model as the walk graph, including the nested moon, rail, cabin and hinge.
@@ -483,6 +485,77 @@ export function build(){
  events.push(s=>{sleeve.scale.y=2.8+6*s.siphon;sleeve.position.set(-12+d*2.1,17-3*s.siphon,-86-s.slide*12);sleeve.scale.x=sleeve.scale.z=.255})
  }
  living({root,nodes,events,drum,sail,hframe})
+ // 兩座懸鐘是橋心的方向標。藍銅方燈只出現在可以操作的基座上。
+ const cyan=0x76e9dc,beacons=[],linksOn=[]
+ let bell=new Batch()
+ for(const d of [-1,1]){
+  let x=3.64*d
+  bell.cyl(ink,x,.19,0,.47,.41,8).cyl(gold,x,.42,0,.43,.06,8)
+  bell.cyl(teal,x,1.29,0,.17,1.72,8).cyl(brass,x,2.11,0,.32,.19,8)
+  bell.hoop(gold,x,2.98,0,.8,.054,0,0,24)
+  bell.cyl(brass,x,2.99,0,.41,.7,12,.22).cyl(light,x,2.63,0,.48,.085,12)
+  bell.ball(gold,x,2.52,0,.13,.13,.13,9)
+  halo(nodes.o,x,2.7,.15,2.9,0xffc971,.51)
+ }
+ bell.bake(nodes.o)
+ let road=new Batch()
+ for(let d of sides)for(let j=0;j<6;j++)road.box(light,d*.8,.119,3.4+j*1.42,.058,.025,.82)
+ const paving=road.bake(root)
+ let sign=new Batch().cyl(teal,0,.16,0,.31,.3,8).cyl(brass,0,.33,0,.29,.095,8)
+ sign.box(teal,0,.66,0,.11,.74,.11).box(cyan,0,1.13,0,.41,.41,.15,0,PI/4)
+ sign.hoop(gold,0,1.13,0,.45,.041,0,0,18)
+ const sample=sign.bake(nodes.c,1.99,0,1.3)
+ for(let id of Object.keys(nodes)){
+  if(!tools[id])continue
+  const m=id==='c'?sample:sample.clone()
+  if(id!=='c')nodes[id].add(m)
+  let glow=halo(nodes[id],1.99,1.14,1.38,2.4,cyan,.65)
+  beacons.push({id,m,glow})
+ }
+ // 牽引時，鏈節沿著橋背向下亮起，直到軌道及配重。
+ let link=new Batch().hoop(brass,0,0,0,.245,.068,0,0,12)
+ const chain=group(root,0,0,-14)
+ for(let i=0;i<34;i++){
+  const m=link.bake(chain,.55,0,2.06)
+  m.rotation.y=i%2?1.06:.12
+  m.scale.y=1.43
+  let glow=i%3===0?halo(chain,.55,0,2.14,1.67,0xffbb4a,.66):null
+  linksOn.push({m,glow})
+ }
+ let shown,priorAt,lit=0
+ function guide(g,dt){
+  paving.visible=!g.s.roll&&!g.s.final&&!g.anim
+  if(!g.live)return
+  const observation=g.observe||g.preview
+  const progress=intro(g)&&!g.visited.includes('b')
+  let factor=observation?1:progress?g.s.roll===2&&g.s.claw?.05:.45:0
+  lit=mix(lit,factor,1-Math.exp(-dt*4.3))
+  if(cam.userData.light){
+   const level=cam.userData.light
+   g.baseFog=level[6];g.zoneFog=lit*.044;level[6]+=g.zoneFog
+  }
+  if(shown!==g.s||priorAt!==g.at){
+   shown=g.s;priorAt=g.at
+   const near=area(g.edges,g.at)
+   for(let b of beacons){
+    const o=options(g.s,b.id)
+    b.available=o.some(a=>a.next)
+    b.m.visible=!!o.length&&near.has(b.id)
+   }
+  }
+  for(let b of beacons){
+   b.glow.visible=b.available&&b.m.visible
+   if(b.glow.visible)b.glow.material.opacity=g.prefs.reduce?.5:.56+.24*sin(g.time*3.12)
+  }
+  const u=g.anim?.kind==='slide'&&g.at==='c'?g.anim.ease:null
+  const amount=u===null?g.s.claw:g.s.claw?1-u:u
+  chain.visible=!g.s.final&&g.s.roll===1
+  if(chain.visible)for(let [i,{m,glow}] of linksOn.entries()){
+   let y=(i*.55+.5)*(12+amount*7)/19
+   m.position.y=y
+   if(glow){glow.position.y=y;glow.visible=amount>.94||u!==null&&abs(1-i/33-u)<.22}
+  }
+ }
  const casts=new Map()
  for(let g of [sail,wheel,giant,nodes.l,nodes.t,nodes.d,nodes.p,nodes.j])g.traverse(m=>{
   if(!m.isMesh)return
@@ -660,5 +733,5 @@ export function build(){
    else o.geometry=g
   })
  }
- return {root,nodes,apply,trim,hg,detail}
+ return {root,nodes,apply,trim,hg,detail,guide}
 }

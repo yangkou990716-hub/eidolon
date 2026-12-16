@@ -61,9 +61,14 @@ export function poses(s){
 }
 // Explicit sockets avoid accidental bridges between nearby but unrelated storeys.
 // The fourth value is the physical carriage type. A missing pair is solid air.
-export function bridges(s,p=poses(s)){
+export function bridges(s,p=poses(s),catalog=false){
  let arr=[],F=flow(s)
  function port(i,j,on=true,kind='span'){
+  if(catalog){
+   if((!s.final&&(kind==='stair'||j==='end'))||(s.final&&!on))return
+   if(!arr.some(e=>e[0]===i&&e[1]===j))arr.push([i,j,kind])
+   return
+  }
   if(!on)return
   let a=p[i],b=p[j],r=H*a.r
   if(mod(Math.round(a.r-b.r))||Math.abs((b.y-a.y)*cos(r)-(b.x-a.x)*sin(r))>.02&&kind!=='stair')throw Error('bad socket '+i+j)

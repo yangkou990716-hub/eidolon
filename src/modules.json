@@ -13,6 +13,8 @@
   "./voyage.js",
   "./game.js",
   "./instrument.js",
+  "./navigation.js",
+  "./chart.js",
   "./living.js",
   "./cosmos.js",
   "./migration.js",

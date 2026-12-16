@@ -1,3 +1,4 @@
+import {preferences,goal,intro,deltaOf,interpolate,plan,tools} from './navigation.js'
 import {normalize} from './migration.js'
 import {exposure} from './light.js'
 import {T,cam,scene,v,PI,H,clamp,smooth,mix,render,ren,group,halo} from './world.js'
@@ -15,7 +16,7 @@ function read(){try{let data=JSON.parse(localStorage.getItem(key));normalize(dat
  if(names[data.at]&&Object.keys(initial).every(k=>Number.isInteger(data.s[k])))return data}catch{}}
 export class Passage{
  constructor(notify=()=>{}){
-  this.say=notify;this.city=build();this.pilot=traveler(true);this.saved=read()
+  this.prefs=preferences();this.say=notify;this.city=build();this.pilot=traveler(true);this.saved=read()
   this.time=0;this.live=false;this.stack=[];this.memories=[];this.phase=0;this.survey=false;this.wide=0;this.anim=null
   this.stick=[0,0];this.keys={};this.bearing=0;this.yaw=0;this.pitch=.52;this.zoom=17;this.cy=0;this.cp=.52;this.cz=17
   this.dusk=.11;this.foot=v();this.focus=v(0,0,15);this.route=[];this.speed=0
@@ -33,9 +34,10 @@ export class Passage{
   const d=fresh?null:this.saved
   this.live=true;this.won=!!d?.won;this.done=false;this.stack=d?.stack||[];this.marks=d?.marks||{};this.memories=d?.mem||[];this.visited=d?.visited||['a']
   this.resetTo(d||{s:initial,at:'a',count:0});this.visit(this.at)
-  this.intro=d?0:1.85;this.save();this.say(d?'星儀記得你上次停留的地方。':'沿著金線走上橋心。點地面移動，拖曳環視。',6)
+  this.intro=d||this.prefs.reduce?0:1.85;this.save();this.say(d?'已回到上次停留的地方。':'',2.4)
  }
  resetTo(d){
+  this.offer=false;this.lastMove=this.time;this.cooldown=0;this.mistakes=0;this.trail=[];this.preview=null;this.trace=null;this.inspect=null;this.observe=false;this.assisted=0
   this.pending=null;this.aimExit=null;this.watch=0;this.odometer=0;this.at=d.at;this.s=d.s;if(!this.s.final)this.won=false;this.count=d.count||0;this.anim=null;this.route=[];this.ending=0;this.done=false
   this.p=poses(this.s);this.edges=bridges(this.s);this.pos=pt(this.p[this.at]);this.face=0;this.speed=0
   this.wide=0;this.survey=false;this.phase=this.s.final;this.focus.copy(this.pos);this.centre(true)
@@ -43,7 +45,9 @@ export class Passage{
  visit(i){
   let z=zones[i]
   if(!this.marks[z])this.marks[z]=this.snapshot()
+  this.note('walk:'+i)
   if(!this.visited.includes(i)){
+   this.progress()
    this.visited.push(i)
    const text={
     o:'橋身共有三個停點。',w:'石壁上刻著另一座庭院的輪廓。',c:'牽引栓通向橋下那條軌道。',b:'上方的石廊，如今懸在你的腳下。',
@@ -51,12 +55,30 @@ export class Passage{
     g:'一座渡槽，兩條河床。',r:'合上蓄池，水離開後，壓力仍在。',i:'橋下的底閘比這裡更低。',k:'對岸那圈水痕，低了整整一層。',bolt:'配重的另一端，正繫在你腳下。',door:'北渠的水輪正推動整座房屋。',room:'一面朝內，一面朝外。牆上有兩個不同的開口。',key:'直索向內進給，交叉索向外進給。另一端牽著天井。',out:'那扇窗外，就是你走過的星儀。',
     hub:'遠處那道光，是長橋的背面。',arc:'原來，這一路都在同一座橋下。',end:'風停了。'
    }[i]
-   if(text)this.say(text,4.6)
+   if(text&&!intro(this))this.say(text,4.6)
    if(['chime','z'].includes(i)&&!this.memories.includes(i)){
     this.memories.push(i);sound.memory(i==='chime'?0:3);this.say(i==='chime'?'雙星鐘樓  ·  旅人舉起手，天上的星也舉起了手。':'棲星庭  ·  原來每一盞星光，都有人在等。',8)
    }
   }
   this.save()
+ }
+ progress(){this.offer=false;this.mistakes=0;this.lastMove=this.time;this.trail=[]}
+ note(event){
+  if(this.trail.at(-2)===event||event==='miss'||event==='map'&&this.trail.at(-1)==='map')this.mistakes++
+  this.trail.push(event);this.trail=this.trail.slice(-6)
+ }
+ helpCheck(){
+  let level=this.prefs.mode===0?2:this.prefs.assist
+  if(!level||this.prefs.mode===2||this.won||this.anim||this.route.length||this.ending||this.observe||this.preview||this.speed>.16||this.time<this.cooldown){this.offer=false;return}
+  let elapsed=this.time-this.lastMove
+  if(elapsed>(level===2?42:110)||this.mistakes>=(level===2?2:3)&&elapsed>9)this.offer=true
+ }
+ dismiss(){this.progress();this.cooldown=this.time+80}
+ faceTo(id){
+  let target=pt(this.p[id]).sub(this.pos).applyQuaternion(this.frame().invert())
+  if(Math.hypot(target.x,target.z)<.03){this.centre();return}
+  this.yaw=Math.atan2(-target.x,-target.z);this.pitch=.48;this.zoom=cam.aspect<1?19:17
+  this.survey=false;this.manual=false;this.watch=4;this.aimExit=id
  }
  centre(instant=false){
   this.manual=false;this.yaw=0;this.pitch=.51;this.zoom=16.8
@@ -75,12 +97,14 @@ export class Passage{
  go(id){
   if(this.anim||this.ending)return false
   let ids=path(this.edges,this.at,id)
-  if(!ids){this.say('這段路還沒有接上。',2);return false}
+  if(!ids){this.note('miss');this.say(plan(this,id).reason+'。',3);return false}
   if(ids.length>1){
    let a=pt(this.p[this.at]),b=pt(this.p[ids[1]])
    if(this.pos.distanceTo(a)+this.pos.distanceTo(b)<a.distanceTo(b)+.11)ids.shift()
   }
-  this.pending=null;this.route=ids;return true
+  this.offer=false;this.trace=null;this.pending=null;this.route=ids
+  if(!this.manual&&ids.length)this.faceTo(ids.find(i=>i!==this.at)||id)
+  return true
  }
  click(x,y){
   let ray=new T.Raycaster()
@@ -98,25 +122,24 @@ export class Passage{
    let mid=v(),dist=ray.ray.distanceSqToSegment(pt(this.p[a]),pt(this.p[b]),v(),mid)
    if(dist<3.61&&dist<best){let closer=mid.distanceTo(pt(this.p[a]))<mid.distanceTo(pt(this.p[b]))?a:b;id=a===this.at?b:b===this.at?a:closer;best=dist}
   }
-  if(id)this.go(id)
+  if(id){
+   if(this.observe){this.inspect=id;this.say(names[id]+' · '+(tools[id]||'沿著金線行走。'),3)}
+   else this.go(id)
+  }else this.note('miss')
  }
  command(index){
   if(!this.live||this.anim||this.ending)return false
   let s=this.s,i=this.at,acts=options(s,i),a=acts[index]||acts[0]
   if(!a){this.say('沿金線走到帶星紋的機關。',2.7);return false}
-  if(!a.next){this.say(a.blocked,3);sound.bell(82.41,0,.036);return false}
-  let {next,kind}=a
+  if(!a.next){this.note('miss');this.say(a.blocked,3);sound.bell(82.41,0,.036);return false}
+  let {next,kind}=a;this.trace=null;this.preview=null;this.offer=false;this.inspect=null
   if(this.pos.distanceTo(pt(this.p[i]))>.026){this.go(i);this.pending={i,index};this.say('正在走回機關中央。',1.6);return true}
   let time=kind==='hinge'&&i==='o'&&!this.count?6.3:duration[kind]
   if(i==='l'&&index===1)time=3.52
   this.stack.push(this.snapshot());if(this.stack.length>100)this.stack.shift()
   this.route=[];this.speed=0;this.say('',0)
-  let delta={}
-  for(let k in s)if(next[k]!==s[k]){
-   let d=next[k]-s[k]
-   if(['orbit','house','wheel'].includes(k)&&Math.abs(d)===3)d=-Math.sign(d)
-   delta[k]=d
-  }
+  let delta=deltaOf(s,next)
+  this.manual=false
   this.anim={label:a.label,age:0,duration:time,kind,delta,next,old:this.p,newp:poses(next),e0:this.edges,e1:bridges(next),ease:0,fraction:0,start:this.pos.clone(),sy:this.yaw,sp:this.pitch,sz:this.zoom}
   if(kind==='hinge'||kind==='final'||kind==='vault'){this.survey=false;this.yaw=0}
   sound.motion(Math.min(time,7.5),time>3)
@@ -128,14 +151,8 @@ export class Passage{
   let u=a.fraction=clamp((a.age+=dt)/a.duration),final=a.kind==='final'
   let q=clamp((u-(a.duration===6.3?.23:.145))/(final?.636:.66))
   let f=a.ease=.49*smooth(q)+.51*q**3*(10-15*q+6*q*q)
-  let p={...s}
-  for(let k in a.delta)p[k]+=a.delta[k]*f
-  if(final){
-   p.roll=2*smooth((u-.28)/.5);p.final=smooth((u-.1)/.57)
-   if(u>.56&&!a.chord){a.chord=true;sound.motion(5.18,true);sound.memory(2)}
-  }
-  if(a.kind==='vault'){p.orbit=s.orbit+(s.orbit===3?2:-2)*f;p.vaultY=19*Math.sin(PI*f)**2}
-  if(a.kind==='balance')p.wheel=s.wheel+a.delta.wheel*smooth((f-.16)/.84)
+  let p=interpolate(s,a,f,u)
+  if(final&&u>.56&&!a.chord){a.chord=true;sound.motion(5.18,true);sound.memory(2)}
   this.phase=p.final
   this.p=poses(p)
   let centre=pt(this.p[this.at])
@@ -144,10 +161,16 @@ export class Passage{
    let birth=a.e1.find(([i,j])=>(i===this.at||j===this.at)&&!a.e0.some(([l,m])=>i===l&&j===m))
    this.aimExit=birth&&(birth[0]===this.at?birth[1]:birth[0]);this.watch=this.aimExit?4.1:0
    this.anim=null;this.count++;this.s=a.next;this.p=a.newp;this.edges=a.e1;this.pos.copy(pt(this.p[this.at]))
+   this.note('turn:'+JSON.stringify(this.s))
+   if(milestone(s)<milestone(this.s))this.progress()
+   if(!this.manual&&this.aimExit&&this.prefs.mode!==2)this.faceTo(this.aimExit)
    this.save();sound.bell([392,293.66,329.63,246.94,440,523.25][zones[this.at]],0,.054)
    let msg=''
    if(a.kind==='vault')msg='同一根軸，也能把你從倒庭送到正面。'
-   if(!s.claw&&this.s.claw)msg='軌道已連上橋軸。'
+   if(!s.claw&&this.s.claw)msg='掛鉤已扣住倒庭。打開地圖查看連動。'
+   if(this.at==='o'&&this.s.roll===1&&!this.s.claw)msg='牆變成了地板。沿金線走到側廊。'
+   if(this.at==='o'&&this.s.roll===2)msg=this.s.claw?'倒庭滑到橋前了。':'對面還有一段空隙。'
+   if(!this.s.claw&&this.at==='c')msg='牽引栓已鬆開。'
    if(a.kind==='pour'&&this.s.v8===4&&this.s.v5===4)msg='雙星平衡。三刻壺旁的鐘橋已接通。'
    if(s.water!==2&&this.s.water===2)msg='中軸充水，螺旋塔已解鎖。'
    if(!s.siphon&&this.s.siphon)msg='北渠的水留在下層。抬頭看看上方的渡槽。'
@@ -158,7 +181,11 @@ export class Passage{
    if(!s.link&&this.s.link)msg='迴廊已接通。點左上角檢查合軸條件。'
    if(ready(this.s)&&!ready(s))msg='所有銅環已對齊。回到白石長橋。'
    if(final)msg='天階已展開。'
-   if(msg)this.say(msg,5)
+   if(!msg&&!intro(this)){
+    let edge=a.e1.find(([i,j])=>!a.e0.some(([q,k])=>i===q&&j===k))
+    if(edge)msg=names[edge[0]]+'與'+names[edge[1]]+'已接通。'
+   }
+   if(msg&&(!intro(this)||this.prefs.guide))this.say(msg,4)
    return this.s
   }
   return p
@@ -171,12 +198,13 @@ export class Passage{
  }
  cross(id){
   if(id===this.at)return
-  let q=this.frame();this.at=id
+  let q=this.frame();this.at=id;this.trace=null;this.inspect=null
   let change=Z.clone().applyQuaternion(q).applyQuaternion(this.frame().invert())
   let d=Math.atan2(change.x,change.z)
   this.cy+=d;this.yaw+=d;this.face+=d
   if(id==='b'&&this.s.link&&!this.manual)this.yaw=0
   this.visit(id)
+  if(intro(this)&&!this.route.length)this.say('',0)
  }
  // Collision is the union of the standing disc and the swept lanes incident
  // on it. Project the player onto the step profile only on the last stair.
@@ -203,7 +231,7 @@ export class Passage{
   let k=this.keys,h=+(!!(k.KeyD||k.ArrowRight))-(!!(k.KeyA||k.ArrowLeft))+this.stick[0]
   let f=+(!!(k.KeyS||k.ArrowDown))-(!!(k.KeyW||k.ArrowUp))+this.stick[1]
   let dir=v(h,0,f),speed=clamp(dir.length()),base=this.frame(),auto=this.route.length>0
-  if(speed>.09){this.pending=null;this.route=[];auto=false;dir.normalize().applyAxisAngle(Y,this.cy).applyQuaternion(base)}
+  if(speed>.09){this.trace=null;this.pending=null;this.route=[];auto=false;dir.normalize().applyAxisAngle(Y,this.cy).applyQuaternion(base)}
   else if(auto){
    let goal=pt(this.p[this.route[0]]);dir.copy(goal).sub(this.pos)
    if(this.s.final)dir.y=0
@@ -243,6 +271,10 @@ export class Passage{
     if(this.ending>=10.7){this.done=true;this.won=true;this.ending=0;this.save()}
    }
    this.intro=Math.max(0,this.intro-dt)
+   this.helpCheck()
+   if(this.live&&intro(this)&&this.at==='w'&&!this.manual&&!this.anim&&!this.route.length&&this.speed<.05&&!this.s.claw&&this.assisted!==this.count){
+    this.assisted=this.count;this.faceTo('c')
+   }
    sound.update(this.time,this.s.final?3:this.s.link?2:[0,5,7,8,2,3][zones[this.at]],this.speed*dt*5,this.anim,this.p[this.at].r%4)
    sound.resonance(this.time,this.s.final?5:this.s.link?4:zones[this.at],this.s,!!this.anim)
    sound.river?.(Math.min(1,Math.hypot(this.pos.x+21,this.pos.z+97)/44),flow(this.s).power,dt)
@@ -273,8 +305,10 @@ export class Passage{
   let look=this.destination?.clone().sub(this.pos).applyQuaternion(q.clone().invert())
   this.pilot.update(this.time,dt,this.speed,wind,this.odometer,look?clamp(angle(this.face,Math.atan2(-look.x,-look.z)),-1,1)*Math.min(1,this.watch):0)
   let zone=this.phase>.12?5:this.s.link&&(zones[this.at]===0||['n','l'].includes(this.at))?4:zones[this.at]
+  if(this.baseFog!=null)cam.userData.light[6]=this.baseFog
   exposure(cam,zone,dt)
   this.dusk=mix(this.dusk,this.live?scale[zone]+.14*(1-up.y):.16,1-Math.exp(-dt*1.2))
+  this.city.guide(this,dt)
   this.camera(dt,q,up)
   this.city.trim(this.foot,this.at,this.wide,this.time,a?null:this.destination,!this.live||this.intro>0||a?.kind==='final'||this.ending>0)
  }
@@ -286,12 +320,20 @@ export class Passage{
   let w=this.wide,u=a?.fraction??0,fold=a?.kind==='hinge'?Math.sin(PI*u):0
   let fly=a?.kind==='final'?Math.sin(PI*u)**2:0,ending=smooth((this.ending-.1)/7.7)
   let swing=a&&['vault','balance','swing','link'].includes(a.kind)?Math.sin(PI*u)**2:0
-  let y=this.cy+fly*.57+ending*.32+swing*(a?.kind==='balance'?.86:.24),h=mix(this.cp+(P?.055:0),1.105,w)-fold*.224+fly*.08+swing*.09
+  let framed=a&&!this.manual&&!this.prefs.reduce&&this.live
+  if(this.prefs.reduce){fold*=.2;fly*=.12;swing*=.12}
+  let reveal=framed&&this.at==='o'&&a.next.roll===2&&a.next.claw&&!a.next.final?Math.sin(Math.PI*u)**2:0
+  let chain=framed&&this.at==='c'?Math.sin(Math.PI*u)**2:0
+  let y=this.cy+fly*.57+ending*.32+swing*(a?.kind==='balance'?.86:.24),h=mix(this.cp+(P?.075:0),1.105,w)-fold*.224+fly*.08+swing*.09
   let d=mix(this.cz*(P?1.08:.94),P?45:39,w)+fold*5.2+fly*34+ending*18+swing*9.7
+  d+=chain*(P?11:8)+reveal*(P?9:14)
+  y+=chain*.27+reveal*.23
   let aim=this.pos.clone().addScaledVector(up,.84).addScaledVector(v(-Math.sin(y),0,-Math.cos(y)).applyQuaternion(q),(P?2.62:1.81)+w*2+fly*8)
+  if(chain)aim.lerp(pt(this.p.w),chain*.32)
+  if(reveal)aim.lerp(pt(this.p.b),reveal*.26)
   if(a?.kind==='final')aim.addScaledVector(up,.8*fly)
   if(a?.kind==='balance')aim.addScaledVector(v(4.25,.72,-2.8),swing)
-  if(this.destination&&!a){
+  if(this.destination&&!a&&!this.manual){
    let ahead=this.destination.clone().sub(this.pos)
    let len=ahead.length()
    if(len>.01)aim.addScaledVector(ahead,Math.min(.19,(P?1.38:2.18)/len)*(1-w)*Math.max(this.speed,Math.min(1,this.watch)))

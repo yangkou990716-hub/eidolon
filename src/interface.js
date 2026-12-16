@@ -1,3 +1,5 @@
+import {mapState,mapView,chartAction,chartClick} from './chart.js'
+import {intro,tools,keep,goal,hints,relationships,forecast,plan} from './navigation.js'
 import {normalize} from './migration.js'
 import {dial} from './overlay.js'
 import {v,cam,ren,shadows,clamp,H} from './world.js'
@@ -15,6 +17,181 @@ function say(text,sec=4){
  $('caption').textContent=text;$('caption').style.opacity=text?1:0;stamp=g.time+sec
 }
 const g=new Passage(say)
+let sheet=null,hold=null,tabDown=false
+const fingers=new Map(),pane=$('mapPane')
+function redraw(){
+ if(!sheet)return
+ $('paper').innerHTML=mapView(g,sheet,innerWidth,innerHeight,margin)
+ let targets=$('mapKeys'),key=JSON.stringify([sheet.buttons,sheet.labels])
+ if(targets.layout===key)return
+ targets.layout=key;targets.replaceChildren()
+ let targetsList=sheet.buttons.concat(sheet.labels.map(([id,x,y,w,h,known])=>['pin:'+id,x-w,y-h,w*2,h*2,known?names[id]:'未踏足的平台']))
+ for(let [id,x,y,w,h,label] of targetsList){
+  let b=button(label,e=>{if(e.detail===0||e.detail==null)mapCommand(id)},'',targets)
+  b.setAttribute('aria-label',label);Object.assign(b.style,{left:x+'px',top:y+'px',width:w+'px',height:h+'px'})
+ }
+}
+function openMap(mode=0,selected=null,preview=null){
+ if(g.anim||g.ending){say('機關停穩後就能查看地圖。',2);return}
+ release();paused=true;g.offer=false;g.preview=null;g.inspect=null
+ if(!preview)g.note('map')
+ sound.pause(true);$('menu').hidden=true;$('hud').hidden=true;sheet=mapState(g,mode,selected,preview)
+ if(selected&&mode===1)sheet.region=zones[selected]
+ pane.hidden=false;pane.focus();redraw()
+}
+function closeMap(){
+ sheet=null;fingers.clear();pane.hidden=true;$('hud').hidden=hidden=false;g.preview=null;press=-1;close()
+}
+function mapCommand(id){
+ if(!sheet)return
+ let before={...sheet},r=chartAction(g,sheet,id)
+ if(r==='close'){closeMap();return}
+ if(r?.walk){closeMap();g.go(r.walk);return}
+ if(!sheet.preview&&sheet.selected&&sheet.selected!==before.selected&&plan(g,sheet.selected).reason)g.note('miss')
+ if(!g.prefs.reduce&&['home','me','obj','focus','floor','plus','minus'].includes(id)){
+  sheet.transition={start:performance.now(),from:before,to:{...sheet}}
+ }else sheet.transition=null
+ redraw()
+}
+function mapFrame(now){
+ const tr=sheet?.transition
+ if(!tr)return
+ let u=clamp((now-tr.start)/235),w=u*u*(3-2*u)
+ for(let k of ['dx','dy','zoom','yaw','pitch','floor'])sheet[k]=tr.from[k]*(1-w)+tr.to[k]*w
+ if(u===1)sheet.transition=null
+ redraw()
+}
+function two(){
+ let [a,b]=fingers.values()
+ return [(a.x+b.x)/2,(a.y+b.y)/2,Math.max(1,Math.hypot(a.x-b.x,a.y-b.y))]
+}
+pane.onpointerdown=e=>{
+ if(!sheet)return
+ pane.setPointerCapture(e.pointerId)
+ fingers.set(e.pointerId,{x:e.clientX,y:e.clientY,len:0,pan:e.shiftKey||e.button===2})
+ if(fingers.size>1)for(let q of fingers.values())q.len=20
+}
+pane.onpointermove=e=>{
+ let a=fingers.get(e.pointerId)
+ if(!a||!sheet)return
+ let before=fingers.size>=2?two():null
+ const dx=e.clientX-a.x,dy=e.clientY-a.y
+ a.x=e.clientX;a.y=e.clientY;a.len+=Math.hypot(dx,dy)
+ if(a.len<5)return
+ sheet.transition=null
+ if(before){
+  const next=two()
+  sheet.zoom=clamp(sheet.zoom*next[2]/before[2],.42,8)
+  sheet.dx+=next[0]-before[0];sheet.dy+=next[1]-before[1]
+ }else if(a.pan||sheet.pan){sheet.dx+=dx;sheet.dy+=dy}
+ else{sheet.yaw-=dx*.009;sheet.pitch=clamp(sheet.pitch+.007*dy,-1.47,1.47)}
+ redraw()
+}
+pane.onpointerup=e=>{
+ let a=fingers.get(e.pointerId);fingers.delete(e.pointerId)
+ if(sheet&&a&&a.len<6)mapCommand(chartClick(g,sheet,a.x,a.y))
+}
+pane.onpointercancel=pane.onlostpointercapture=e=>fingers.delete(e.pointerId)
+pane.onwheel=e=>{e.preventDefault();if(sheet){sheet.transition=null;sheet.zoom=clamp(sheet.zoom*Math.exp(-e.deltaY*.0017),.42,8);redraw()}}
+pane.oncontextmenu=e=>e.preventDefault()
+function observe(on){
+ g.observe=!!on&&!g.anim&&!paused&&!g.ending
+ g.inspect=null;g.offer=false;$('view').classList.toggle('observe',g.observe)
+ if(g.observe)say('點選地名查看用途，拖曳可環視。',2.6)
+ else if(!g.anim)say('',0)
+}
+function cancelPress(){
+ clearTimeout(hold);hold=null;press=-1;g.preview=null
+}
+function arm(b,index){
+ let used=false,down=false
+ const show=()=>{
+  if(g.anim||paused||!g.prefs.preview||g.prefs.mode===2||g.route.length)return
+  const p=forecast(g.s,g.at,index);g.preview=p;g.offer=false
+  if(down){used=true;if(p.next)openMap(0,null,p);else say(p.blocked,3)}
+ }
+ b.onpointerenter=e=>{if(e.pointerType==='mouse'&&!down){clearTimeout(hold);hold=setTimeout(show,240)}}
+ b.onpointerdown=e=>{
+  used=false;down=true;press=index
+  b.setPointerCapture(e.pointerId);clearTimeout(hold)
+  hold=setTimeout(show,440)
+ }
+ b.oncontextmenu=e=>e.preventDefault()
+ b.onpointerleave=()=>{if(!down)cancelPress()}
+ b.onpointercancel=()=>{used=true;down=false;cancelPress()}
+ b.onpointerup=()=>{down=false;cancelPress()}
+ b.onclick=()=>{cancelPress();if(!used&&!paused)command(index);used=false}
+}
+$('map').onclick=()=>openMap()
+$('track').onclick=()=>{g.prefs.track=!g.prefs.track;if(g.prefs.mode===2)menu('journal');keep(g.prefs)}
+$('observe').onpointerdown=e=>{e.preventDefault();$('observe').setPointerCapture(e.pointerId);observe(g.prefs.toggle?!g.observe:true)}
+$('observe').onpointerup=$('observe').onlostpointercapture=()=>{if(!g.prefs.toggle&&g.observe)observe(false)}
+$('observe').onpointercancel=()=>observe(false)
+$('observe').onclick=e=>{if(!e.detail)observe(!g.observe)}
+$('ask').onclick=()=>{g.dismiss();menu('guide')}
+$('skip').onclick=()=>g.dismiss()
+function setPrefs(){
+ document.body.classList.toggle('quiet',g.prefs.reduce)
+ keep(g.prefs);g.dismiss();changed=''
+}
+function extra(page,{eyebrow,title,para,go}){
+ const ob=goal(g),p=g.prefs
+ if(page==='guide'){
+  let key=JSON.stringify([g.at,g.s])
+  if(key!==reportKey)hint=0
+  reportKey=key
+  let h=hints(g)
+  eyebrow('羅盤　'+(hint+1)+' / 4　·　'+['觀察','關係','方向','下一步'][hint])
+  title(ob.title);para(h.lines[hint],'hint-card')
+  if(hint<3)button(['想了解關係','指出方向','只看下一步'][hint],()=>{hint++;menu('guide')},'word')
+  if(hint>=2){
+   button('在地圖上看',()=>openMap(0,h.id))
+   if(h.id!==g.at)button('標出可走的路',()=>{close();g.trace=path(g.edges,g.at,h.id).slice(1);g.faceTo(h.id)})
+  }
+  if(hint>0)button('回到觀察提示',()=>{hint=0;menu('guide')})
+  go('回到旅程');return true
+ }
+ if(page==='journal'){
+  eyebrow('旅人手記　·　'+g.count+' 次操作');title(names[g.at]);para(ob.title,'on')
+  para(status(),'logline')
+  const seen=[...new Set(g.visited.map(id=>regions[zones[id]]))]
+  para('走過的區域　'+seen.join('、'),'logline')
+  let devices=g.visited.filter(i=>tools[i]).map(i=>names[i])
+  if(devices.length)para('機關　'+devices.join('、'),'logline')
+  let rel=relationships(g)
+  if(rel.length)para(rel.map(([, ,s,b])=>s+(b?'（連動）':'（分離）')).join('、'),'logline')
+  if(g.memories.length)para('星光回憶　'+g.memories.map(i=>names[i]).join('、'),'on')
+  if(g.stack.length){
+   let old=g.stack.at(-1),act=options(old.s,old.at).find(a=>a.next&&Object.keys(a.next).every(k=>a.next[k]===g.s[k]))
+   if(act)para('上次操作　'+names[old.at]+' · '+act.label,'note')
+  }
+  para('待觀察　'+(ob.note||clues[milestone(g.s)][1]),'note')
+  if(!g.anim&&!g.ending)button('查看機關關係',()=>openMap(3))
+  button('星儀與合軸狀態',()=>menu('atlas'));go('回到旅程');return true
+ }
+ if(page==='prefs'){
+  eyebrow('只改變引導，不影響旅程進度');title(['探索模式','標準模式','建築師模式'][p.mode])
+  const modes=['探索','標準','建築師']
+  para(['醒目的路線和主動提示。','逐步認識庭院，需要時再詢問羅盤。','收起目標與預演，保留地圖、觀察和手動提示。'][p.mode],'note')
+  let pair=el('div','','pairs')
+  function pref(label,fn){
+   button(label,()=>{fn();setPrefs();menu('prefs')},'',pair)
+  }
+  for(let i=0;i<3;i++)pref((p.mode===i?'✓ ':'')+modes[i],()=>p.mode=i)
+  pref('引導　'+(p.guide?'開':'略過'),()=>p.guide=!p.guide)
+  pref('觀察　'+(p.toggle?'切換':'按住'),()=>p.toggle=!p.toggle)
+  pref('減少動態　'+(p.reduce?'開':'關'),()=>p.reduce=!p.reduce)
+  if(p.mode!==2){
+   pref('目標　'+(p.track?'顯示':'隱藏'),()=>p.track=!p.track)
+   pref('預演　'+(p.preview?'開':'關'),()=>p.preview=!p.preview)
+   if(p.mode!==0)pref('主動提示　'+['關','偶爾','較常'][p.assist],()=>p.assist=(p.assist+1)%3)
+  }
+  para('輕點操作機關。長按看預演，鬆手不會執行。','note');go('回到旅程');return true
+ }
+ return false
+}
+export const ui={g,start,refresh,pins,paint,openMap,closeMap,mapCommand,menu,close,observe,command,say,redraw,get sheet(){return sheet},get paused(){return paused}}
+
 function resize(){
  if(typeof getComputedStyle==='function'){
  let edge=getComputedStyle($('edges'));margin=['top','right','bottom','left'].map(x=>parseFloat(edge[x])||0)
@@ -22,10 +199,10 @@ function resize(){
  let cap=quality===1?2500:quality===2?920:1640
  cam.aspect=innerWidth/innerHeight;cam.updateProjectionMatrix()
  ren.setPixelRatio(Math.min(devicePixelRatio,quality===1?2:1.55,cap/Math.max(innerWidth,innerHeight))*(quality?1:scale))
- ren.setSize(innerWidth,innerHeight,false)
+ ren.setSize(innerWidth,innerHeight,false);if(sheet)redraw()
 }
 function start(fresh=false){
- sound.start();g.start(fresh);last=performance.now();$('title').hidden=true;$('hud').hidden=false
+ sound.start();g.start(fresh);document.body.classList.toggle('quiet',g.prefs.reduce);last=performance.now();$('title').hidden=true;$('hud').hidden=false
  $('turns').hidden=true;$('undo').hidden=false;$('pins').hidden=false;changed='';hidden=false;hint=0;close()
 }
 $('third').onclick=()=>start()
@@ -47,7 +224,7 @@ function el(tag,txt='',cls='',parent=$('menu')){
  let e=document.createElement(tag);e.textContent=txt;if(cls)e.className=cls;parent.append(e);return e
 }
 function button(txt,fn,cls='',where){let b=el('button',txt,cls,where);b.onclick=fn;return b}
-function command(i){if(!paused){g.command(i);changed=''}}
+function command(i){if(!paused){cancelPress();if(g.observe)observe(false);g.command(i);changed=''}}
 function refresh(){
  let id=g.at,z=g.s.final?5:zones[id],a=g.anim
  let k=[id,g.count,!!a,g.survey,g.route.at(-1),g.memories.length].join('/')
@@ -64,15 +241,23 @@ function refresh(){
  }else if(g.route.length)button('停下 · '+names[g.route.at(-1)],()=>{g.route=[];g.pending=null},'',dock)
  else if(acts.length){
   acts.forEach((a,i)=>{
-   let b=button('',()=>{press=-1;command(i)},a.blocked?'locked':'',dock)
-   b.onpointerdown=()=>press=i;b.onpointerleave=b.onpointercancel=b.onpointerup=()=>press=-1
+   if(intro(g)&&id==='o'&&!g.s.roll&&i===0)return
+   let b=button('',()=>{},a.blocked?'locked':'',dock)
+   arm(b,i)
    el('b',acts.length===1?'E':['Q','E','F','V'][i],'',b);b.append(document.createTextNode(a.label))
    b.title=a.blocked||a.label
    readout.push({label:a.label,blocked:a.blocked,key:acts.length===1?'E':['Q','E','F','V'][i]})
   })
+  if(intro(g)&&id==='c'&&g.s.claw){
+   button('回到鉸橋',()=>g.go('o'),'',dock)
+   readout.push({label:'回到鉸橋'})
+  }
  }else{
   let exits=g.edges.filter(e=>e[0]===id||e[1]===id).map(e=>e[0]===id?e[1]:e[0])
-  if(exits.length===1)button('前往  ·  '+names[exits[0]],()=>g.go(exits[0]),'',dock)
+  if(intro(g)&&id==='w'&&!g.s.claw)button('沿牆走到牽引栓',()=>g.go('c'),'',dock)
+  else if(intro(g)&&id==='b')button('走向下弦門',()=>g.go('v'),'',dock)
+  else if(intro(g)&&id==='v')button('走到月舟',()=>g.go('n'),'',dock)
+  else if(exits.length===1)button('前往  ·  '+names[exits[0]],()=>g.go(exits[0]),'',dock)
   else button('俯瞰路線',survey,'',dock)
  }
 }
@@ -83,7 +268,8 @@ export function paint(){
  let dock=$('dock')
  let acts=g.anim?[]:readout.length?readout:Array.from(dock.children,b=>({label:b.textContent}))
  let {svg,boxes}=dial(g,innerWidth,innerHeight,small(),status(),g.time<=stamp?$('caption').textContent:'',acts,labels,press,margin)
- if(lastSvg!==svg){
+ if(lastSvg!==svg||dock.previous!==dock.firstChild){
+  dock.previous=dock.firstChild
   $('glass').innerHTML=lastSvg=svg
   for(let [k,x,y,w,h] of boxes){
    let b=k.startsWith('pin_')?tags[k.slice(4)]:k.startsWith('act')?dock.children[+k.slice(3)]:$(k)
@@ -96,17 +282,20 @@ export function paint(){
  return {svg,boxes}
 }
 for(let id of Object.keys(names)){
- let tag=button(names[id],()=>{if(!g.anim&&g.go(id)&&g.survey)survey()},'pin',$('pins'))
+ let tag=button(names[id],()=>{if(g.observe){g.inspect=id;return}if(!g.anim&&g.go(id)&&g.survey)survey()},'pin',$('pins'))
  tag.hidden=true;tags[id]=tag
 }
 function pins(){
- let all=g.survey,reach=area(g.edges,g.at),used=[],maxY=innerHeight-(small()?126:104)
+ let all=g.survey||g.observe,reach=area(g.edges,g.at),used=[],maxY=innerHeight-(small()?126:104)
  let open=g.edges.flatMap(([a,b])=>a===g.at?[b]:b===g.at?[a]:[])
  let order=Object.keys(names).sort((a,b)=>Number(reach.has(b))-Number(reach.has(a)))
  for(let id of order){
   let tag=tags[id];tag.hidden=true
   if(g.anim||g.ending||g.route.length)continue
   if(!all&&(!open.includes(id)||g.speed>.35))continue
+  if(!all&&intro(g)&&goal(g).stage<5&&goal(g).id!==id)continue
+  if(all&&!reach.has(id)&&!g.visited.includes(id)&&!relationships(g).some(([a,b])=>a===id||b===id))continue
+  if(g.prefs.mode===2&&!all)continue
   if(id==='end'&&!g.s.final||g.s.final&&!reach.has(id))continue
   let w=g.p[id],p=v(w.x,w.y,w.z),len=p.distanceTo(g.pos)
   if(!reach.has(id)&&len>42)continue
@@ -131,7 +320,7 @@ function pins(){
   tag.mx=x;tag.my=y
  }
 }
-function release(){g.keys={};g.stick=[0,0];$('stick').firstChild.style.transform=''}
+function release(){tabDown=false;cancelPress();if(g.observe)observe(false);g.keys={};g.stick=[0,0];$('stick').firstChild.style.transform=''}
 function close(){paused=false;$('menu').hidden=true;last=performance.now();sound.pause(false);changed='';if(document.activeElement?.tagName==='BUTTON')document.activeElement.blur()}
 function survey(){
  if(!g.live||paused||g.ending||g.anim)return
@@ -141,13 +330,15 @@ function survey(){
 }
 function menu(page='pause'){
  if(!g.live)return
+ if(sheet)closeMap()
  paused=true;release();hidden=false;$('hud').hidden=false
  let pane=$('menu');pane.hidden=false;pane.replaceChildren()
  if(page!=='win')sound.pause(true)
  const z=zones[g.at],s=g.s,m=milestone(s)
  let eyebrow=txt=>el('div',txt,'caps'),title=txt=>el('h2',txt),para=(txt,cls)=>el('p',txt,cls),go=txt=>button(txt,close,'word')
+ if(extra(page,{eyebrow,title,para,go}))return
  if(page==='win'){
-  eyebrow('E I D O L O N   ·   I I I . 1')
+  eyebrow('E I D O L O N   ·   I I I . 2')
   title('日出，從橋下升起')
   para('最初，他們造了一座橋，讓城裡的人能看見星星。後來，橋的另一面也有人點起了燈。')
   if(g.memories.length)para(g.memories.length===2?'這一次，兩座花園都聽見了回音。':'遠方傳來一聲鐘響。')
@@ -188,23 +379,6 @@ function menu(page='pause'){
   if(step){let [i,k]=step;button('顯示一步',function(){this.textContent=names[i]+' · '+options(s,i)[k].label})}
   button('主線提示',()=>menu('guide'));go('回到旅程');return
  }
- if(page==='guide'){
-  if(reportKey!==JSON.stringify([g.at,s]))hint=0
-  reportKey=JSON.stringify([g.at,s])
-  eyebrow('C O M P A S S   /   '+(hint+1))
-  title(clues[m][0]);para(clues[m][1])
-  if(hint>0)para(clues[m][2])
-  if(hint>1){
-   let result=nextStep(s,g.at),step=result.list?.[0]
-   if(step){
-    let [i,k]=step,a=options(s,i)
-    para('下一步　'+names[i]+'　·　'+a[k].label,'on')
-    button('走到'+names[i],()=>{close();g.go(i)})
-   }else if(s.final)button('沿著天階走',()=>{close();g.go('end')})
-   else para('可使用復原回到前一刻。')
-  }else button(hint?'只看下一步':'再給一點提示',()=>{hint++;menu('guide')})
-  button('查看星儀與通路',()=>menu('atlas'));go('回到旅程');return
- }
  if(page==='atlas'){
   eyebrow('M E R I D I A N   /   '+g.count)
   title(names[g.at]);para(clues[m][0])
@@ -240,12 +414,17 @@ function menu(page='pause'){
   para(page==='new'?'第三章的旅程將從頭開始。前兩章的紀錄會保留。':'整座星儀將還原到你第一次抵達這一區時的位置，回憶會保留。可以用復原返回。')
   button('確定',()=>{if(page==='new')start(true);else{g.rewind();close()}});go('取消');return
  }
- eyebrow('E I D O L O N   /   I I I . 1')
+ eyebrow('E I D O L O N   /   I I I . 2')
  title(g.done?'初日之階':regions[z]);go('繼續旅程')
- para(small()?'點地名或地面行走，左下搖桿移動。拖曳環視，雙指縮放。':'WASD 移動　拖曳環視　滾輪縮放　點地面行走\nQ / E / F / V 操作　空白鍵俯瞰　H 提示　Z 復原　P 攝影','note')
+ para(small()?'點地名行走。拖曳環視，雙指縮放。長按機關可預演。':'WASD 移動　拖曳環視　滾輪縮放　點地面行走\nQ / E / F / V 操作　M 地圖　Tab 觀察　空白鍵俯瞰　H 提示　Z 復原　P 攝影','note')
  let pair=el('div','','pairs')
  const opt=(txt,cb)=>button(txt,cb,'',pair)
- opt('星儀與通路',()=>menu('atlas'))
+ opt('旅人手記',()=>menu('journal'));opt('引導與操作',()=>menu('prefs'))
+ if(!g.anim&&!g.ending){
+  opt('星儀地圖',()=>openMap());opt('俯瞰',()=>{close();survey()})
+  opt('朝向目標',()=>{close();g.faceTo(goal(g).id)})
+  if(intro(g))opt('略過開場引導',()=>{g.prefs.guide=false;setPrefs();close();say('已收起引導。可在暫停選單重新開啟。',3)})
+ }
  opt('鏡頭歸中',()=>{g.centre();g.survey=false;close()})
  if(!g.anim&&!g.ending){
   opt('羅盤提示',()=>menu('guide'));opt('重置此區',()=>menu('reset'))
@@ -256,26 +435,35 @@ function menu(page='pause'){
  opt('重新開始',()=>menu('new'));opt('回到標題',()=>location.reload())
  if(g.stack.length&&!g.anim&&!g.ending)button('復原上次操作',()=>{g.undo();close()})
 }
-$('chapter').onclick=()=>menu('atlas');$('overview').onclick=survey;$('undo').onclick=()=>g.undo();$('help').onclick=()=>menu(g.anim?'pause':g.s.water===2&&(sidePath.includes(g.at)||g.at==='y')?'clock':'guide');$('pause').onclick=()=>menu()
+$('chapter').onclick=()=>menu('journal');$('overview').onclick=survey;$('undo').onclick=()=>g.undo();$('help').onclick=()=>menu(g.anim?'pause':g.s.water===2&&(sidePath.includes(g.at)||g.at==='y')?'clock':'guide');$('pause').onclick=()=>menu()
 addEventListener('keydown',e=>{
  if(e.target?.tagName==='TEXTAREA'&&e.code!=='Escape')return
  if(e.repeat||e.ctrlKey||e.metaKey||e.altKey)return
  let k=e.code
- if(e.target===$('chapter')&&k==='Enter'){menu('atlas');return}
+ if(sheet){
+  if(['Escape','KeyM'].includes(k))closeMap()
+  else if(k==='Equal'||k==='NumpadAdd')mapCommand('plus')
+  else if(k==='Minus'||k==='NumpadSubtract')mapCommand('minus')
+  else if(k==='KeyR')mapCommand('home')
+  else if(k.startsWith('Arrow')){sheet.yaw+=(k==='ArrowLeft'?.13:k==='ArrowRight'?-.13:0);sheet.pitch=clamp(sheet.pitch+(k==='ArrowUp'?.12:k==='ArrowDown'?-.12:0),-1.47,1.47);redraw()}
+  return
+ }
+ if(e.target===$('chapter')&&k==='Enter'){menu('journal');return}
  if(!g.live){if(['Enter','Space'].includes(k)&&e.target.tagName!=='BUTTON'){e.preventDefault();start()}return}
- if(k==='Escape'){paused?close():menu();return}
+ if(k==='Escape'){if(g.preview)cancelPress();else if(g.observe)observe(false);else paused?close():menu();return}
  if(paused)return
  if(k==='Space'){e.preventDefault();survey();return}
+ if(k==='Tab'&&!g.anim){e.preventDefault();tabDown=true;observe(g.prefs.toggle?!g.observe:true);return}
  if(k==='KeyP'){$('hud').hidden=hidden=!hidden;return}
  if(k==='KeyH'&&!g.anim)return menu('guide')
- if(k==='KeyM')return menu('atlas')
+ if(k==='KeyM')return openMap()
  if(k==='KeyZ')return g.undo()
  if(k==='KeyR'){g.centre();g.survey=false;return}
  if(k==='KeyQ'||k==='KeyE')return command(k==='KeyQ'?0:1)
  if(k==='KeyF'||k==='KeyV'){let i=k==='KeyF'?2:3;if(options(g.s,g.at)[i])command(i);return}
  g.keys[k]=true
 })
-addEventListener('keyup',e=>g.keys[e.code]=false)
+addEventListener('keyup',e=>{if(e.code==='Tab'&&tabDown){tabDown=false;if(!g.prefs.toggle)observe(false)}g.keys[e.code]=false})
 addEventListener('blur',release)
 document.addEventListener('visibilitychange',()=>{if(document.hidden&&g.live&&!paused)menu()})
 let pointers=new Map(),tap=null,spread=0
@@ -283,11 +471,12 @@ const distance=()=>{let [a,b]=pointers.values();return Math.hypot(a.x-b.x,a.y-b.
 let canvas=$('view')
 canvas.onpointerdown=e=>{
  if(!g.live||paused)return
- let p={x:e.clientX,y:e.clientY,id:e.pointerId,len:0};pointers.set(p.id,p);canvas.setPointerCapture(p.id)
+ cancelPress();let p={x:e.clientX,y:e.clientY,id:e.pointerId,len:0};pointers.set(p.id,p);canvas.setPointerCapture(p.id)
  tap=pointers.size===1?p:null
  if(!tap)spread=distance()
 }
 canvas.onpointermove=e=>{
+ if(paused)return
  let p=pointers.get(e.pointerId);if(!p)return
  let dx=e.clientX-p.x,dy=e.clientY-p.y;p.x=e.clientX;p.y=e.clientY;p.len+=Math.hypot(dx,dy)
  if(pointers.size>1){let d=distance();g.zoom=clamp(g.zoom*Math.max(1,spread)/Math.max(1,d),6.2,33);spread=d;g.survey=false}
@@ -295,7 +484,7 @@ canvas.onpointermove=e=>{
 }
 canvas.onpointerup=e=>{if(tap?.id===e.pointerId&&tap.len<7&&!paused)g.click(e.clientX,e.clientY)}
 canvas.onlostpointercapture=e=>{pointers.delete(e.pointerId);if(tap?.id===e.pointerId)tap=null}
-canvas.onwheel=e=>{g.survey=false;g.zoom=clamp(g.zoom+e.deltaY*.015,6.2,33)}
+canvas.onwheel=e=>{if(paused)return;g.manual=true;g.survey=false;g.zoom=clamp(g.zoom+e.deltaY*.015,6.2,33)}
 let stick=$('stick')
 stick.onpointerdown=e=>{stick.setPointerCapture(e.pointerId);steer(e)}
 function steer(e){
@@ -305,11 +494,13 @@ function steer(e){
 }
 stick.onpointermove=steer;stick.onlostpointercapture=()=>{g.stick=[0,0];stick.firstChild.style.transform=''}
 function frame(now){
- if(g.live&&!paused&&now>last&&now-last<2500){
+ if(sheet)mapFrame(now)
+ if(g.live&&!paused&&!g.preview&&now>last&&now-last<2500){
   timings.push(now-last);if(timings.length>180)timings.shift()
  }
  let dt=clamp((now-last)/1000,0,.2);last=now
- if(!paused){
+ if(!paused&&g.preview){paint()}
+ else if(!paused){
   g.step(dt)
   if(counter%5===0)g.city.detail(quality===2||!quality&&(ren.soft||scale<.86),g.foot)
   g.photo(!counter||counter%(ren.soft?6:quality===2?4:!quality&&small()?2:1)===0)

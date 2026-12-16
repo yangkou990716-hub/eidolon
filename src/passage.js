@@ -7,11 +7,11 @@ import {names,zones,initial,regions,flow,poses,bridges,area,options,milestone,re
 import {build} from './cosmos.js'
 import {traveler} from './pilgrim.js'
 import * as sound from './echo.js'
-const key='eidolon.infinite.3',X=v(1,0,0),Y=v(0,1,0),Z=v(0,0,1)
+const key=location.hash==='#duet'?'eidolon.duet.rehearsal':'eidolon.infinite.3',X=v(1,0,0),Y=v(0,1,0),Z=v(0,0,1)
 const quat=(axis,a)=>new T.Quaternion().setFromAxisAngle(axis,a)
 const pt=p=>v(p.x,p.y,p.z)
 const angle=(a,b)=>Math.atan2(Math.sin(b-a),Math.cos(b-a))
-const duration={balance:4.35,swing:5.04,vault:5.52,pour:2.39,screw:2.22,hinge:3.24,slide:1.89,leaf:1.73,wheel:2.13,house:3.16,orbit:2.62,lift:2.31,link:4.58,final:13}
+const duration={balance:4.35,swing:5.04,vault:5.52,pour:2.39,screw:2.22,hinge:3.24,slide:1.89,leaf:1.73,wheel:2.13,house:3.16,orbit:2.62,lift:2.31,link:4.58,duet:5.2,final:13}
 const scale=[.145,.28,.11,.57,.48,.14]
 function read(){try{let data=JSON.parse(localStorage.getItem(key));normalize(data)
  if(names[data.at]&&Object.keys(initial).every(k=>Number.isInteger(data.s[k])))return data}catch{}}
@@ -61,6 +61,8 @@ export class Passage{
     this.memories.push(i);sound.memory(i==='chime'?0:3);this.say(i==='chime'?'雙星鐘樓  ·  旅人舉起手，天上的星也舉起了手。':'棲星庭  ·  原來每一盞星光，都有人在等。',8)
    }
   }
+  if(this.s.link&&!this.s.duet&&this.prefs.mode!==2&&(i==='l'||i==='o')&&!this.s.sun)
+   this.say('雙弦銘文　雙輪合，倒庭鳴。雙輪分，左壁應。',4.8)
   this.save()
  }
  progress(){this.offer=false;this.mistakes=0;this.lastMove=this.time;this.trail=[]}
@@ -132,7 +134,7 @@ export class Passage{
   this.anim={label:a.label,age:0,duration:time,kind,delta,next,old:this.p,newp:poses(next),e0:this.edges,e1:bridges(next),ease:0,fraction:0,start:this.pos.clone(),sy:this.yaw,sp:this.pitch,sz:this.zoom}
   if(kind==='hinge'||kind==='final'||kind==='vault'){this.survey=false;this.yaw=0}
   sound.motion(Math.min(time,7.5),time>3)
-  sound.coupling(({vault:'orbit',swing:'slide',balance:'lift',hinge:'wheel',final:'screw',link:'slide',house:'orbit',pour:'leaf'})[kind]||kind,this.pos.x/50,time)
+  sound.coupling(({vault:'orbit',swing:'slide',balance:'lift',hinge:'wheel',final:'screw',link:'slide',duet:'slide',house:'orbit',pour:'leaf'})[kind]||kind,this.pos.x/50,time)
   return true
  }
  advance(dt){
@@ -141,6 +143,9 @@ export class Passage{
   let q=clamp((u-(a.duration===6.3?.23:.145))/(final?.636:.66))
   let f=a.ease=.49*smooth(q)+.51*q**3*(10-15*q+6*q*q)
   let p=interpolate(s,a,f,u)
+  if(a.kind==='duet'&&u>=.32&&!a.chord){
+   a.chord=true;sound.bell(329.63);sound.bell(493.88,.35)
+  }
   if(final&&u>.56&&!a.chord){a.chord=true;sound.motion(5.18,true);sound.memory(2)}
   this.phase=p.final
   this.p=poses(p)
@@ -169,6 +174,10 @@ export class Passage{
    if(!flow(s).power&&flow(this.s).power)msg='水車轉了。雙穹之屋的天窗已開。'
    if(!s.link&&this.s.link)msg='迴廊已接通。點左上角檢查合軸條件。'
    if(ready(this.s)&&!ready(s))msg='所有銅環已對齊。回到白石長橋。'
+   if(a.kind==='duet'){
+    msg='雙弦橋亮起了。下弦門和離合臺之間多了一條路。'
+    sound.bell(659.25,.15)
+   }
    if(final)msg='天階已展開。'
    if(!msg&&!intro(this)){
     let edge=a.e1.find(([i,j])=>!a.e0.some(([q,k])=>i===q&&j===k))
@@ -278,8 +287,8 @@ export class Passage{
   exposure(cam,zone,dt)
   this.dusk=mix(this.dusk,this.live?scale[zone]+.14*(1-up.y):.16,1-Math.exp(-dt*1.2))
   this.city.guide(this,dt)
-  this.camera(dt,q,up)
-  this.city.trim(this.foot,this.at,this.wide,this.time,a?null:this.destination,!this.live||this.intro>0||a?.kind==='final'||this.ending>0)
+  const revealFocus=this.camera(dt,q,up)
+  this.city.trim(revealFocus||this.foot,this.at,this.wide,this.time,a?null:this.destination,!this.live||this.intro>0||a?.kind==='final'||!!revealFocus||this.ending>0,!!revealFocus)
  }
  camera(dt,q,up){
   let t=this.time,P=cam.aspect<1,a=this.anim
@@ -291,7 +300,7 @@ export class Passage{
   let swing=a&&['vault','balance','swing','link'].includes(a.kind)?Math.sin(PI*u)**2:0
   let framed=a&&!this.manual&&!this.prefs.reduce&&this.live
   if(this.prefs.reduce){fold*=.2;fly*=.12;swing*=.12}
-  let reveal=framed&&this.at==='o'&&a.next.roll===2&&a.next.claw&&!a.next.final?Math.sin(Math.PI*u)**2:0
+  let reveal=framed&&this.at==='o'&&a.kind==='hinge'&&a.next.roll===2&&a.next.claw&&!a.next.final?Math.sin(Math.PI*u)**2:0
   let chain=framed&&this.at==='c'?Math.sin(Math.PI*u)**2:0
   let y=this.cy+fly*.57+ending*.32+swing*(a?.kind==='balance'?.86:.24),h=mix(this.cp+(P?.075:0),1.31,w)-fold*.224+fly*.08+swing*.09
   let d=mix(this.cz*(P?1.08:.94),P?37:38,w)+fold*5.2+fly*34+ending*18+swing*9.7
@@ -311,14 +320,28 @@ export class Passage{
   if(a)this.focus.copy(aim)
   let focus=this.focus.clone()
   let eye=v(Math.sin(y)*Math.cos(h),Math.sin(h),Math.cos(y)*Math.cos(h)).multiplyScalar(d).applyQuaternion(q).add(focus)
+  let revealFocus,pan=0
+  if(framed&&a.kind==='duet'){
+   // Pan to the two distant docks only. The local gravity and player stay put.
+   pan=smooth(u/.29)*smooth((1-u)/.22)
+   const wall=this.s.roll===1
+   const view=wall===P?v(-19,-17,-65):v(-30,-16,-65)
+   const first=pt(this.p.v).add(v(0,-.5,0)),last=pt(this.p.l).add(v(0,-.5,0))
+   const d=first.distanceTo(view),e=last.distanceTo(view)
+   // Aim between the projected endpoints and keep the near dock visible.
+   focus.lerp(first.clone().lerp(last,d/(d+e)),pan)
+   eye.lerp(view,pan)
+   revealFocus=this.foot.clone().lerp(first,pan)
+  }
   let intro=this.live?smooth(this.intro/1.85):1
   if(intro>0){
    eye.lerp(v(P?1.42:5.6,4.5+.43*Math.sin(t*.19),P?31.28:26.7),intro)
    focus.lerp(v(P?-.5:-6.7,P?3.2:1.45,-3.93),intro)
   }
-  let fov=48+w*11+fly*10+(P?12:0)
+  let fov=mix(48+w*11+fly*10+(P?12:0),P?68:52,pan)
   if(Math.abs(cam.fov-fov)>.01){cam.fov=fov;cam.updateProjectionMatrix()}
   cam.position.copy(eye);cam.up.copy(up);cam.lookAt(focus);cam.updateMatrixWorld()
+  return revealFocus
  }
  photo(refresh=true){render(this.foot,this.time,this.dusk,this.phase*.71,refresh)}
 }

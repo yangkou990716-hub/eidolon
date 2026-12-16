@@ -200,6 +200,7 @@ function extra(page,{eyebrow,title,para,go}){
  if(page==='journal'){
   eyebrow('旅人手記　·　'+g.count+' 次操作');title(names[g.at]);para(ob.title,'on')
   para(status(),'logline')
+  if(g.s.link)para(g.s.duet?'雙弦橋　下弦門已接通離合臺。':'雙弦銘文　雙輪合，倒庭鳴。雙輪分，左壁應。','on')
   const seen=[...new Set(g.visited.map(id=>regions[zones[id]]))]
   para('走過的區域　'+seen.join('、'),'logline')
   let devices=g.visited.filter(i=>tools[i]).map(i=>names[i])
@@ -247,12 +248,26 @@ function resize(){
  ren.setPixelRatio(Math.min(devicePixelRatio,quality===1?2:1.55,cap/Math.max(innerWidth,innerHeight))*(quality?1:scale))
  ren.setSize(innerWidth,innerHeight,false);if(sheet){sheet.pivot=null;sheet.transition=null;fingers.clear();redraw()}
 }
+function duetStart(){
+ const steps=search(initial,'a',(s,a)=>s.link&&!s.gear&&a.has('o')&&a.has('l')).list
+ let s=initial,seen=new Set(['a'])
+ for(const [id,index] of steps){s=options(s,id)[index].next;seen.add(id)}
+ return {at:'l',s,count:steps.length,visited:[...seen]}
+}
 function start(fresh=false){
+ if(location.hash==='#duet'&&fresh){g.saved=duetStart();fresh=false}
  sound.start();g.start(fresh);document.body.classList.toggle('quiet',g.prefs.reduce);last=performance.now();$('title').hidden=true;$('hud').hidden=false
  $('turns').hidden=true;$('undo').hidden=false;$('pins').hidden=false;changed='';hidden=false;hint=0;close()
+ if(location.hash==='#duet'&&g.at==='l'&&!g.s.duet&&g.prefs.mode!==2)say('雙輪合，倒庭鳴。雙輪分，左壁應。找回初始鉸橋。',6)
 }
+// The late-game prototype has its own save slot and begins in a reachable
+// component at the clutch. It never replaces a normal chapter save.
+if(location.hash==='#duet'){
+ if(!g.saved)g.saved=duetStart()
+ button('回到一般旅程',()=>{location.hash='';location.reload()},'duet',$('title'))
+}else button('試玩雙弦橋',()=>{location.hash='duet';location.reload()},'duet',$('title'))
 $('third').onclick=()=>start()
-$('third').textContent=g.saved?'繼續第三章':'進入第三章'
+$('third').textContent=location.hash==='#duet'?'進入雙弦橋':g.saved?'繼續第三章':'進入第三章'
 for(let [btn,hash] of [['begin','I'],['part','II']])$(btn).onclick=()=>{location.hash=hash;location.reload()}
 for(let id of ['begin','part','third'])$(id).disabled=false
 $('help').ariaLabel='提示 H';$('overview').ariaLabel='俯瞰 Space';$('pause').ariaLabel='暫停 Esc'
@@ -419,6 +434,7 @@ function menu(page='pause'){
     const max={orbit:3,wheel:3,house:3,roll:2,lift:2,water:2,tank:2,rail:2,hook:2,v8:8,v5:5,v3:3}
     function restore(d){
      let q=d.s
+     if(q.duet&&!q.link)throw Error()
      if(!Object.hasOwn(names,d.at)||!Object.keys(initial).every(k=>Number.isInteger(q[k])&&q[k]>=0&&q[k]<=(max[k]||1))||q.v8+q.v5+q.v3!==8)throw Error()
      return {at:d.at,s:Object.fromEntries(Object.keys(initial).map(k=>[k,q[k]])),count:Number.isSafeInteger(d.count)&&d.count>=0?d.count:0}
     }
@@ -464,7 +480,7 @@ function menu(page='pause'){
  if(page==='new'||page==='reset'){
   eyebrow('R E W I N D')
   title(page==='new'?'重新啟程？':'重返這一區的起點？')
-  para(page==='new'?'第三章的旅程將從頭開始。前兩章的紀錄會保留。':'整座星儀將還原到你第一次抵達這一區時的位置，回憶會保留。可以用復原返回。')
+  para(page==='new'?(location.hash==='#duet'?'雙弦橋試玩將從離合臺重來。一般旅程的進度會保留。':'第三章的旅程將從頭開始。前兩章的紀錄會保留。'):'整座星儀將還原到你第一次抵達這一區時的位置，回憶會保留。可以用復原返回。')
   button('確定',()=>{if(page==='new')start(true);else{g.rewind();close()}});go('取消');return
  }
  eyebrow('E I D O L O N   /   I I I . 2')

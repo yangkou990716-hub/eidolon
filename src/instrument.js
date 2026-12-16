@@ -11,7 +11,7 @@ export const names={
 }
 export const zones=Object.keys(names).reduce((a,id,i)=>(a[id]=i<6?0:i<14?1:i<25?2:i<29?3:i<33?4:id==='end'?5:1,a),{})
 export const initial={roll:0,claw:0,orbit:0,flip:0,gear:1,wheel:1,water:0,lift:0,reverse:0,
- valve:1,slide:0,tank:0,garden:0,gate:0,siphon:0,house:0,inside:0,rail:0,hook:0,shutter:0,return:0,link:0,sun:0,final:0,v8:8,v5:0,v3:0}
+ valve:1,slide:0,tank:0,garden:0,gate:0,siphon:0,house:0,inside:0,rail:0,hook:0,shutter:0,return:0,link:0,duet:0,sun:0,final:0,v8:8,v5:0,v3:0}
 export const mod=q=>(q%4+4)%4
 const H=Math.PI/2, sin=Math.sin,cos=Math.cos
 export function flow(s){
@@ -92,6 +92,8 @@ export function bridges(s,p=poses(s),catalog=false){
  port('room','out',s.house===3&&s.inside&&s.rail===2&&s.shutter)
  port('out','turn',!s.return);port('turn','hub',s.return)
  port('hub','l',s.link);port('hub','arc',s.link);port('arc','v',s.link)
+ // Unlocked only after the long return route already connects both docks.
+ if(s.link)port('v','l',!!s.duet,'duet')
  port('arc','b',s.link&&s.roll===2&&s.claw&&s.wheel===2&&!s.final)
  port('o','w',s.final);port('w','c',s.final,'stair');port('c','end',s.final)
  port('y','cup5',s.water===2);port('cup5','cup3')
@@ -132,7 +134,12 @@ export function options(s,id){
  case 'o':
  if(s.sun){cmd('鬆開日銷',{sun:0},'lift');cmd('轉動初日',{roll:2,final:1},'final');break}
  cmd('轉回',{roll:s.roll-1},'hinge',!s.roll?'已抵達長橋這一面。':'',-1)
- cmd('翻轉',{roll:s.roll+1},'hinge',s.roll===2?'已抵達倒庭這一面。':'');break
+ cmd('翻轉',{roll:s.roll+1},'hinge',s.roll===2?'已抵達倒庭這一面。':'')
+ if(s.link&&s.claw&&!s.duet&&s.roll){
+  const aligned=s.gear?s.roll===2:s.roll===1
+  cmd(s.roll===1?'撥左弦':'撥倒弦',{duet:1},'duet',aligned?'':s.gear?'雙輪咬合，弦影落在倒庭。':'雙輪分離，弦影落在左壁。')
+ }
+ break
  case 'c':cmd(s.claw?'脫鉤':'掛鉤',{claw:1-s.claw},'slide');break
  case 'n':
  cmd('順行',{orbit:mod(s.orbit+1),wheel:mod(s.wheel+s.gear*(s.reverse?-1:1))},'orbit')

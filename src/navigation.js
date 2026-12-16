@@ -83,7 +83,12 @@ const connections=[
 ]
 export function relationships(g){
  const s=g.s,f=flow(s),active=[s.claw,s.claw,s.gear,s.gear,s.water===2,s.reverse,1,f.south,f.power,1,s.gate||s.tank,f.power,s.hook,s.shutter,s.link,s.link,1,1,1]
- return connections.flatMap(([a,b,t,key],i)=>g.visited.includes(key)?[[a,b,t,!!active[i]]]:[])
+ const rel=connections.flatMap(([a,b,t,key],i)=>g.visited.includes(key)?[[a,b,t,!!active[i]]]:[])
+ if(s.link){
+  rel.push(['l','o',s.gear?'雙輪咬合 · 倒弦':'雙輪分離 · 左弦',true])
+  rel.push(['v','l','雙弦橋',!!s.duet])
+ }
+ return rel
 }
 function obstacle(g,a,b){
  const {s,p}=g,edge=[a,b].sort().join('/')
@@ -173,7 +178,8 @@ export function forecast(s,id,index){
  const dy=p[id].y-old[id].y
  let note=added.length?'接通 '+added.map(([a,b])=>names[a===id?b:b===id?a:b]).join('、'):removed.length?'斷開 '+removed.map(([a,b])=>names[a===id?b:a]).join('、'):moving.filter(i=>i!==id).map(i=>names[i]).join('、')
  const effects={c:a.next.claw?'倒庭的齒軌接上橋軸':'倒庭齒軌分離',l:a.next.gear?'月舟與水斗一起轉':'月舟與水斗分離',p:a.next.water?'水斗增重':'水斗變輕',j:'螺旋塔獲得水壓',r:'蓄水池留住水壓',d:'水斗連動方向改變',key:'改變房屋進給方向',a:'日銷狀態改變'}
- if(!note)note=effects[id]||a.label
+ if(a.kind==='duet')note='雙弦橋接通下弦門與離合臺'
+ else if(!note)note=effects[id]||a.label
  if(dy)note+=(dy>0?' · 升':' · 降')+Math.abs(Math.round(dy))+' 米'
  return {...a,id,old,p,edges,delta,affected,added,removed,track,note}
 }

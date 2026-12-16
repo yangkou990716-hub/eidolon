@@ -37,7 +37,11 @@ for(let w of wins)for(let par of w.parents)wins.add(par)
 const main=search(initial,'a').list
 console.log({states:queue.length,edges,goals,solvable:wins.size,positions,links,minimum:main.length,legacyWithoutSiphon:legacy})
 assert.equal(wins.size,queue.length)
-assert.deepEqual([queue.length,edges,goals,main.length],[10033,24951,8,39])
+// Retain the complete III.2.1 graph as the subgraph with the shortcut shut.
+const baseline=queue.filter(x=>!x.s.duet)
+assert.deepEqual([baseline.length,baseline.reduce((n,x)=>n+x.parents.length,0),
+ baseline.filter(n=>n.s.final&&n.reach.has('end')).length,main.length],[10033,24951,8,39])
+assert.deepEqual([queue.length,edges,goals],[17289,42951,16])
 let jars=new Map(),pours=0
 jars.set(80,{...initial,water:2})
 for(let s of jars.values())for(let j of vessels)for(let {next} of options(s,j))if(next){

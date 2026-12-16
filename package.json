@@ -5,7 +5,7 @@
   "type": "module",
   "scripts": {
     "build": "python3 tools/standalone.py",
-    "test": "node tests/graph.mjs --navigation && node tests/first.mjs && node tests/second.mjs && node tests/transfer.mjs && node tests/ground.mjs && node tests/gestures.mjs && node tests/flight.mjs && node tests/replay.mjs 0 1 dry",
+    "test": "node tests/graph.mjs --navigation && node tests/first.mjs && node tests/second.mjs && node tests/transfer.mjs && node tests/ground.mjs && node tests/gestures.mjs && node tests/duet.mjs && node tests/flight.mjs && node tests/replay.mjs 0 1 dry",
     "bench": "node --expose-gc tests/performance.mjs",
     "film": "bash tests/film.sh",
     "gallery": "bash tests/comparisons.sh"

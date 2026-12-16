@@ -11,7 +11,7 @@ const line=(a,b,c,w=1,dash='',alpha=1,extra='')=>'<path d="M'+pt(a)+' L'+pt(b)+'
 const poly=(points,fill,stroke='none',w=1,a=1)=>'<polygon points="'+points.map(pt).join(' ')+'" fill="'+fill+'" stroke="'+stroke+'" stroke-width="'+w+'" opacity="'+a+'" stroke-linejoin="round"/>'
 const ring=(x,y,r,c,w=1,fill='none',a=1,d='')=>'<circle cx="'+fmt(x)+'" cy="'+fmt(y)+'" r="'+fmt(r)+'" stroke="'+c+'" stroke-width="'+w+'" fill="'+fill+'" opacity="'+a+'" stroke-dasharray="'+d+'"/>'
 const box=(x,y,w,h,r,c,a=1,stroke='none',sa=.4)=>'<rect x="'+fmt(x)+'" y="'+fmt(y)+'" width="'+fmt(w)+'" height="'+fmt(h)+'" rx="'+r+'" fill="'+c+'" fill-opacity="'+a+'" stroke="'+stroke+'" stroke-opacity="'+sa+'"/>'
-const txt=(x,y,t,size=14,c=cream,align='middle',serif=false)=>'<text x="'+fmt(x)+'" y="'+fmt(y)+'" fill="'+c+'" font-size="'+size+'" text-anchor="'+align+'" font-family="'+(serif?'Noto Serif CJK TC, Songti TC, serif':'Noto Sans CJK TC, PingFang TC, sans-serif')+'">'+undo(t)+'</text>'
+const txt=(x,y,t,size=14,c=cream,align='middle',serif=false)=>'<text x="'+fmt(x)+'" y="'+fmt(y)+'" fill="'+c+'" font-size="'+size+'" text-anchor="'+align+'" font-family="'+(serif?'Noto Serif CJK TC, Songti TC, serif':'-apple-system, PingFang TC, Noto Sans CJK TC, Microsoft JhengHei, sans-serif')+'">'+undo(t)+'</text>'
 const vec=(p,x=0,y=0,z=0)=>[p.x+x,p.y+y,p.z+z]
 function head(a,b,c,r=6){
  let th=Math.atan2(b[1]-a[1],b[0]-a[0])
@@ -24,7 +24,27 @@ function face(p,u,y,z){
 function symbol(x,y,c,r=7,solid=ink){
  return poly([[x,y-r],[x+r,y],[x,y+r],[x-r,y]],solid,c,1.7)
 }
-const card=(x,y,t,c=cream,size=14)=>box(x-(t.length*size+18)/2,y-14,t.length*size+18,28,6,ink,.94,c,.56)+txt(x,y+5,t,size,c)
+const card=(x,y,t,c=cream,size=14)=>box(x-(t.length*size+18)/2,y-14,t.length*size+18,28,8,ink,.87,c,.28)+txt(x,y+5,t,size,c)
+const icons={
+ me:'M12 2v5m0 10v5M2 12h5m10 0h5M4 12a8 8 0 1 0 16 0a8 8 0 1 0-16 0M11 12h2',
+ obj:'M5 22V3l7 1 7-1v10l-7 1-7-1',
+ floor:'M2 7l10-5 10 5-10 5zM2 12l10 5 10-5M2 17l10 5 10-5',
+ home:'M2 12a10 10 0 1 0 20 0a10 10 0 1 0-20 0M16.5 7.5l-3 6-6 3 3-6z',
+ map:'M2 5l7-3 6 3 7-3v17l-7 3-6-3-7 3zM9 2v17m6 3V5',
+ pan:'M12 2v20M2 12h20M9 5l3-3 3 3M9 19l3 3 3-3M5 9l-3 3 3 3M19 9l3 3-3 3',
+ plus:'M5 12h14M12 5v14',minus:'M5 12h14',close:'M5 5l14 14M19 5L5 19',
+ overview:'M2 12Q12-3 22 12Q12 27 2 12ZM9 12a3 3 0 1 0 6 0a3 3 0 1 0-6 0',
+ journal:'M5 3h14v18H5zM9 3v18m3-13h4m-4 4h4',
+ prefs:'M3 7h4m5 0h9M7 7a2.5 2.5 0 1 0 5 0 2.5 2.5 0 1 0-5 0M3 17h9m5 0h4M12 17a2.5 2.5 0 1 0 5 0 2.5 2.5 0 1 0-5 0',
+ undo:'M4 10a9 9 0 1 1 1 7M4 4v6h6',
+ sound:'M3 9h4l6-5v16l-6-5H3zM16 8q4 4 0 8m3-11q6 7 0 14',
+ timing:'M3 19V9m6 10V4m6 15v-6m6 6V7',
+ transfer:'M12 15V2M7 7l5-5 5 5M4 13v8h16v-8',
+ back:'M21 12H3m7-7-7 7 7 7'
+}
+export function glyph(id,x,y,color=gold,size=22){
+ return '<path transform="translate('+fmt(x-size/2)+' '+fmt(y-size/2)+') scale('+size/24+')" d="'+icons[id]+'" stroke="'+color+'" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" fill="none"/>'
+}
 const pulse=(on)=>on?'class="trail"':''
 function ribbon(a,b,c,go=true,motion=true){
  let [x,y]=a,[u,w]=b
@@ -35,7 +55,7 @@ function ribbon(a,b,c,go=true,motion=true){
 const marks=['初始鉸橋','月舟','懸河水車','雙穹室','迴流臺','日心']
 const hubs=['o','n','e','room','hub','end']
 export function mapState(g,mode=0,selected=null,preview=null){
- return {mode,region:zones[g.at],selected,preview,yaw:mode===2?.22:-.53,pitch:mode===2?.82:.63,zoom:1,dx:0,dy:0,floor:0,focus:null,pan:false,buttons:[],points:[]}
+ return {mode,region:zones[g.at],selected,preview,yaw:mode===2?.22:-.53,pitch:mode===2?.82:.63,zoom:1,dx:0,dy:0,floor:0,focus:null,pan:false,pivot:null,buttons:[],points:[]}
 }
 function miniature(p,project,scale,lit,device,local,special,selected,id){
  // 實際世界座標中的八角平台、橋面與代表性地標，沿當地重力向下擠出。
@@ -107,8 +127,19 @@ export function mapView(g,state,W,H,safe=[0,0,0,0]){
  }
  const basis=bounds.map(p=>rot(vec(p))),limits=[0,1].map(i=>{let a=basis.map(q=>q[i]);return [Math.min(...a),Math.max(...a)]})
  let span=limits.map(([a,b])=>b-a),center=limits.map(([a,b])=>(a+b)/2)
- const fit=Math.min(vw/(span[0]+(world?11:12)),vh/(span[1]+(world?10:13)),mobile?18:25)
+ let fit=Math.min(vw/(span[0]+(world?11:12)),vh/(span[1]+(world?10:13)),mobile?18:25)
+ // Pin the pre-drag framing to a 3-D pivot. Re-fitting a rotated bounding
+ // box every frame makes the model grow, shrink and drift under the fingers.
+ s.center=[cx,cy]
  if(s.focus)center=rot(s.focus==='me'?vec(g.pos):vec(g.p[s.focus]))
+ if(s.pivot){
+  const projected=rot(s.pivot.origin)
+  fit=s.pivot.fit
+  center=[projected[0]+s.pivot.x,projected[1]+s.pivot.y]
+ }
+ const origin=s.focus?(s.focus==='me'?vec(g.pos):vec(g.p[s.focus])):bounds.reduce((a,p)=>[a[0]+p.x/bounds.length,a[1]+p.y/bounds.length,a[2]+p.z/bounds.length],[0,0,0])
+ const projected=rot(origin)
+ s.view={origin,fit,x:center[0]-projected[0],y:center[1]-projected[1]}
  const scale=fit*s.zoom,project=v=>{let [x,y,z]=rot(v);return [cx+(x-center[0])*scale+s.dx,cy+(y-center[1])*scale+s.dy,z]}
  const at=i=>project(vec(g.p[i])),you=project(vec(g.pos))
  s.scale=scale;s.player=you
@@ -180,9 +211,12 @@ export function mapView(g,state,W,H,safe=[0,0,0,0]){
  }
  body+='<g clip-path="url(#sky)">'+b+overlay+'</g>'
  const btn=(id,label,x,y,w,h,on=false,primary=false)=>{
-  buttonList.push([id,x,y,w,h,label])
-  body+=box(x,y,w,h,Math.min(h/2,11),primary?gold:on?'#2a505b':'#0b1e30',.97,on||primary?gold:'#507081',on?.86:.56)
-    +txt(x+w/2,y+h/2+5,label,Math.min(15,Math.floor((w-5)/label.length)),primary?ink:on?gold:cream)
+  const name=({plus:'放大',minus:'縮小',home:'回正',me:'定位自己',pan:'平移',obj:'追蹤目標'})[id]||label
+  buttonList.push([id,x,y,w,h,name,/^mode|^(pan|floor)$/.test(id)?on:null])
+  const icon=icons[id],compact=icon&&w<70,tone=on||primary?ink:icon?gold:cream
+  body+=box(x,y,w,h,12,primary||on?gold:'#112d40',on?1:.87,on||primary?gold:'#86afbf',.24)
+  if(icon)body+=glyph(id,x+(compact?w/2:18),y+h/2,tone,compact?23:19)
+  if(!compact)body+=txt(x+w/2+(icon?12:0),y+h/2+5,label,Math.min(15,Math.floor((w-(icon?33:5))/label.length)),tone)
  }
  const modeNames=mobile||short?['局部','區域','世界','機關']:['局部地圖','區域地圖','世界地圖','機關關係']
  const top=short?headY:headY+51
@@ -197,7 +231,7 @@ export function mapView(g,state,W,H,safe=[0,0,0,0]){
  else if(!short||preview)body+=txt(right-76,headY+27,preview?'朝向 '+upName(preview.p[g.at].r):'重力 · '+upName(g.p[g.at].r),14,ice,'end')
  let controls=[['plus','＋'],['minus','−'],['pan','平移'],['home','復位']]
  if(short)controls=[['pan','移'],['home','復位']]
- for(let i=0;i<controls.length;i++)btn(...controls[i],right-44,low+7+i*49,44,44,s.pan&&i===2||s.pan&&controls[i][0]==='pan')
+ for(let i=0;i<controls.length;i++)btn(...controls[i],right-44,low+7+i*49,44,44,s.pan&&controls[i][0]==='pan')
  if(short){
   btn('me','自己',left,low+5,52,44)
   if(!preview)btn('obj','目標',left,low+55,52,44)
@@ -209,7 +243,7 @@ export function mapView(g,state,W,H,safe=[0,0,0,0]){
   if(!mobile)body+=txt(right,top+28,'拖曳旋轉   ·   雙指平移與縮放   ·   點選平台',14,dim,'end')
  }
  const noteY=short?bottom-49:high+56
- body+=box(left,noteY,inner,bottom-noteY,12,'#0d2637',.97,gold,.38)
+ body+=box(left,noteY,inner,bottom-noteY,12,'#0f2839',.86,gold,.18)
  let title='',note='',act='',desc=''
  if(preview){
   title='預演中 · '+preview.note;note='青線接通，紅虛線斷開。關閉後不會執行。'
@@ -246,24 +280,25 @@ export function chartClick(g,s,x,y){
 export function chartAction(g,s,id){
  if(!id)return
  if(id==='close')return 'close'
- const reset=()=>{s.dx=s.dy=0;s.focus=null;s.zoom=1}
+ const reset=()=>{s.dx=s.dy=0;s.focus=null;s.zoom=1;s.pivot=null}
  if(id.startsWith('mode')){
   Object.assign(s,mapState(g,+id.slice(4)));return
  }
- if(id==='home'){reset();s.pitch=s.mode===2?.82:.63;s.yaw=s.mode===2?.22:-.53}
+ if(id==='home'){reset();s.pan=false;s.pitch=s.mode===2?.82:.63;s.yaw=s.mode===2?.22:-.53}
  if(id==='plus'||id==='minus')s.zoom=clamp(s.zoom*(id==='plus'?1.3:1/1.3),.42,8)
- if(id==='floor')s.floor=1-s.floor
+ if(id==='floor'){s.pivot=null;s.floor=s.floor>=.5?0:1}
  if(id==='pan')s.pan=!s.pan
  if(id==='region'){reset();s.region=(s.region+1)%6;s.selected=null}
  if(s.preview&&id!=='me')return
  if(id==='me'){reset();s.focus='me';s.selected=g.at;if(s.mode===1)s.region=zones[g.at];if(s.mode===2)s.zoom=1.65}
  if(id==='obj'||id==='select'){
+  s.pivot=null
   let t=goal(g).id
   if(!s.known.has(t)){Object.assign(s,mapState(g,1,t));s.region=zones[t];return}
   if(!s.points.some(x=>x[0]===t))Object.assign(s,mapState(g,1,t))
   s.selected=t;s.region=zones[t];s.focus=t;s.dx=s.dy=0;s.zoom=1
  }
- if(id==='focus'){s.focus=s.selected;s.zoom=1.65;s.dx=s.dy=0}
+ if(id==='focus'){s.pivot=null;s.focus=s.selected;s.zoom=1.65;s.dx=s.dy=0}
  if(id.startsWith('pin:')){
   let key=id.slice(4)
   if(s.mode===2&&!s.known.has(key)&&key!==goal(g).id){Object.assign(s,mapState(g,1));s.region=zones[key];return}

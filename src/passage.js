@@ -293,8 +293,8 @@ export class Passage{
   if(this.prefs.reduce){fold*=.2;fly*=.12;swing*=.12}
   let reveal=framed&&this.at==='o'&&a.next.roll===2&&a.next.claw&&!a.next.final?Math.sin(Math.PI*u)**2:0
   let chain=framed&&this.at==='c'?Math.sin(Math.PI*u)**2:0
-  let y=this.cy+fly*.57+ending*.32+swing*(a?.kind==='balance'?.86:.24),h=mix(this.cp+(P?.075:0),1.105,w)-fold*.224+fly*.08+swing*.09
-  let d=mix(this.cz*(P?1.08:.94),P?45:39,w)+fold*5.2+fly*34+ending*18+swing*9.7
+  let y=this.cy+fly*.57+ending*.32+swing*(a?.kind==='balance'?.86:.24),h=mix(this.cp+(P?.075:0),1.31,w)-fold*.224+fly*.08+swing*.09
+  let d=mix(this.cz*(P?1.08:.94),P?37:38,w)+fold*5.2+fly*34+ending*18+swing*9.7
   d+=chain*(P?11:8)+reveal*(P?9:14)
   y+=chain*.27+reveal*.23
   let aim=this.pos.clone().addScaledVector(up,.84).addScaledVector(v(-Math.sin(y),0,-Math.cos(y)).applyQuaternion(q),(P?2.62:1.81)+w*2+fly*8)
@@ -316,7 +316,7 @@ export class Passage{
    eye.lerp(v(P?1.42:5.6,4.5+.43*Math.sin(t*.19),P?31.28:26.7),intro)
    focus.lerp(v(P?-.5:-6.7,P?3.2:1.45,-3.93),intro)
   }
-  let fov=48+w*16+fly*10+(P?12:0)
+  let fov=48+w*11+fly*10+(P?12:0)
   if(Math.abs(cam.fov-fov)>.01){cam.fov=fov;cam.updateProjectionMatrix()}
   cam.position.copy(eye);cam.up.copy(up);cam.lookAt(focus);cam.updateMatrixWorld()
  }

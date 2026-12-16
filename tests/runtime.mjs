@@ -54,3 +54,12 @@ export async function compose(svg=$('glass').innerHTML,w=innerWidth,h=innerHeigh
  let base=await pic.png().toBuffer()
  return svg?sharp(base).composite([{input:Buffer.from(svg)}]):sharp(base)
 }
+
+// Scripted traversal is confined to the offline test harness.
+export function follow(g,id,plan){
+ const target=plan(g,id)
+ if(!target.ok)throw Error('Unreachable '+id)
+ g.route=target.route
+ g.offer=false;g.pending=null
+ if(!g.manual)g.faceTo(g.route.find(i=>i!==g.at)||id)
+}

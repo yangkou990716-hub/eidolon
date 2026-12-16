@@ -1,8 +1,8 @@
-import {preferences,goal,intro,deltaOf,interpolate,plan,tools} from './navigation.js'
+import {preferences,goal,intro,deltaOf,interpolate,tools} from './navigation.js'
 import {normalize} from './migration.js'
 import {exposure} from './light.js'
 import {T,cam,scene,v,PI,H,clamp,smooth,mix,render,ren,group,halo} from './world.js'
-import {names,zones,initial,regions,flow,poses,bridges,area,path,options,milestone,ready,mod} from './instrument.js'
+import {names,zones,initial,regions,flow,poses,bridges,area,options,milestone,ready,mod} from './instrument.js'
 import {build} from './cosmos.js'
 import {traveler} from './pilgrim.js'
 import * as sound from './echo.js'
@@ -37,7 +37,7 @@ export class Passage{
   this.intro=d||this.prefs.reduce?0:1.85;this.save();this.say(d?'已回到上次停留的地方。':'',2.4)
  }
  resetTo(d){
-  this.offer=false;this.lastMove=this.time;this.cooldown=0;this.mistakes=0;this.trail=[];this.preview=null;this.trace=null;this.inspect=null;this.observe=false;this.assisted=0
+  this.offer=false;this.lastMove=this.time;this.cooldown=0;this.mistakes=0;this.trail=[];this.preview=null;this.inspect=null;this.observe=false;this.assisted=0
   this.pending=null;this.aimExit=null;this.watch=0;this.odometer=0;this.at=d.at;this.s=d.s;if(!this.s.final)this.won=false;this.count=d.count||0;this.anim=null;this.route=[];this.ending=0;this.done=false
   this.p=poses(this.s);this.edges=bridges(this.s);this.pos=pt(this.p[this.at]);this.face=0;this.speed=0
   this.wide=0;this.survey=false;this.phase=this.s.final;this.focus.copy(this.pos);this.centre(true)
@@ -94,18 +94,6 @@ export class Passage{
   if(!d)return
   this.stack.push(this.snapshot());this.resetTo(d);this.save();this.say('已還原初次抵達這一區時的整座星儀。',4)
  }
- go(id){
-  if(this.anim||this.ending)return false
-  let ids=path(this.edges,this.at,id)
-  if(!ids){this.note('miss');this.say(plan(this,id).reason+'。',3);return false}
-  if(ids.length>1){
-   let a=pt(this.p[this.at]),b=pt(this.p[ids[1]])
-   if(this.pos.distanceTo(a)+this.pos.distanceTo(b)<a.distanceTo(b)+.11)ids.shift()
-  }
-  this.offer=false;this.trace=null;this.pending=null;this.route=ids
-  if(!this.manual&&ids.length)this.faceTo(ids.find(i=>i!==this.at)||id)
-  return true
- }
  click(x,y){
   let ray=new T.Raycaster()
   ray.setFromCamera({x:x/innerWidth*2-1,y:1-y/innerHeight*2},cam)
@@ -124,7 +112,7 @@ export class Passage{
   }
   if(id){
    if(this.observe){this.inspect=id;this.say(names[id]+' · '+(tools[id]||'沿著金線行走。'),3)}
-   else this.go(id)
+   else this.say(names[id]+' · '+(tools[id]||'沿著金線行走。'),3)
   }else this.note('miss')
  }
  command(index){
@@ -132,8 +120,8 @@ export class Passage{
   let s=this.s,i=this.at,acts=options(s,i),a=acts[index]||acts[0]
   if(!a){this.say('沿金線走到帶星紋的機關。',2.7);return false}
   if(!a.next){this.note('miss');this.say(a.blocked,3);sound.bell(82.41,0,.036);return false}
-  let {next,kind}=a;this.trace=null;this.preview=null;this.offer=false;this.inspect=null
-  if(this.pos.distanceTo(pt(this.p[i]))>.026){this.go(i);this.pending={i,index};this.say('正在走回機關中央。',1.6);return true}
+  let {next,kind}=a;this.preview=null;this.offer=false;this.inspect=null
+  if(this.pos.distanceTo(pt(this.p[i]))>.026){this.route=[i];this.pending={i,index};this.say('正在走回機關中央。',1.6);return true}
   let time=kind==='hinge'&&i==='o'&&!this.count?6.3:duration[kind]
   if(i==='l'&&index===1)time=3.52
   this.stack.push(this.snapshot());if(this.stack.length>100)this.stack.shift()
@@ -198,7 +186,7 @@ export class Passage{
  }
  cross(id){
   if(id===this.at)return
-  let q=this.frame();this.at=id;this.trace=null;this.inspect=null
+  let q=this.frame();this.at=id;this.inspect=null
   let change=Z.clone().applyQuaternion(q).applyQuaternion(this.frame().invert())
   let d=Math.atan2(change.x,change.z)
   this.cy+=d;this.yaw+=d;this.face+=d
@@ -231,7 +219,7 @@ export class Passage{
   let k=this.keys,h=+(!!(k.KeyD||k.ArrowRight))-(!!(k.KeyA||k.ArrowLeft))+this.stick[0]
   let f=+(!!(k.KeyS||k.ArrowDown))-(!!(k.KeyW||k.ArrowUp))+this.stick[1]
   let dir=v(h,0,f),speed=clamp(dir.length()),base=this.frame(),auto=this.route.length>0
-  if(speed>.09){this.trace=null;this.pending=null;this.route=[];auto=false;dir.normalize().applyAxisAngle(Y,this.cy).applyQuaternion(base)}
+  if(speed>.09){this.pending=null;this.route=[];auto=false;dir.normalize().applyAxisAngle(Y,this.cy).applyQuaternion(base)}
   else if(auto){
    let goal=pt(this.p[this.route[0]]);dir.copy(goal).sub(this.pos)
    if(this.s.final)dir.y=0
@@ -251,7 +239,7 @@ export class Passage{
    let lane=pt(this.p[j]).sub(pt(this.p[this.at])).normalize(),w=lane.dot(dir)
    if(Math.abs(w)>.38){r=this.locate(this.pos.clone().addScaledVector(lane,d*w));if(r)break}
   }
-  if(r){this.odometer+=this.pos.distanceTo(r[0]);this.pos.copy(r[0]);this.cross(r[1])}else if(auto){this.route=[];this.say('請重新點選落腳處。',2)}else this.speed=0
+  if(r){this.odometer+=this.pos.distanceTo(r[0]);this.pos.copy(r[0]);this.cross(r[1])}else if(auto){this.route=[];this.say('請靠近機關中央。',2)}else this.speed=0
  }
  step(dt){
   this.time+=dt;let s=this.s

@@ -1,5 +1,5 @@
 import {zones,names,regions,options,area,mod} from './instrument.js'
-import {goal,tools,plan,relationships,upName,intro,has} from './navigation.js'
+import {goal,tools,relationships,upName,intro,has} from './navigation.js'
 import {txt,ring,box,line,poly,symbol,card,head,face,vec,ribbon,pt,ice,gold,cream,amber,ink,dim} from './chart.js'
 import {cam,v,clamp} from './world.js'
 
@@ -40,16 +40,7 @@ export function dial(g,W,H,mobile,status,caption,actions,labels,press,margin=[0,
     if(av.length&&i!==g.at){let d=loc(i,.82);o+=symbol(d[0],d[1],c,7)}
    }
   }
-  const focus=g.route.length?g.route:g.trace?.length?g.trace:!pr&&((intro(g)&&ob.stage<5||m===0)&&g.prefs.track)&&reach.has(ob.id)&&ob.id!==g.at?plan(g,ob.id).route.slice(1):[]
-  if(focus.length){
-   let prev=put(vec(g.pos))
-   for(let id of focus){
-    let u=loc(id)
-    if(Math.abs(u[2])<1&&Math.abs(prev[2])<1)o+=trail(prev,u,g.route.length?ice:gold,g.route.length?4:3)
-    prev=u
-   }
-   o+=loop(focus.at(-1),2+beat*.28,gold)
-  }
+  if(!pr&&(intro(g)&&ob.stage<5||m===0)&&g.prefs.track&&reach.has(ob.id)&&ob.id!==g.at)o+=loop(ob.id,2+beat*.28,gold)
   o+='</g><g>'
   if(pr){
    if(!pr.blocked){
@@ -120,7 +111,6 @@ export function dial(g,W,H,mobile,status,caption,actions,labels,press,margin=[0,
   safe('observe',obsX,obsY,76,45)
  }else safe('observe',-120,-120,76,45)
  let text=pr?pr.blocked||'預演 · '+pr.note+'　／　'+upName(pr.p[at].r):watch&&g.inspect?names[g.inspect]+' · '+(tools[g.inspect]||'這裡是通行平台。'):g.offer?'需要一點方向嗎？':caption
- if(g.route.length&&!pr)text='沿光線步行 · 手動移動可停下'
  if(!text&&!watch&&!g.survey&&!g.anim&&!g.route.length&&intro(g))text=ob.note
  if(!text&&!watch&&!g.survey&&!g.anim&&!g.route.length&&m===0&&ob.note)text=ob.note
  let occupied=[[V[0],V[1]-27,p?41:45,58]]

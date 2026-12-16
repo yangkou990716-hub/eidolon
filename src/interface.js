@@ -1,10 +1,10 @@
 import {mapState,mapView,chartAction,chartClick} from './chart.js'
-import {intro,tools,keep,goal,hints,relationships,forecast,plan} from './navigation.js'
+import {intro,tools,keep,goal,hints,relationships,forecast,observation} from './navigation.js'
 import {normalize} from './migration.js'
 import {dial} from './overlay.js'
 import {v,cam,ren,shadows,clamp,H} from './world.js'
 import {Passage} from './passage.js'
-import {sidePath,vessels,measure,names,zones,regions,titles,milestone,clues,flow,area,options,nextStep,demands,ready,path,initial,search,mod} from './instrument.js'
+import {sidePath,vessels,measure,names,zones,regions,titles,milestone,clues,flow,area,options,nextStep,demands,ready,initial,search,mod} from './instrument.js'
 import * as sound from './echo.js'
 const $=id=>document.getElementById(id),small=()=>innerWidth<760||matchMedia('(pointer: coarse)').matches
 let margin=[0,0,0,0],lastSvg,readout=[],press=-1
@@ -46,8 +46,7 @@ function mapCommand(id){
  if(!sheet)return
  let before={...sheet},r=chartAction(g,sheet,id)
  if(r==='close'){closeMap();return}
- if(r?.walk){closeMap();g.go(r.walk);return}
- if(!sheet.preview&&sheet.selected&&sheet.selected!==before.selected&&plan(g,sheet.selected).reason)g.note('miss')
+ if(!sheet.preview&&sheet.selected&&sheet.selected!==before.selected&&!area(g.edges,g.at).has(sheet.selected))g.note('miss')
  if(!g.prefs.reduce&&['home','me','obj','focus','floor','plus','minus'].includes(id)){
   const pose=state=>Object.fromEntries(['dx','dy','zoom','yaw','pitch','floor'].map(k=>[k,state[k]]))
   sheet.transition={start:performance.now(),from:pose(before),to:pose(sheet)}
@@ -105,22 +104,35 @@ function cancelPress(){
  clearTimeout(hold);hold=null;press=-1;g.preview=null
 }
 function arm(b,index){
- let used=false,down=false
+ let used=false,down=false,started=0
+ const delay=440
+ const outside=e=>{
+  const r=b.getBoundingClientRect()
+  return e.clientX<r.left||e.clientX>r.right||e.clientY<r.top||e.clientY>r.bottom
+ }
  const show=()=>{
+  if(down)used=true
   if(g.anim||paused||!g.prefs.preview||g.prefs.mode===2||g.route.length)return
   const p=forecast(g.s,g.at,index);g.preview=p;g.offer=false
-  if(down){used=true;if(p.next)openMap(0,null,p);else say(p.blocked,3)}
+  if(down){if(p.next)openMap(0,null,p);else say(p.blocked,3)}
  }
  b.onpointerenter=e=>{if(e.pointerType==='mouse'&&!down){clearTimeout(hold);hold=setTimeout(show,240)}}
  b.onpointerdown=e=>{
-  used=false;down=true;press=index
+  if(e.isPrimary===false)return
+  started=e.timeStamp;used=false;down=true;press=index
   b.setPointerCapture(e.pointerId);clearTimeout(hold)
-  hold=setTimeout(show,440)
+  hold=setTimeout(show,delay)
  }
  b.oncontextmenu=e=>e.preventDefault()
  b.onpointerleave=()=>{if(!down)cancelPress()}
  b.onpointercancel=()=>{used=true;down=false;cancelPress()}
- b.onpointerup=()=>{down=false;cancelPress()}
+ b.onpointermove=e=>{if(down&&outside(e))b.onpointercancel()}
+ b.onlostpointercapture=()=>{if(down)b.onpointercancel()}
+ b.onpointerup=(e={})=>{
+  // Low frame rates can delay the preview timer beyond pointerup.
+  used=used||!down||e.timeStamp-started>=delay||outside(e)
+  down=false;cancelPress()
+ }
  b.onclick=()=>{cancelPress();if(!used&&!paused)command(index);used=false}
 }
 $('map').onclick=()=>openMap()
@@ -147,7 +159,7 @@ function extra(page,{eyebrow,title,para,go}){
   if(hint<3)button(['想了解關係','指出方向','只看下一步'][hint],()=>{hint++;menu('guide')},'word')
   if(hint>=2){
    button('在地圖上看',()=>openMap(0,h.id))
-   if(h.id!==g.at)button('標出可走的路',()=>{close();g.trace=path(g.edges,g.at,h.id).slice(1);g.faceTo(h.id)})
+   if(h.id!==g.at)button('朝向機關',()=>{close();g.faceTo(h.id)})
   }
   button('帶著提示走',()=>{close();say('羅盤 '+(hint+1)+' / 4 · '+h.lines[hint],10)})
   if(hint>0)button('回到觀察提示',()=>{hint=0;menu('guide')})
@@ -167,14 +179,14 @@ function extra(page,{eyebrow,title,para,go}){
    let old=g.stack.at(-1),act=options(old.s,old.at).find(a=>a.next&&Object.keys(a.next).every(k=>a.next[k]===g.s[k]))
    if(act)para('上次操作　'+names[old.at]+' · '+act.label,'note')
   }
-  para('待觀察　'+(ob.note||clues[milestone(g.s)][1]),'note')
+  para('待觀察　'+(ob.note||observation(g.s)),'note')
   if(!g.anim&&!g.ending)button('查看機關關係',()=>openMap(3))
   button('星儀與合軸狀態',()=>menu('atlas'));go('回到旅程');return true
  }
  if(page==='prefs'){
   eyebrow('只改變引導，不影響旅程進度');title(['探索模式','標準模式','建築師模式'][p.mode])
   const modes=['探索','標準','建築師']
-  para(['醒目的路線和主動提示。','逐步認識庭院，需要時再詢問羅盤。','收起目標與預演，保留地圖、觀察和手動提示。'][p.mode],'note')
+  para(['醒目的目標和主動提示。','逐步認識庭院，需要時再詢問羅盤。','收起目標與預演，保留地圖、觀察和手動提示。'][p.mode],'note')
   let pair=el('div','','pairs')
   function pref(label,fn){
    button(label,()=>{fn();setPrefs();menu('prefs')},'',pair)
@@ -250,18 +262,7 @@ function refresh(){
    b.title=a.blocked||a.label
    readout.push({label:a.label,blocked:a.blocked,key:acts.length===1?'E':['Q','E','F','V'][i]})
   })
-  if(intro(g)&&id==='c'&&g.s.claw){
-   button('回到鉸橋',()=>g.go('o'),'',dock)
-   readout.push({label:'回到鉸橋'})
-  }
- }else{
-  let exits=g.edges.filter(e=>e[0]===id||e[1]===id).map(e=>e[0]===id?e[1]:e[0])
-  if(intro(g)&&id==='w'&&!g.s.claw)button('沿牆走到牽引栓',()=>g.go('c'),'',dock)
-  else if(intro(g)&&id==='b')button('走向下弦門',()=>g.go('v'),'',dock)
-  else if(intro(g)&&id==='v')button('走到月舟',()=>g.go('n'),'',dock)
-  else if(exits.length===1)button('前往  ·  '+names[exits[0]],()=>g.go(exits[0]),'',dock)
-  else button('俯瞰路線',survey,'',dock)
- }
+ }else button('俯瞰',survey,'',dock)
 }
 let tags={}
 export function paint(){
@@ -284,7 +285,7 @@ export function paint(){
  return {svg,boxes}
 }
 for(let id of Object.keys(names)){
- let tag=button(names[id],()=>{if(g.observe){g.inspect=id;return}if(!g.anim&&g.go(id)&&g.survey)survey()},'pin',$('pins'))
+ let tag=button(names[id],()=>{if(g.observe){g.inspect=id;return}if(!g.anim)openMap(0,id)},'pin',$('pins'))
  tag.hidden=true;tags[id]=tag
 }
 function pins(){
@@ -327,7 +328,7 @@ function close(){paused=false;$('menu').hidden=true;last=performance.now();sound
 function survey(){
  if(!g.live||paused||g.ending||g.anim)return
  g.survey=!g.survey
- if(g.survey)say('金色地名可直接步行。拖曳可環視，灰色地名尚未接通。',4.7)
+ if(g.survey)say('點金色地名查看地圖。拖曳可環視，灰色地名尚未接通。',4.7)
  else say('',0)
 }
 function menu(page='pause'){
@@ -423,14 +424,6 @@ function menu(page='pause'){
    let box=el('div','','measures')
    for(let [what,ok] of demands(s))el('div',(ok?'✦　':'◇　')+what,ok?'on':'off',box)
   }else if(!s.final)para(status(),'on')
-  if(!g.anim){
-   let near=[...area(g.edges,g.at)].filter(i=>i!==g.at)
-   if(near.length){
-    para('沿目前相連的路步行前往','note')
-    const pairs=el('div','','pairs')
-    for(let id of near)button(names[id],()=>{close();g.go(id)},'',pairs)
-   }
-  }
   if(g.visited.includes('u'))para('雙星鐘樓 '+(g.memories.includes('chime')?'✦':'◇')+'　棲星庭 '+(g.memories.includes('z')?'✦':'◇'),'note')
   if(s.gate&&!g.memories.includes('z'))para('花園舊銘文　逆齒牽起西庭。底閘開後，讓水指向北方，讓石槽停在南岸。','note')
   if(g.s.water===2&&(sidePath.includes(g.at)||g.at==='y'))button('浮鐘謎題',()=>menu('clock'));if(!g.anim)button('羅盤提示',()=>menu('guide'));go('繼續');return
@@ -443,7 +436,7 @@ function menu(page='pause'){
  }
  eyebrow('E I D O L O N   /   I I I . 2')
  title(g.done?'初日之階':regions[z]);go('繼續旅程')
- para(small()?'點地名行走。拖曳環視，雙指縮放。長按機關可預演。':'WASD 移動　拖曳環視　滾輪縮放　點地面行走\nQ / E / F / V 操作　M 地圖　Tab 觀察　空白鍵俯瞰　H 提示　Z 復原　P 攝影','note')
+ para(small()?'左下搖桿行走。拖曳環視，雙指縮放。長按機關可預演。':'WASD 移動　拖曳環視　滾輪縮放　點地名看地圖\nQ / E / F / V 操作　M 地圖　Tab 觀察　空白鍵俯瞰　H 提示　Z 復原　P 攝影','note')
  let pair=el('div','','pairs')
  const opt=(txt,cb)=>button(txt,cb,'',pair)
  opt('旅人手記',()=>menu('journal'));opt('引導與操作',()=>menu('prefs'))

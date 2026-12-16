@@ -2,6 +2,14 @@
 
 一座會翻面的天文臺。走到鉸橋上，轉動它，再試試沿著剛才的牆走回去。
 
+## 專案規則 · 僅使用 GitHub 與 GitHub Pages
+
+本規則適用於整個儲存庫及所有後續版本。以 GitHub 儲存庫為唯一開發與維護來源，網站只部署到 GitHub Pages，線上驗收以 GitHub Pages 為準。保留本機建置、測試與離線遊玩流程。
+
+除非專案擁有者另有明確指示，請勿同步、部署或測試 ChatGPT Sites（GPT Site）。其登入與運作狀態不影響交付或驗收。
+
+詳見 [AGENTS.md](AGENTS.md)。
+
 ## 開始遊戲
 
 下載 [離線遊戲](https://github.com/yangkou990716-hub/eidolon/raw/refs/heads/main/dist/index.html)，用支援 JavaScript 的瀏覽器開啟。也可以下載儲存庫 ZIP，解壓後開啟 `dist/index.html`。網頁包含三章、字型、繪圖引擎與音效程式，遊玩時不需安裝套件。第三章為本次更新的重點。

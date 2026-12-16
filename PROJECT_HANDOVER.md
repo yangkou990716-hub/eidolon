@@ -2,9 +2,17 @@
 
 2026 年 12 月 16 日　版本 3.2.0「尋路之藝」
 
+## 專案規則 · 僅使用 GitHub 與 GitHub Pages
+
+本規則適用於整個儲存庫及所有後續版本。以 GitHub 儲存庫為唯一開發與維護來源，網站只部署到 GitHub Pages，線上驗收以 GitHub Pages 為準。保留本機建置、測試與離線遊玩流程。
+
+除非專案擁有者另有明確指示，請勿同步、部署或測試 ChatGPT Sites（GPT Site）。其登入與運作狀態不影響交付或驗收。
+
+詳見 [AGENTS.md](AGENTS.md)。
+
 ## 交給下一位開發者
 
-> 請從 https://github.com/yangkou990716-hub/eidolon 的 main 接手。先讀 PROJECT_HANDOVER.md、README.md 和兩份 III.2 報告，重建單檔並跑 npm test。保留三章、重力翻橋、全部解法和第三章舊存檔。先檢查 iPhone 直橫切換、觸控、地圖與效能，列出能實測及仍需真人協助的部分。以可重現的問題決定修改，完成後回報改動、測試和剩餘風險。不要把玩家存檔或私有部署資料提交到公開儲存庫。
+> 請從 https://github.com/yangkou990716-hub/eidolon 的 main 接手。先讀 AGENTS.md、PROJECT_HANDOVER.md、README.md 和兩份 III.2 報告，重建單檔並跑 npm test。保留三章、重力翻橋、全部解法和第三章舊存檔。先檢查 iPhone 直橫切換、觸控、地圖與效能，列出能實測及仍需真人協助的部分。以可重現的問題決定修改，完成後回報改動、測試和剩餘風險。不要把玩家存檔或私有部署資料提交到公開儲存庫。
 
 ## 五分鐘啟動
 

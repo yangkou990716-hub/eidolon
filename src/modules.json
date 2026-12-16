@@ -13,6 +13,7 @@
   "./voyage.js",
   "./game.js",
   "./instrument.js",
+  "./guide.js",
   "./navigation.js",
   "./chart.js",
   "./living.js",
@@ -22,6 +23,8 @@
   "./migration.js",
   "./passage.js",
   "./overlay.js",
+  "./plates.js",
+  "./handbook.js",
   "./interface.js",
   "./entry.js"
 ]

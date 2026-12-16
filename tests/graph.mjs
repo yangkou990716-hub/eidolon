@@ -75,6 +75,7 @@ for(const level of levels){
 console.log({passages:levels.length,cases,changes})
 if(process.argv.includes('--navigation')){
  const {plan,forecast,goal,hints,localModel}=await import('../src/navigation.js')
+ const {book}=await import('../src/guide.js')
  let previews=0,routes=0,checks=0
  for(const {s,at,edges,reach} of queue){
   const g={s,at,p:poses(s),edges,visited:[...reach],prefs:{},pos:poses(s)[at]}
@@ -87,7 +88,10 @@ if(process.argv.includes('--navigation')){
    let r=plan(g,a);assert(r.ok);assert.deepEqual(r.route,path(edges,at,a));routes++
    for(let [idx,opt] of options(s,a).entries()){
     let f=forecast(s,a,idx)
-    if(!opt.next){assert(!f.next);continue}
+    assert(book[a]&&book[a][2](s),a)
+    if(!opt.next){assert(!f.next&&f.blocked&&f.blocked===opt.blocked);continue}
+    assert(f.note&&f.short&&!f.note.includes('undefined'),a+' '+idx)
+    for(const id of [...f.moving,...f.links.flat(),...f.added.flatMap(e=>e.slice(0,2)),...f.removed.flatMap(e=>e.slice(0,2))])assert(f.affected.includes(id)&&names[id]&&f.old[id]&&f.p[id])
     assert.deepEqual(f.next,opt.next);assert.deepEqual(f.p,poses(opt.next));assert.deepEqual(f.edges,bridges(opt.next));previews++
    }
   }

@@ -1,5 +1,6 @@
 // 所有通路判斷來自同一份插槽定義。catalog 只用來找斷點，絕不交給碰撞或自動行走。
 import {initial,names,zones,regions,options,poses,bridges,path,area,mod,milestone,clues,ready,flow,demands,nextStep,search,vessels,measure} from './instrument.js'
+import {manual,lesson,outcome} from './guide.js'
 export const ids=Object.keys(names)
 export const dist=(a,b)=>Math.hypot(a.x-b.x,a.y-b.y,a.z-b.z)
 export const upName=r=>['正面','左壁','倒面','右壁'][mod(Math.round(r))]
@@ -15,40 +16,33 @@ export function preferences(){
  return s
 }
 export function keep(o){try{localStorage.setItem(cfg,JSON.stringify(o))}catch{}}
-export const tools={
- o:'人和橋一起轉動，原本的牆會變成地面。',c:'牽引栓能把倒庭的齒軌接上橋軸。',a:'日銷能鎖住整座星儀的主軸。',
- n:'月舟沿軌道公轉，也能翻到底面。',l:'這裡控制月舟和水斗輪的離合。',u:'水斗在輪上升降。裝滿時無法越過輪頂。',p:'從這裡把泉水裝進水斗。',j:'這根空心軸將水壓送往高塔。',t:'水壓推升螺旋塔，出口也跟著轉。',d:'這組齒輪改變連動方向。',
- g:'轉動分水盤，改變水流方向。',m:'渡槽沿南北兩條河床移動。',r:'蓄水池能在水流中斷後保留壓力。',h:'這座橋能翻到水面下。',k:'下層水槽跟著渡槽移動，也能靠虹吸升降。',x:'底閘能釋放蓄水池的壓力。',e:'水車把水流轉為遠方的動力。',
- room:'外殼繞軸旋轉，內室能獨立翻面。',key:'繩索的繞法控制房屋進給方向。',bolt:'配重透過繩索牽動天窗。',turn:'鉸橋把東壁與歸途接起來。',hub:'迴流臺控制舊廊的傳動鏈。',
- y:'壺裡的水量決定浮鐘的高度。',cup5:'一次倒到來源空，或另一邊滿。',cup3:'三刻水會托起小浮鐘。'
-}
+export const tools=manual
 export const intro=g=>g.prefs?.guide!==false&&g.prefs?.mode!==2&&!g.visited?.includes('n')&&!g.s.link&&!g.s.final&&!g.s.water&&zones[g.at]===0
 export function goal(g){
  const {s,at}=g
  let make=(id,title,note='',stage=0)=>({id,title,note,stage,region:regions[s.final?5:zones[id]]})
  if(s.final)return make('end',g.won?'日心已亮':'沿天階走到日心')
- if(s.sun)return make('o','升起初日')
+ if(s.sun)return make('o','到初始鉸橋按「轉動初日」')
  if(intro(g)){
-  if(!s.roll&&at==='a')return make('o','走到初始鉸橋','用搖桿或方向鍵，沿金線走向橋心。',1)
-  if(!s.roll)return make('o',s.claw?'重新回到側面':'試著翻轉鉸橋','站在橋上，輕點「翻轉」。',2)
-  if(s.roll===2&&!s.claw)return make('o','找回側廊','這一面沒有接上。轉回去看看。',3)
-  if(!s.claw&&at==='o')return make('w','沿著原來的牆走','現在，側廊就在腳下。',3)
-  if(!s.claw&&at==='w')return make('c','找出發光的牽引栓','按住「觀察」，看看亮起的石道。',3)
-  if(!s.claw)return make('c','試試牽引栓','掛鉤時，留意銅鏈的另一端。',4)
-  if(s.roll===1)return make('b','把倒庭接回長橋',at==='c'?'打開地圖，看看銅鏈接到了哪裡。':'牽引栓已連上橋軸。',5)
-  return make('n','穿過倒庭，前往月舟','倒庭歸位了。遠處就是青銅星室。',6)
+  const task=lesson(g)
+  return {...make(task.id,task.title,task.note,task.stage),index:task.index}
+ }
+ if(g.rehearsal&&s.link&&!s.duet&&!s.sun&&s.claw){
+  if(at==='o'&&s.roll)return make('o','試著撥弦，開啟雙弦橋',s.gear?'兩輪相連，要在倒面撥弦。':'兩輪分開，要在左牆撥弦。')
+  if(at==='o')return make('o','按「翻轉」回到左牆')
+  if(area(g.edges,at).has('o'))return make('o','回初始鉸橋，試著撥弦','輪軸的狀態會決定哪一面能撥弦。')
  }
  if(vessels.includes(at)&&s.water===2&&(s.v8!==4||s.v5!==4))return make('y','支線 · 把八刻水平分','離開三壺即可回到主線。')
- if(!s.claw)return make('b','尋找倒庭入口')
- if(!s.water)return make('p','尋找水源，讓高塔恢復水壓')
+ if(!s.claw&&!s.link)return make('c','找到牽引栓，按「掛鉤」')
+ if(!s.water)return make('p','把水斗轉到取水口裝水')
  if(s.water===1)return make('j','把水送進空心軸')
- if(!s.tank)return make('r','在西渠留下水壓')
+ if(!s.tank)return make('r','把水引到西渠，存進蓄水池')
  if(!s.gate)return make('x','打開花園下方的底閘')
- if(!s.link&&!flow(s).power&&zones[at]<=2)return make('e','恢復北渠水車的動力')
- if(!s.hook&&!s.shutter)return make('key','尋找雙穹室的曲柄')
- if(!s.shutter)return make('bolt','打開屋頂的百葉窗')
- if(!s.link)return make('hub','穿過東窗，接回舊迴廊')
- if(!ready(s))return make('a','讓長橋與天穹合軸', '已合軸 '+demands(s).filter(x=>x[1]).length+' / 6')
+ if(!s.link&&!flow(s).power&&zones[at]<=2)return make('e','讓北渠通水，帶動水車')
+ if(!s.hook&&!s.shutter)return make('key','找到壁上曲柄，接好繩索')
+ if(!s.shutter)return make('bolt','放下配重，打開東窗')
+ if(!s.link)return make('hub','穿過東窗，架起迴廊')
+ if(!ready(s))return make('a','把六個機關調到正確位置', '已完成 '+demands(s).filter(x=>x[1]).length+' / 6')
  return make('a','回到白石長橋，扣上日銷')
 }
 export function observation(s){
@@ -63,7 +57,10 @@ export function hints(g){
  if(s.final)return {id:'end',lines:['最後的光在長橋上方。','橋升起後，側廊已經成為天階。','前往日心。','沿著天階走到盡頭。']}
  const jars=vessels.includes(at)&&s.water===2&&(s.v8!==4||s.v5!==4)
  if(jars)step=measure(s)?.[0]
- else if(intro(g)){
+ else if(g.rehearsal&&s.link&&!s.duet&&s.claw&&!s.sun&&area(g.edges,at).has('o')){
+  const face=s.gear?2:1
+  step=['o',s.roll===face?2:s.roll<face?1:0]
+ }else if(intro(g)){
   if(!s.roll)step=['o',1]
   else if(!s.claw&&s.roll===2)step=['o',0]
   else if(!s.claw)step=['c',0]
@@ -72,7 +69,7 @@ export function hints(g){
  step??=nextStep(s,at).list?.[0]||search(s,at).list?.[0]
  if(!step)return {id:at,lines:Array(4).fill('這個位置沒有可用的操作，試著復原。')}
  const [id,index]=step,a=options(s,id)[index]
- const look=jars?'留意三座浮鐘的刻度。':ob.stage===1?'金色嵌線通往橋心。':ob.stage===2?'看看橋後那道直立的石廊。':ob.stage===5?'同一座橋還有另一面。':observation(s)
+ const look=g.rehearsal&&s.link&&!s.duet&&id==='o'?(s.gear?'兩輪連著時，在倒面撥弦。':'兩輪分開時，在左牆撥弦。'):ob.stage?ob.note:jars?'留意三座浮鐘的刻度。':observation(s)
  let relation=tools[id]||'比較上下兩側的齒軌。'
  if(id==='o'&&s.claw&&!s.link)relation='掛鉤後，橋轉向倒面時會牽動倒庭。'
  if(id==='n'&&s.gear)relation=s.reverse?'逆齒讓月舟和水斗反向轉動。':'輪軸還接著，月舟和水斗會一起走。'
@@ -173,13 +170,8 @@ export function forecast(s,id,index){
  const old=poses(s),p=poses(a.next),edges=bridges(a.next,p),prev=bridges(s,old),delta=deltaOf(s,a.next)
  const moving=ids.filter(i=>['x','y','z','a','r'].some(k=>p[i][k]!==old[i][k]))
  const removed=prev.filter(e=>!has(edges,...e)),added=edges.filter(e=>!has(prev,...e))
- const affected=[...new Set([id,...moving,...removed.flatMap(e=>e.slice(0,2)),...added.flatMap(e=>e.slice(0,2))])]
+ const effect=outcome(s,id,a)
+ const affected=[...new Set([id,...moving,...effect.links.flat(),...removed.flatMap(e=>e.slice(0,2)),...added.flatMap(e=>e.slice(0,2))])]
  const track=Array.from({length:17},(_,i)=>poses(interpolate(s,{...a,delta},i/16,i/16)))
- const dy=p[id].y-old[id].y
- let note=added.length?'接通 '+added.map(([a,b])=>names[a===id?b:b===id?a:b]).join('、'):removed.length?'斷開 '+removed.map(([a,b])=>names[a===id?b:a]).join('、'):moving.filter(i=>i!==id).map(i=>names[i]).join('、')
- const effects={c:a.next.claw?'倒庭的齒軌接上橋軸':'倒庭齒軌分離',l:a.next.gear?'月舟與水斗一起轉':'月舟與水斗分離',p:a.next.water?'水斗增重':'水斗變輕',j:'螺旋塔獲得水壓',r:'蓄水池留住水壓',d:'水斗連動方向改變',key:'改變房屋進給方向',a:'日銷狀態改變'}
- if(a.kind==='duet')note='雙弦橋接通下弦門與離合臺'
- else if(!note)note=effects[id]||a.label
- if(dy)note+=(dy>0?' · 升':' · 降')+Math.abs(Math.round(dy))+' 米'
- return {...a,id,old,p,edges,delta,affected,added,removed,track,note}
+ return {...a,...effect,id,old,p,edges,delta,affected,added,removed,track,moving}
 }

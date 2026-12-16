@@ -117,7 +117,7 @@ export function mapView(g,state,W,H,safe=[0,0,0,0]){
  }
  if(preview)m.shown=new Set(preview.affected)
  let ids=[...m.shown],bounds=ids.map(id=>g.p[id])
- if(preview)bounds.push(...ids.map(id=>preview.p[id]))
+ if(preview)bounds.push(...ids.flatMap(id=>[preview.old[id],preview.p[id]]))
  const low=short?headY+54:headY+105,high=bottom-(short?56:mobile?157:130),vw=right-left-(short?155:mobile?42:136),vh=high-low
  let cx=(left+right)/2-(mobile?12:0),cy=(low+high)/2
  let rot=([x,y,z])=>{
@@ -141,7 +141,7 @@ export function mapView(g,state,W,H,safe=[0,0,0,0]){
  const projected=rot(origin)
  s.view={origin,fit,x:center[0]-projected[0],y:center[1]-projected[1]}
  const scale=fit*s.zoom,project=v=>{let [x,y,z]=rot(v);return [cx+(x-center[0])*scale+s.dx,cy+(y-center[1])*scale+s.dy,z]}
- const at=i=>project(vec(g.p[i])),you=project(vec(g.pos))
+ const at=i=>project(vec(preview?.p[i]||g.p[i])),you=project(vec(g.pos))
  s.scale=scale;s.player=you
  const r=Math.max(W,H)*.46
  let body='<svg xmlns="http://www.w3.org/2000/svg" width="'+W+'" height="'+H+'" viewBox="0 0 '+W+' '+H+'"><defs><radialGradient id="lake"><stop stop-color="#193b4d"/><stop offset=".7" stop-color="#0b2234"/><stop offset="1" stop-color="#061420"/></radialGradient><clipPath id="sky"><rect x="0" y="'+(low-4)+'" width="'+W+'" height="'+(high-low+7)+'"/></clipPath></defs>'+box(0,0,W,H,0,'url(#lake)')
@@ -161,7 +161,7 @@ export function mapView(g,state,W,H,safe=[0,0,0,0]){
  if(mech)for(let [i,j,,active] of m.rel)b+=ribbon(at(i),at(j),active?ice:dim,active,!g.prefs.reduce)
  let sorted=ids.sort((a,b)=>at(a)[2]-at(b)[2])
  for(let id of sorted){
-  const p=g.p[id],[x,y]=at(id),known=m.known.has(id)||!!preview
+  const p=preview?.old[id]||g.p[id],[x,y]=at(id),known=m.known.has(id)||!!preview
   if(y<low-80||y>high+80||x< -85||x>W+85)continue
   let hub=hubs.indexOf(id),focus=id===selected||id===obj,device=!!tools[id]&&!!options(g.s,id).length
   b+='<g opacity="'+(preview?.44:known?1:world?.46:.6)+'">'+miniature(p,project,scale,known,device,mode===0,hub,id===selected,id)+'</g>'
@@ -170,16 +170,20 @@ export function mapView(g,state,W,H,safe=[0,0,0,0]){
  }
  if(preview){
   for(let i of ids){
-   const p=preview.p[i],a=at(i),d=project(vec(p))
-   if(dist(g.p[i],p)>.05){
+   const p=preview.p[i],a=project(vec(preview.old[i])),d=project(vec(p))
+   if(dist(preview.old[i],p)>.05){
     const path=preview.track.map(q=>project(vec(q[i])))
     b+='<polyline fill="none" stroke="'+ice+'" stroke-width="2.4" stroke-dasharray="4 4" points="'+path.map(pt).join(' ')+'"/>'+head(path[13],d,ice,11)
    }
    b+='<g opacity=".76">'+miniature(p,project,scale,true,true,true,-1,true,i)+'</g>'
   }
-  for(let [i,j] of preview.removed)b+=line(at(i),at(j),'#ff8c7d',3,'5 6')
+  for(let [i,j] of preview.removed)b+=line(project(vec(preview.old[i])),project(vec(preview.old[j])),'#ff8c7d',3,'5 6')
+  for(let [i,j] of preview.links){
+   const a=project(vec(preview.p[i])),d=project(vec(preview.p[j]))
+   b+=line(a,d,gold,2.6,'2 6')+symbol(a[0],a[1],gold,5)+symbol(d[0],d[1],gold,5)
+  }
   for(let [i,j] of preview.added)b+=line(project(vec(preview.p[i])),project(vec(preview.p[j])),ice,4)
-  let q=preview.p[g.at],d=project(vec(q)),f=project(face(q,0,4,0))
+  let q=preview.p[preview.id],d=project(vec(q)),f=project(face(q,0,4,0))
   b+=line(d,f,ice,3)+head(d,f,ice,12)
  }
  if(visible(g.at)){
@@ -220,7 +224,14 @@ export function mapView(g,state,W,H,safe=[0,0,0,0]){
  }
  const modeNames=mobile||short?['局部','區域','世界','機關']:['局部地圖','區域地圖','世界地圖','機關關係']
  const top=short?headY:headY+51
- body+=txt(left,headY+28,preview?'預演 · '+preview.label:short?'星圖':'星儀地圖',short?18:22,cream,'start',true)
+ body+=txt(left,headY+28,preview?(preview.applied?'結果 · ':'預演 · ')+preview.label:short?'星圖':'星儀地圖',short?18:22,cream,'start',true)
+ if(preview&&(!short||inner>=674)){
+  const x=short?left+Math.floor(inner/2)-132:left,y=headY+(short?24:72)
+  for(const [i,[color,dash,label]] of [[ice,'','接通'],['#ff8c7d','6 6','斷開'],[gold,'1 7','連動']].entries()){
+   const X=x+i*90
+   body+=line([X,y],[X+29,y],color,3,dash)+txt(X+39,y+5,label,14,color,'start')
+  }
+ }
  if(!preview){
   let x=short?left+54:left,w=Math.min((inner-(short?246:0))/4,127)
   for(let i=0;i<4;i++)btn('mode'+i,modeNames[i],x+w*i,top,w-5,44,i===mode)
@@ -228,7 +239,7 @@ export function mapView(g,state,W,H,safe=[0,0,0,0]){
  }
  btn('close',preview?'返回':'收起',right-61,headY,61,44)
  if(!preview&&mode===1)btn('region',regions[s.region]+' ›',right-171,headY,102,44,true)
- else if(!short||preview)body+=txt(right-76,headY+27,preview?'朝向 '+upName(preview.p[g.at].r):'重力 · '+upName(g.p[g.at].r),14,ice,'end')
+ else if(!short||preview)body+=txt(right-76,headY+27,preview?(preview.applied?'已執行':'不會執行'):'重力 · '+upName(g.p[g.at].r),14,ice,'end')
  let controls=[['plus','＋'],['minus','−'],['pan','平移'],['home','復位']]
  if(short)controls=[['pan','移'],['home','復位']]
  for(let i=0;i<controls.length;i++)btn(...controls[i],right-44,low+7+i*49,44,44,s.pan&&controls[i][0]==='pan')
@@ -246,7 +257,13 @@ export function mapView(g,state,W,H,safe=[0,0,0,0]){
  body+=box(left,noteY,inner,bottom-noteY,12,'#0f2839',.86,gold,.18)
  let title='',note='',act='',desc=''
  if(preview){
-  title='預演中 · '+preview.note;note='青線接通，紅虛線斷開。關閉後不會執行。'
+  const pair=([i,j])=>names[i]+'–'+names[j]
+  const face=upName(preview.old[preview.id].r)+' → '+upName(preview.p[preview.id].r)
+  title=preview.label+' · '+(preview.old[preview.id].r!==preview.p[preview.id].r?face:preview.short)
+  const routes=[...preview.added.map(e=>'接通 '+pair(e)),...preview.removed.map(e=>'斷開 '+pair(e))]
+  if(preview.id==='c')note='金色點線是連動，不能走。'+(preview.next.claw?'回橋翻到倒面，倒庭才會移動。':'倒庭不再跟著橋移動。')
+  else if(routes.length)note=routes.join('　')
+  else note=preview.note
  }else if(mech){
   const links=m.rel.filter(([a,b])=>!selected||a===selected||b===selected)
   title=links.length?(links[0][2]+' · '+(links[0][3]?'連動中':'已分離')):'還沒觀察到傳動關係'

@@ -74,6 +74,7 @@ for(hz of [12,30,60]){
   assert(g.s.claw)
  }
  walk(-1,0,5);walk(0,1,4)
+ act('切換導軌',2)
  act('翻轉',6)
  push(0,-1,7.4)
  assert.equal(g.at,'n')
@@ -97,13 +98,13 @@ for(hz of [12,30,60]){
  act('順轉',4);walk(0,-1,2.7);act('裝水',3)
  see(/可走到 · 水斗輪/);walk(0,1,2.7)
  tap('順轉');wait(.25);see(/過不了頂端/)
- act('逆轉',4);act('逆轉',4);walk(0,-1,2.7);act('灌入中軸',3)
+ act('逆轉',4);act('逆轉',4);walk(0,-1,2.7);act('灌入空心軸',3)
  see(/可走到 · 水斗輪/);walk(0,1,2.7);act('順轉',4)
  see(/可走到 · 月舟/);walk(0,-1,2.7);act('順行',4)
  see(/可走到 · 螺旋塔/);walk(0,-1,2.7)
  act('上升',4);act('上升',4);walk(0,-1,2.7)
  see(/渡槽已接到蓄水池/);see(/在分水盤把水引向西渠/)
- act('導向西渠',3);see(/蓄水池可以蓄水/)
+ act('水流轉向西渠',3);see(/蓄水池可以蓄水/)
  const marks=run.report(clock).首次到達秒數
  for(const id of ['移動','翻橋','側廊','牽引栓','掛鉤','掛鉤後回橋','月舟','分離輪軸','成功取水'])assert(marks[id]>0,id)
  assert(!('理解連動' in marks))

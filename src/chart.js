@@ -1,5 +1,5 @@
 import {names,zones,regions,options,area,mod} from './instrument.js'
-import {localModel,goal,tools,upName,has,dist,relationships} from './navigation.js'
+import {localModel,goal,directions,tools,upName,has,dist,relationships} from './navigation.js'
 import {T,v,cam,clamp} from './world.js'
 
 const tau=Math.PI*2,hp=tau/4,{sin,cos,abs,hypot,round}=Math
@@ -55,7 +55,7 @@ function ribbon(a,b,c,go=true,motion=true){
 const marks=['初始鉸橋','月舟','懸河水車','雙穹室','迴流臺','日心']
 const hubs=['o','n','e','room','hub','end']
 export function mapState(g,mode=0,selected=null,preview=null){
- return {mode,region:zones[g.at],selected,preview,yaw:mode===2?.22:-.53,pitch:mode===2?.82:.63,zoom:1,dx:0,dy:0,floor:0,focus:null,pan:false,pivot:null,buttons:[],points:[]}
+ return {mode,region:zones[g.at],selected,preview,tracking:false,yaw:mode===2?.22:-.53,pitch:mode===2?.82:.63,zoom:1,dx:0,dy:0,floor:0,focus:null,pan:false,pivot:null,buttons:[],points:[]}
 }
 function miniature(p,project,scale,lit,device,local,special,selected,id){
  // 實際世界座標中的八角平台、橋面與代表性地標，沿當地重力向下擠出。
@@ -110,8 +110,14 @@ export function mapView(g,state,W,H,safe=[0,0,0,0]){
  const headY=Math.max(short?5:14,safe[0]),left=Math.max(mobile?13:25,safe[3]+8),right=W-Math.max(mobile?13:25,safe[1]+8),bottom=H-Math.max(short?6:16,safe[2])
  let buttonList=[],points=[],hit=[]
  const inner=right-left
- const m=localModel(g,mode,s.region),selected=s.selected,goalInfo=goal(g),obj=g.prefs.track&&g.prefs.mode!==2?goalInfo.id:null
+ const m=localModel(g,mode,s.region),selected=s.selected,goalInfo=goal(g),leg=!preview&&!mech&&(g.prefs.track&&g.prefs.mode!==2||s.tracking)?directions(g):null
+ const obj=leg?.target
+ if(leg&&mode===0){
+  for(const id of leg.route)m.shown.add(id)
+  m.links=g.edges.filter(([a,b])=>m.shown.has(a)&&m.shown.has(b))
+ }
  if(selected&&!preview&&mode!==3){
+  if(g.s.link&&mode===1&&s.fromStar===selected)m.known.add(selected)
   m.shown.add(selected)
   m.links=g.edges.filter(([a,b])=>m.shown.has(a)&&m.shown.has(b))
  }
@@ -157,6 +163,12 @@ export function mapView(g,state,W,H,safe=[0,0,0,0]){
    let w=clamp(scale*.77,2,14)
    b+=line(a,d,ink,w+3)+line(a,d,live?gold:dim,w,'',live?.98:.39)+line(a,d,live?'#fff4c6':'#617987',Math.max(.8,w*.24))
   }
+ }
+ if(leg)for(let i=1;i<leg.route.length;i++){
+  const from=leg.route[i-1],to=leg.route[i]
+  if(!visible(from)||!visible(to))continue
+  const a=at(from),d=at(to),mid=d.map((n,j)=>(a[j]+n)/2)
+  b+=line(a,d,ink,5)+line(a,d,ice,2.5)+head(a,mid,ice,10)
  }
  if(mech)for(let [i,j,,active] of m.rel)b+=ribbon(at(i),at(j),active?ice:dim,active,!g.prefs.reduce)
  let sorted=ids.sort((a,b)=>at(a)[2]-at(b)[2])
@@ -219,6 +231,7 @@ export function mapView(g,state,W,H,safe=[0,0,0,0]){
   buttonList.push([id,x,y,w,h,name,/^mode|^(pan|floor)$/.test(id)?on:null])
   const icon=icons[id],compact=icon&&w<70,tone=on||primary?ink:icon?gold:cream
   body+=box(x,y,w,h,12,primary||on?gold:'#112d40',on?1:.87,on||primary?gold:'#86afbf',.24)
+  if(on)body+=line([x+w*.32,y+h-5],[x+w*.68,y+h-5],ink,2.25)
   if(icon)body+=glyph(id,x+(compact?w/2:18),y+h/2,tone,compact?23:19)
   if(!compact)body+=txt(x+w/2+(icon?12:0),y+h/2+5,label,Math.min(15,Math.floor((w-(icon?33:5))/label.length)),tone)
  }
@@ -262,21 +275,25 @@ export function mapView(g,state,W,H,safe=[0,0,0,0]){
   title=preview.label+' · '+(preview.old[preview.id].r!==preview.p[preview.id].r?face:preview.short)
   const routes=[...preview.added.map(e=>'接通 '+pair(e)),...preview.removed.map(e=>'斷開 '+pair(e))]
   if(preview.id==='c')note='金色點線是連動，不能走。'+(preview.next.claw?'回橋翻到倒面，倒庭才會移動。':'倒庭不再跟著橋移動。')
+  else if(preview.changes?.length)note=preview.changes.map(row=>row.label).join('、')+' · '+preview.short
+  else if(['n','g','m','k'].includes(preview.id))note=preview.note
   else if(routes.length)note=routes.join('　')
   else note=preview.note
  }else if(mech){
   const links=m.rel.filter(([a,b])=>!selected||a===selected||b===selected)
   title=links.length?(links[0][2]+' · '+(links[0][3]?'連動中':'已分離')):'還沒觀察到傳動關係'
   note=links.length>1?links[1][2]:'只記下你看過的機關。點選一座平台查看關聯。'
+ }else if(leg&&(!selected||selected===obj||selected===leg.next)){
+  title='目標 · '+names[goalInfo.id]+'　'+(leg.hint.index==null||goalInfo.stage?'前往':'操作')+' · '+names[obj]
+  note=leg.next?leg.line:leg.cue
  }else if(selected){
   const known=m.known.has(selected)
   title=(known?names[selected]:'尚未踏足')+' · '+(selected===g.at?'你在這裡':m.reach.has(selected)?'已接通':'尚未接通')
   note=known&&tools[selected]||'金線可走　灰虛線未接　青菱為機關'
   if(g.at!==selected&&known){act='focus';desc='聚焦'}
  }else{
-  title=obj?'◇ '+goalInfo.title:'你在'+names[g.at]
+  title='你在'+names[g.at]
   note='金線可走　灰虛線未接　青菱為機關'
-  if(mode===0&&obj&&visible(obj)&&m.known.has(obj)&&g.at!==obj){act='select';desc='查看目標'}
  }
  let space=inner-(act?126:28),size=mobile||short?14:16,chars=Math.floor(space/size)
  const clip=(str,n)=>str.length>n?str.slice(0,n-1)+'…':str
@@ -310,10 +327,8 @@ export function chartAction(g,s,id){
  if(id==='me'){reset();s.focus='me';s.selected=g.at;if(s.mode===1)s.region=zones[g.at];if(s.mode===2)s.zoom=1.65}
  if(id==='obj'||id==='select'){
   s.pivot=null
-  let t=goal(g).id
-  if(!s.known.has(t)){Object.assign(s,mapState(g,1,t));s.region=zones[t];return}
-  if(!s.points.some(x=>x[0]===t))Object.assign(s,mapState(g,1,t))
-  s.selected=t;s.region=zones[t];s.focus=t;s.dx=s.dy=0;s.zoom=1
+  let t=directions(g).target
+  Object.assign(s,mapState(g,0,t),{tracking:true})
  }
  if(id==='focus'){s.pivot=null;s.focus=s.selected;s.zoom=1.65;s.dx=s.dy=0}
  if(id.startsWith('pin:')){

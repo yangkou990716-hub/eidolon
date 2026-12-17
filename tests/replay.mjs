@@ -62,7 +62,7 @@ act(0);await pass(3.3)
 ui.openMap(3);await pass(1.85,u=>ui.sheet.yaw=-.53+.41*u)
 ui.mapCommand('mode0');ui.mapCommand('pin:b');await pass(2.15)
 ui.closeMap();go('o');await pass(8.25);assert.equal(g.at,'o');assert(!g.route.length)
-act(1);await pass(5)
+act(2);await pass(1.6);act(1);await pass(5)
 go('n');await pass(10.25);assert.equal(g.at,'n');assert(!g.route.length)
 if(part===0)console.log({frames:frame,seconds:frame/F,actions:g.count,trace})
 

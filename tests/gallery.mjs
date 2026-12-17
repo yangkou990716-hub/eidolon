@@ -4,8 +4,8 @@ import {forecast,hints} from '../src/navigation.js'
 import fs from 'node:fs'
 import assert from 'node:assert/strict'
 const dir=process.env.OUTPUT||'../qa'
-const old=!!process.env.SRC
-for(const d of ['before','after','pairs','shots'])fs.mkdirSync(dir+'/'+d,{recursive:true})
+const old=!!process.env.SRC,walkOnly=process.argv.includes('--walk-only')
+if(!walkOnly)for(const d of ['before','after','pairs','shots'])fs.mkdirSync(dir+'/'+d,{recursive:true})
 install()
 const {ui}=await load('interface.js'),{cam,ren,v}=await load('world.js')
 const {g}=ui
@@ -41,11 +41,22 @@ async function shoot(index,scene){
  const [title,n,id,w,h,yaw,pitch,action]=scene
  place(n,id,w,h,yaw,pitch)
  if(action==='turn'){g.command(1);for(let j=0;j<80;j++)g.step(1/24)}
- if(action==='walk'){g.go('o');g.manual=true;g.yaw=yaw;g.pitch=pitch;for(let j=0;j<29;j++)g.step(1/24)}
+ if(action==='walk'){
+  // Compensate for the shot's camera yaw so both builds walk along the inlay.
+  const start=g.pos.clone()
+  g.stick=[Math.sin(yaw),-Math.cos(yaw)]
+  for(let j=0;j<29;j++)g.step(1/24)
+  g.stick=[0,0]
+  assert.equal(g.route.length,0)
+  assert.equal(g.at,'a')
+  assert(Math.abs(g.pos.x-start.x)<.001&&Math.abs(g.pos.y-start.y)<.001)
+  assert(start.z-g.pos.z>4.9&&start.z-g.pos.z<5.2)
+  assert(Math.abs(g.cy-yaw)<.001&&Math.abs(g.cp-pitch)<.001)
+ }
  if(!old&&action==='preview')g.preview=forecast(g.s,id,id==='n'?3:1)
  if(!old&&action==='observe'){ui.observe(true);ui.say('',0)}
  if(old)lens.push({title,eye:cam.position.toArray(),rotation:cam.quaternion.toArray(),up:cam.up.toArray(),fov:cam.fov,aspect:cam.aspect,standing:g.pos.toArray()})
- else{
+ else if(!walkOnly){
   let l=lens[index]
   assert.equal(l.title,title)
   assert(g.pos.distanceTo(v(...l.standing))<.001)
@@ -54,7 +65,10 @@ async function shoot(index,scene){
  g.city.detail(false,g.foot);g.photo(true)
  ui.refresh();ui.pins()
  const {svg}=ui.paint(),file=title+'.jpg'
+ assert(svg.includes('<svg')&&!svg.includes('NaN'))
  const shot=await (await compose(svg,w,h,g.observe)).jpeg({quality:94}).toBuffer()
+ assert(shot.length>1000)
+ if(walkOnly){console.log(title,'walk and render passed');return}
  fs.writeFileSync(dir+(old?'/before/':'/after/')+file,shot)
  if(!old){
   fs.writeFileSync(dir+'/shots/'+file,shot)
@@ -63,6 +77,11 @@ async function shoot(index,scene){
  }
  console.log(title,w,h)
 }
+if(walkOnly){
+ await shoot(0,scenes.find(s=>s[7]==='walk'))
+}else await gallery()
+
+async function gallery(){
 if(!old)lens=JSON.parse(fs.readFileSync(dir+'/pairs/lens.json'))
 for(let i=0;i<scenes.length;i++)await shoot(i,scenes[i])
 if(old)fs.writeFileSync(dir+'/pairs/lens.json',JSON.stringify(lens,null,2))
@@ -99,4 +118,5 @@ if(!old){
   assert(svg.includes('羅盤 '+(j+1)+' / 4'))
   await (await compose(svg,430,932)).jpeg({quality:94}).toFile(dir+'/shots/'+(32+j)+'-compass.jpg')
  }
+}
 }

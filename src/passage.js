@@ -40,7 +40,7 @@ export class Passage{
  }
  resetTo(d){
   this.result=null
-  this.offer=false;this.lastMove=this.time;this.cooldown=0;this.mistakes=0;this.trail=[];this.preview=null;this.inspect=null;this.observe=false;this.assisted=0
+  this.offer=false;this.lastMove=this.time;this.cooldown=0;this.mistakes=0;this.trail=[];this.preview=null;this.inspect=null;this.observe=false
   this.pending=null;this.aimExit=null;this.watch=0;this.odometer=0;this.at=d.at;this.s=d.s;if(!this.s.final)this.won=false;this.count=d.count||0;this.anim=null;this.route=[];this.ending=0;this.done=false
   this.p=poses(this.s);this.edges=bridges(this.s);this.ground=ground(this.p,this.edges,this.city.nodes,this.s);this.pos=pt(this.p[this.at]);this.face=0;this.speed=0
   this.wide=0;this.survey=false;this.phase=this.s.final;this.focus.copy(this.pos);this.centre(true)
@@ -229,9 +229,6 @@ export class Passage{
    }
    this.intro=Math.max(0,this.intro-dt)
    this.helpCheck()
-   if(this.live&&intro(this)&&this.at==='w'&&!this.manual&&!this.anim&&!this.route.length&&this.speed<.05&&!this.s.claw&&this.assisted!==this.count){
-    this.assisted=this.count;this.faceTo('c')
-   }
    sound.update(this.time,this.s.final?3:this.s.link?2:[0,5,7,8,2,3][zones[this.at]],this.speed*dt*5,this.anim,this.p[this.at].r%4)
    sound.resonance(this.time,this.s.final?5:this.s.link?4:zones[this.at],this.s,!!this.anim)
    sound.river?.(Math.min(1,Math.hypot(this.pos.x+21,this.pos.z+97)/44),flow(this.s).power,dt)

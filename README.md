@@ -12,15 +12,15 @@
 
 ## 第三章新手任務
 
-[試玩新手任務](https://yangkou990716-hub.github.io/eidolon/guide/index.html?v=6bf8152) · [畫面與驗收步驟](docs/issue-8/)
+[開始第三章](https://yangkou990716-hub.github.io/eidolon/?v=125c7e281) · [畫面與驗收步驟](docs/issue-8/)
 
-點「進入第三章」。推左下搖桿或按 W，沿著金線走到大圓環下。左上角的箭頭會隨鏡頭轉動。點任務就能看進度、略過教學或開啟羅盤提示。試玩頁的存檔和設定與正式版分開。
+點「進入第三章」。推左下搖桿或按 W，沿著金線走到大圓環下。左上角的箭頭會隨鏡頭轉動。點任務就能看進度、略過教學或開啟羅盤提示。在側廊停下時，鏡頭會維持原本的方向。若一直面朝前方，按 D 或把搖桿推向右邊就能前往牽引栓。
 
 長按機關可以預演，關閉預演後輕點才會執行。青色實線表示新接通的路，紅色虛線表示斷開的路，金色點線表示機關連動。想確認剛剛發生什麼，點「查看變化」，或在旅人手記打開「操作紀錄」。
 
 ## 雙弦橋
 
-[開始遊戲](https://yangkou990716-hub.github.io/eidolon/?v=1df1c82) · [直接進入雙弦橋](https://yangkou990716-hub.github.io/eidolon/?v=1df1c82#duet) · [操作、畫面與測試紀錄](docs/issue-5/)
+[開始遊戲](https://yangkou990716-hub.github.io/eidolon/?v=125c7e281) · [直接進入雙弦橋](https://yangkou990716-hub.github.io/eidolon/?v=125c7e281#duet) · [操作、畫面與測試紀錄](docs/issue-5/)
 
 第三章接通歸途迴廊後，可以回到初始鉸橋找出隱藏捷徑。想直接體驗支線，在標題畫面選「試玩雙弦橋」，再選「進入雙弦橋」。試玩進度獨立保存。
 
@@ -59,6 +59,8 @@ npm install
 npm test
 npm run bench
 ```
+
+執行 `node tests/corner.mjs` 重播側廊停步、轉向和掛鉤回程。執行 `node tests/gallery.mjs --walk-only` 單獨驗證第 16 個行走場景。兩項都包含在 `npm test`。完整 Git 歷史可用 `npm run gallery` 產生 20 組對照和 35 張現版截圖。若使用淺層複本，傳入含有 `src/` 的 III.1 基準目錄，例如 `npm run gallery -- ../baseline`。
 
 [接手指南](PROJECT_HANDOVER.md) · [開發與易用性報告](EIDOLON-III.2-report.md) · [效能與限制](EIDOLON-III.2-performance.md) · [III.1 基線](https://github.com/yangkou990716-hub/eidolon/tree/fdc8cfe43581d7d49c19a80a84339067b28d26b4)
 

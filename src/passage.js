@@ -44,7 +44,7 @@ export class Passage{
   this.resetTo(d||{s:origin,at:'a',count:0});this.visit(this.at)
   const prior=d&&lastAction(this)
   if(prior?.id==='c'&&this.at==='c')this.result={...forecast(prior.s,'c',prior.index),applied:true,started:this.time}
-  this.intro=d||this.prefs.reduce?0:1.85;this.save();this.say(d?'已回到上次停留的地方。':'',2.4)
+  this.intro=d||this.prefs.reduce?0:1.85;this.save();this.say(d?'已回到上次停留的地方。':'',2.4,'ambient')
  }
  resetTo(d){
   this.reply=null;this.result=null;this.crossing=null;this.sight=null;this.boarding=false
@@ -69,7 +69,7 @@ export class Passage{
    this.progress()
    this.visited.push(i)
    if(!intro(this)&&tools[i]&&this.prefs.mode!==2){
-    this.say(purpose[i]?names[i]+' · '+purpose[i]:tools[i],4.6)
+    this.say(purpose[i]?names[i]+' · '+purpose[i]:tools[i],4.6,'ambient')
    }
    if(['chime','z'].includes(i)&&!this.memories.includes(i)){
     this.memories.push(i);sound.memory(i==='chime'?0:3);this.say(i==='chime'?'雙星鐘樓  ·  旅人舉起手，天上的星也舉起了手。':'棲星庭  ·  原來每一盞星光，都有人在等。',8)
@@ -170,7 +170,7 @@ export class Passage{
   let s=this.s,i=this.at,acts=options(s,i,access),a=acts[index]
   if(!a&&acts.length===1&&index===1&&!access)a=acts[0]
   if(!a){this.say('沿金線走到帶星紋的機關。',2.7);return false}
-  if(!a.next){this.note('miss');this.say(a.blocked,3);sound.bell(82.41,0,.036);return false}
+  if(!a.next){this.note('miss');this.say(a.blocked,3,'blocked');sound.bell(82.41,0,.036);return false}
   let {next,kind}=a;this.preview=null;this.offer=false;this.inspect=null
   if(this.pos.distanceTo(pt(this.p[i]))>.026){
    this.route=[i];this.pending={i,index,access,held:this.input().normalize()}
@@ -255,7 +255,7 @@ export class Passage{
   if(!this.boarding)this.visit(id)
   if(intro(this)&&!this.route.length)this.say('',0)
   if(first&&!this.boarding&&['b','g','door','out'].includes(id))
-   this.say((id==='g'&&!this.s.slide&&this.s.valve?'渡槽已接到蓄水池。':'')+discovery(id),6)
+   this.say(discovery(id),6,'ambient')
  }
  // Never query a departed floor while the traveller is pinned to a carriage.
  locate(q){
@@ -318,7 +318,7 @@ export class Passage{
   if(r){
    this.odometer+=this.pos.distanceTo(r[0]);this.pos.copy(r[0]);this.cross(r[1])
    if(this.boarding&&this.pos.distanceToSquared(pt(this.p.n))<=this.ground.n.rr){
-    this.boarding=false;this.visit('n');this.say(discovery('n'),6)
+    this.boarding=false;this.visit('n');this.say(discovery('n'),6,'ambient')
    }
    if(!auto)this.checkCrossing()
    else this.crossing=null

@@ -103,7 +103,11 @@ for(hz of [12,30,60]){
  see(/可走到 · 月舟/);walk(0,-1,2.7);act('順行',4)
  see(/可走到 · 螺旋塔/);walk(0,-1,2.7)
  act('上升',4);act('上升',4);walk(0,-1,2.7)
- see(/渡槽已接到蓄水池/);see(/在分水盤把水引向西渠/)
+ // The way to solve the splitter belongs in the task sheet, not on top
+ // of the controls. The default state still names both actual effects.
+ see(/渡槽已接到蓄水池/);see(/改水流/);see(/移水橋/)
+ assert(!draw().svg.includes('在分水盤把水引向西渠'))
+ $('track').click();assert.match($('menu').textContent,/在分水盤把水引向西渠/);ui.close()
  act('水流轉向西渠',3);see(/蓄水池可以蓄水/)
  const marks=run.report(clock).首次到達秒數
  for(const id of ['移動','翻橋','側廊','牽引栓','掛鉤','掛鉤後回橋','月舟','分離輪軸','成功取水'])assert(marks[id]>0,id)

@@ -172,13 +172,80 @@ export function relationships(g){
  }
  return rel
 }
+// The skylight has two independent sockets. Derive the visible reason
+// from the live state, never from a remembered hint or the last action.
+export function skylightReason(s,a,b){
+ const edge=[a,b].sort().join('/')
+ if(edge==='door/i'){
+  if(s.mirror)return '人在倒影側，天窗接的是實橋'
+  if(!flow(s).power)return '水車沒轉，天窗前的路還沒接上'
+ }
+ if(edge==='door/room'){
+  if(s.small)return '人在模型內，天窗接的是原屋'
+  if(s.house&&s.rail)return '房屋已轉向並移軌，沒對準天窗'
+  if(s.house)return '房屋轉到'+['','西牆','地底','東牆'][s.house]+'，沒對準天窗'
+  if(s.rail)return '房屋在第'+(s.rail+1)+'軌，沒對準天窗'
+  if(s.inside)return '內室已翻面，入口朝外'
+ }
+ return ''
+}
+// The graph changes station at mid-span, before a real landing. Don't
+// throw the next mechanism's controls over the bridge at that instant.
+export function atLanding(g){
+ const q=g.p[g.at],p=g.pos
+ return (p.x-q.x)**2+(p.y-q.y)**2+(p.z-q.z)**2<=g.ground[g.at].rr+.0001
+}
+// A narrow phone has no permanent overview button in its top row.
+export const narrowHUD=(w,h)=>w<625&&!(h<510&&w>=540)
+export function compactHUD(g){
+ return !intro(g)&&!g.rehearsal&&!g.partner&&!g.s.final&&!g.ending&&!g.anim&&
+  !g.sight&&!g.survey&&!g.observe&&!g.preview&&!g.pending&&!g.offer
+}
+export function focusCue(g,leg,near){
+ const {s,at}=g
+ const walk=(label,target=leg?.target)=>({kind:'walk',label,target})
+ const use=label=>({kind:'use',label})
+ const block=label=>({kind:'blocked',label})
+ if(!leg)return {kind:'journal',label:'任務、圖鑑與提示'}
+ if(!near){
+  const p=g.p[at],dest=leg.next&&g.p[leg.next]
+  // Are we still walking onto this landing, or leaving it?
+  const heading=dest&&(g.pos.x-p.x)*(dest.x-p.x)+(g.pos.y-p.y)*(dest.y-p.y)+(g.pos.z-p.z)*(dest.z-p.z)>0
+  const landing=heading?leg.next:at
+  return walk('走到'+names[landing],landing)
+ }
+ if(at==='door'){
+  const gap=skylightReason(s,'door','room')||skylightReason(s,'i','door')
+  if(gap)return block(gap)
+  return leg.next==='i'?walk('走回倒影廳','i'):walk('穿過天窗，進入雙穹室','room')
+ }
+ if(at==='i'){
+  const reason=skylightReason(s,'i','door')
+  // Don't displace the earlier reflection puzzle with a distant objective.
+  if(reason&&(s.mirror||s.gate||!s.study||g.pos.x<g.p.i.x-1.2))return block(reason)
+  if(!reason&&leg.next!=='k'&&leg.next!=='h'){
+   const gap=skylightReason(s,'door','room')
+   return gap?block(gap):walk('穿過天窗，進入雙穹室','room')
+  }
+  if(!leg.next)return use('比較實橋和水中的橋影')
+ }
+ if(at==='room'&&s.small)return block(skylightReason(s,'door','room'))
+ if(at==='g'){
+  if(!s.slide&&s.valve)return use('水往北渠，渡槽已接到蓄水池')
+  if(flow(s).south)return use(s.tank?'西渠通水，蓄水池已蓄壓':'西渠通水，蓄水池可以蓄水')
+  return use(flow(s).north?'水流和渡槽都通往北渠':'水往西渠，渡槽在北渠')
+ }
+ if(leg.next)return walk(leg.cue)
+ return use(leg.cue)
+}
 function obstacle(g,a,b){
  const {s,p}=g,edge=[a,b].sort().join('/')
  if(s.study&&edge==='b/o'&&s.claw&&!s.channel)return '倒庭壓板沒有配重'
  if(s.study&&edge==='i/k'&&!s.brace)return '水下支架未托起橋面'
  if(s.study&&edge==='out/room'&&!s.latch)return '東窗的模型卡榫還沒鬆開'
  if(edge==='b/o'&&!s.claw)return '牽引尚未接合'
- if(edge==='door/i'&&!flow(s).power)return '水車缺少動力'
+ const gap=skylightReason(s,a,b)
+ if(gap)return gap
  if(['i/k','k/x'].includes(edge)&&!s.tank)return '下槽缺少水壓'
  if(edge==='room/out'&&!s.shutter)return '東窗尚未開啟'
  if(edge==='cup5/y'&&s.water!==2)return '空心軸沒有水壓'

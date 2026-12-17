@@ -140,7 +140,7 @@ function cancelPress(){
  clearTimeout(hold);hold=null;press=-1;g.preview=null
 }
 function arm(b,index){
- let used=false,down=false,started=0
+ let used=false,down=false,started=0,pointer
  const delay=440
  const outside=e=>{
   const r=b.getBoundingClientRect()
@@ -154,20 +154,26 @@ function arm(b,index){
  }
  b.onpointerenter=e=>{if(e.pointerType==='mouse'&&!down){clearTimeout(hold);hold=setTimeout(show,240)}}
  b.onpointerdown=e=>{
-  if(e.isPrimary===false)return
+  if(down||e.isPrimary===false&&!g.stick.some(Boolean))return
+  pointer=e.pointerId
   started=e.timeStamp;used=false;down=true;press=index
   b.setPointerCapture(e.pointerId);clearTimeout(hold)
   hold=setTimeout(show,delay)
  }
  b.oncontextmenu=e=>e.preventDefault()
  b.onpointerleave=()=>{if(!down)cancelPress()}
- b.onpointercancel=()=>{used=true;down=false;cancelPress()}
- b.onpointermove=e=>{if(down&&outside(e))b.onpointercancel()}
- b.onlostpointercapture=()=>{if(down)b.onpointercancel()}
+ const other=e=>e?.pointerId!=null&&e.pointerId!==pointer
+ b.onpointercancel=e=>{if(!other(e)){used=true;down=false;cancelPress()}}
+ b.onpointermove=e=>{if(down&&!other(e)&&outside(e))b.onpointercancel()}
+ b.onlostpointercapture=e=>{if(down)b.onpointercancel(e)}
  b.onpointerup=(e={})=>{
+  if(other(e))return
   // Low frame rates can delay the preview timer beyond pointerup.
   used=used||!down||e.timeStamp-started>=delay||outside(e)
   down=false;cancelPress()
+  // The stick owns the primary touch. Secondary touches may have no
+  // synthetic click. Commit once on a valid release, suppress any echo.
+  if(e.isPrimary===false&&!used&&!paused){used=true;command(index)}
  }
  b.onclick=()=>{cancelPress();if(!used&&!paused)command(index);used=false}
 }
@@ -317,7 +323,7 @@ function refresh(){
   button('退出對景',toggleSight,'',dock)
  }else if(a){
   if(a.kind!=='final'&&a.kind!=='hinge')el('div','·   ✧   ·','dockmotion',dock)
- }else if(g.route.length)button('停下 · '+names[g.route.at(-1)],()=>{g.route=[];g.pending=null},'',dock)
+ }else if(g.route.length)button('停下 · '+names[g.route.at(-1)],()=>{g.route=[];g.pending=null;say('已停止靠近。',1.6)},'',dock)
  else if(acts.length){
   acts.forEach((a,i)=>{
    if(intro(g)&&id==='o'&&!g.s.roll&&i===0)return
@@ -528,7 +534,7 @@ function menu(page='pause'){
  opt('操作紀錄',()=>menu('history'));opt('引導與操作',()=>menu('prefs'))
  if(!g.anim&&!g.ending){
   opt('星儀地圖',()=>openMap());opt('俯瞰',()=>{close();survey()})
-  opt('朝向目標',()=>{const target=goal(g).id,next=path(g.edges,g.at,target)?.[1];if(next){close();g.faceTo(next)}else openMap(1,target)})
+  opt('朝向目標',()=>{const ob=goal(g),target=ob.nearby||ob.id,next=path(g.edges,g.at,target)?.[1];if(next){close();g.faceTo(next)}else openMap(1,target)})
   if(intro(g))opt('略過開場引導',()=>{g.prefs.guide=false;setPrefs();close();say('已收起引導。可在暫停選單重新開啟。',3)})
  }
  opt('鏡頭歸中',()=>{g.centre();g.survey=false;close()})

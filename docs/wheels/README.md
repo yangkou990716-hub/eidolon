@@ -1,6 +1,6 @@
 # 第三章整合驗收
 
-2026 年 12 月 17 日 · [正式遊戲](https://yangkou990716-hub.github.io/eidolon/?v=caf83a013) · [月舟練習](https://yangkou990716-hub.github.io/eidolon/wheels/?mode=device&scene=moon) · [花園對景](https://yangkou990716-hub.github.io/eidolon/wheels/?mode=device&scene=garden) · [雙弦橋](https://yangkou990716-hub.github.io/eidolon/?v=caf83a013#duet)
+2026 年 12 月 17 日 · [正式遊戲](https://yangkou990716-hub.github.io/eidolon/?v=931c1f016) · [月舟練習](https://yangkou990716-hub.github.io/eidolon/wheels/?mode=device&scene=moon) · [花園對景](https://yangkou990716-hub.github.io/eidolon/wheels/?mode=device&scene=garden) · [雙弦橋](https://yangkou990716-hub.github.io/eidolon/?v=931c1f016#duet)
 
 ## 從月舟到取水口
 
@@ -45,6 +45,6 @@
 
 [新手試玩](https://yangkou990716-hub.github.io/eidolon/wheels/) 請由 3 至 5 位新玩家各自開始，使用標準模式和手機直向。觀察者先不提示解法。當玩家能自己說明兩輪連動時，從暫停選單點「記錄理解連動」。遇到困難時分別記錄找不到路、不懂機關或操作不清楚。未觀察到的項目留空。遊戲結束前打開「本次紀錄」，填寫觀察問卷並下載 JSON。資料只存在當頁記憶體，重新整理會清除。
 
-用 `node tools/trial.mjs ../trial.html` 產生獨立試玩版。這版識別為 `906c77041134`。用 `node tools/trial-summary.mjs 第一份.json 第二份.json` 彙整同版試玩資料。事件紀錄包含時點與站位，問卷另存於觀察紀錄。實機、雙弦橋練習與其他版本不得混入新手統計。
+用 `node tools/trial.mjs ../trial.html` 產生獨立試玩版。本頁截圖取自[前版試玩](https://yangkou990716-hub.github.io/eidolon/wheels-906c77041134/) `906c77041134`。目前版本為 `dde010ca7fcc`，見[新手操作複驗](../novice/)。用 `node tools/trial-summary.mjs 第一份.json 第二份.json` 彙整同版試玩資料。事件紀錄包含時點與站位，問卷另存於觀察紀錄。實機、雙弦橋練習與其他版本不得混入新手統計。
 
 [實機與真人驗收 #4](https://github.com/yangkou990716-hub/eidolon/issues/4) 追蹤尚缺的樣本和回報。自動測試只能確認操作結果，不能判定玩家理解程度或 iPhone 效能。

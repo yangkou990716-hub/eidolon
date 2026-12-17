@@ -10,9 +10,15 @@
 
 詳見 [AGENTS.md](AGENTS.md)。
 
+## 第三章 · 新手操作複驗
+
+[新版試玩](https://yangkou990716-hub.github.io/eidolon/wheels/?v=dde010ca7fcc) · [操作步驟與畫面對照](docs/novice/) · [前版試玩](https://yangkou990716-hub.github.io/eidolon/wheels-906c77041134/)
+
+推著搖桿時可用另一指翻橋。側廊走過頭也能沿圓臺轉彎。月舟上方會指出能走到的下一站，仍要自己轉動機關。執行 `node tests/novice.mjs` 可重播三種誤操作與復原流程。
+
 ## 第三章 · 月舟、雙弦橋與花園
 
-[正式遊戲](https://yangkou990716-hub.github.io/eidolon/?v=caf83a013) · [月舟練習](https://yangkou990716-hub.github.io/eidolon/wheels/?mode=device&scene=moon) · [花園對景](https://yangkou990716-hub.github.io/eidolon/wheels/?mode=device&scene=garden) · [新手試玩](https://yangkou990716-hub.github.io/eidolon/wheels/) · [畫面與測試紀錄](docs/wheels/)
+[正式遊戲](https://yangkou990716-hub.github.io/eidolon/?v=931c1f016) · [月舟練習](https://yangkou990716-hub.github.io/eidolon/wheels/?mode=device&scene=moon) · [花園對景](https://yangkou990716-hub.github.io/eidolon/wheels/?mode=device&scene=garden) · [新手試玩](https://yangkou990716-hub.github.io/eidolon/wheels/) · [畫面與測試紀錄](docs/wheels/)
 
 登上月舟後，比較左邊的月舟和右邊的水斗刻度。空心點代表原位，實心點代表現在的位置。在花園分水盤選「對景接橋」，拖曳對準另一岸再放開。雙弦橋接通後，完整走到對岸就能收集「雙弦合鳴」。
 
@@ -20,7 +26,7 @@
 
 ## 第三章新手任務
 
-[開始第三章](https://yangkou990716-hub.github.io/eidolon/?v=caf83a013) · [畫面與驗收步驟](docs/issue-8/)
+[開始第三章](https://yangkou990716-hub.github.io/eidolon/?v=931c1f016) · [畫面與驗收步驟](docs/issue-8/)
 
 點「進入第三章」。推左下搖桿或按 W，沿著金線走到大圓環下。左上角的箭頭會隨鏡頭轉動。點任務就能看進度、略過教學或開啟羅盤提示。在側廊停下時，鏡頭會維持原本的方向。若一直面朝前方，按 D 或把搖桿推向右邊就能前往牽引栓。
 
@@ -28,7 +34,7 @@
 
 ## 雙弦橋
 
-[開始遊戲](https://yangkou990716-hub.github.io/eidolon/?v=caf83a013) · [直接進入雙弦橋](https://yangkou990716-hub.github.io/eidolon/?v=caf83a013#duet) · [操作、畫面與測試紀錄](docs/issue-5/)
+[開始遊戲](https://yangkou990716-hub.github.io/eidolon/?v=931c1f016) · [直接進入雙弦橋](https://yangkou990716-hub.github.io/eidolon/?v=931c1f016#duet) · [操作、畫面與測試紀錄](docs/issue-5/)
 
 第三章接通歸途迴廊後，可以回到初始鉸橋找出隱藏捷徑。想直接體驗支線，在標題畫面選「試玩雙弦橋」，再選「進入雙弦橋」。試玩進度獨立保存。
 

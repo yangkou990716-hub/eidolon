@@ -13,12 +13,17 @@ export function wheels(s){
  return {boat:moon(s).replace('側、',''),bucket:bucket[s.wheel],coupling}
 }
 export function wheelClue(s,at){
+ if(at==='p'&&s.water===1)return '水已裝好。回到水斗輪，把水轉到另一岸。'
  if(s.water===1)return '滿斗過重，過不了最高點。空心軸在另一側。'
+ if(at==='l')return s.gear?'離合臺能分開兩輪，讓水斗留在原位。':'兩輪已分開。回月舟換岸，水斗會留在'+bucket[s.wheel]+'。'
+ if(at==='n'&&s.gear&&s.orbit===3&&!s.flip)return '已接上離合臺。那裡的機關能讓兩輪分開。'
+ if(at==='n'&&!s.gear&&s.orbit===3&&!s.flip&&!s.wheel)return '輪軸分開了。西岸多了一條直通東側正面的航線。'
  if(at==='u'||at==='p'||at==='j'){
   if(s.wheel===1)return '水斗已靠上取水口，岸邊有路。'
   return '水斗在'+bucket[s.wheel]+'。取水口和空心軸分別在兩側。'
  }
  if(s.orbit===1&&s.flip&&!s.wheel)return '東側正面的月舟已接上底部的水斗。'
+ if(at==='n'&&s.gear&&!s.reverse&&!s.water)return '兩輪同轉，間距不變。西側倒面的離合臺能讓兩輪分開。'
  if(s.gear)return (s.reverse?'逆齒讓兩輪反向轉。':'兩輪同轉，間距不變。')+'兩端要在東側正面和底部相接。'
  return '輪軸已分離。月舟換岸時，水斗會留在'+bucket[s.wheel]+'。'
 }
@@ -34,14 +39,14 @@ export const book={
  c:['在側廊盡頭按「掛鉤」。要解除就按「脫鉤」。','掛鉤會把橋軸連到倒庭。回初始鉸橋再翻一次，倒庭才會移過來。',s=>s.final?'天階已接通':s.claw?'已掛鉤':'未掛鉤'],
  b:['從初始鉸橋的倒面走過來。','接上後就能從這裡走到下弦門。',s=>open(s,'o','b')?'接通初始鉸橋':'未接通初始鉸橋'],
  v:['沿倒庭的金線走到門口。','月舟停在南側倒面時可以上船。',s=>s.duet?'雙弦橋已開':open(s,'v','n')?'月舟已靠岸':'月舟不在岸邊'],
- n:['按「順行」或「逆行」換岸，按「翻舟」換腳下的面。','位置和朝向決定能從哪邊上岸。兩輪接上時，沿軌道移動會帶動水斗輪，翻舟不會。',moon],
+ n:['「順行」和「逆行」能換岸。「翻舟」只換正反面。','兩輪連動時，換岸會帶動水斗。到西側倒面的離合臺能分開兩輪。分開後，水斗在底部時可從西側倒面或東側正面「越軸」到對岸。',moon],
  l:['按「分離輪軸」或「咬合輪軸」。','分開後可單獨轉水斗輪。接上後移動月舟，水斗也會移動。',s=>s.gear?'兩輪連動':'兩輪分開'],
  u:['分離輪軸後，站上水斗按「順轉」或「逆轉」。','每次轉一格，能把水從取水口送到空心軸。滿斗不能越過最高點。',s=>bucket[s.wheel]+' · '+water[s.water]],
  p:['讓水斗停在取水口，走到岸上按「裝水」。','水會留在水斗裡。再按「放水」能清空水斗。',s=>water[s.water]],
  j:['帶滿水的水斗來，走到岸上按「灌入中軸」。','供水後，螺旋塔就能升降。',s=>water[s.water]],
  t:['站在塔上按「上升」或「下降」。','每次移動一層。底層接月舟，中層接逆齒廊，頂層接花園。',s=>tower[s.lift]+' · '+(s.water===2?'有水壓':'缺水壓')],
  d:['按「逆齒」讓兩輪反向轉，按「順齒」恢復。','改變兩輪連動和降塔捲輪的方向，也影響棲星庭入口。',s=>s.reverse?'反向':'同向'],
- g:['選好水流方向，按「對景接橋」。轉動視角，讓準星套住對岸的環，放開等它鎖定。','西渠通往蓄水池，北渠通往水車。也可直接用「向北」或「向南」移槽。',s=>(s.valve?'北渠':'西渠')+(flow(s).south||flow(s).north?'通水':'沒對準')],
+ g:['「導向」改變水流。「對景接橋」移動渡槽，對準岸邊的環後放開。','西渠通往蓄水池，北渠通往水車。也可直接用「向北」或「向南」移槽。',s=>(s.valve?'北渠':'西渠')+(flow(s).south||flow(s).north?'通水':'沒對準')],
  m:['按「向南」或「向北」移動渡槽。','渡槽和下方的槽底一起移動，接通不同的路。',s=>s.slide?'在北側':'在南側'],
  r:['西渠通水時，按「封存水壓」。','蓄水後可以切換水路，底閘還能用這份水壓。',s=>['尚未蓄水','已儲存水壓','水壓已釋放'][s.tank]],
  e:['把水引到北渠，讓渡槽接上北渠，再打開底閘。','水車運轉時，倒影廳能通往天窗，房屋也能旋轉。',pump],
@@ -59,19 +64,22 @@ export const manual=Object.fromEntries(Object.entries(book).map(([k,[use]])=>[k,
 export const lessons=['走到初始鉸橋中央','預演「翻轉」，再翻到左牆','沿左牆走到側廊','走到牽引栓，按「掛鉤」','原路回到初始鉸橋','再按「翻轉」接上倒庭','走過倒庭和下弦門，登上月舟']
 export function lesson(g){
  const {s,at}=g
+ const approachingCorner=at==='w'&&g.pos&&g.p?.w&&(s.claw?g.pos.y-g.p.w.y:g.pos.z-g.p.w.z)>2.6
  const task=(stage,id,title,note,index)=>({stage,id,title,note,index})
  if(!s.roll){
-  if(at==='a'||at==='o'&&g.pos&&g.p&&Math.hypot(g.pos.x-g.p.o.x,g.pos.z-g.p.o.z)>2.6)
+  if(at==='a'||at==='o'&&g.pos&&g.p&&Math.hypot(g.pos.x-g.p.o.x,g.pos.z-g.p.o.z)>Math.sqrt(g.ground?.o?.rr??2.6**2))
    return task(s.claw?5:1,'o','走到初始鉸橋中央','沿著金線走到大圓環下。')
   return task(s.claw?5:2,'o',s.claw?'按「翻轉」回到左牆':'按「翻轉」讓左牆變地板',g.prefs.preview===false?'輕點「翻轉」，左牆就能走。':'長按「翻轉」先看結果。關掉預演，再輕點操作。',1)
  }
  if(!s.claw){
   if(s.roll===2)return task(3,'o','按「轉回」回到左牆','還沒掛鉤，倒庭不會移過來。',0)
+  if(approachingCorner)return task(3,'w','走到側廊的圓臺再轉彎','先沿金線走到圓臺，再找青色菱形。')
   if(at==='o')return task(3,'w','沿左牆走到側廊','剛才的牆變成地板了。沿亮起的路走。')
-  if(at==='w')return task(4,'c','走到側廊盡頭的牽引栓','跟著青色菱形走。金色雙環是回橋的路。')
+  if(at==='w')return task(4,'c','走到側廊盡頭的牽引栓','在圓臺轉向青色菱形。金色雙環指回橋的路。')
   return task(4,'c','按「掛鉤」連上倒庭','這裡只接上銅鏈，回橋翻轉才會開路。',0)
  }
  if(s.roll===1){
+  if(approachingCorner)return task(5,'w','回到側廊的圓臺再轉彎','到了圓臺，朝金色雙環走回初始鉸橋。')
   if(at==='c'||at==='w')return task(5,'o',at==='c'?'穿過側廊，回初始鉸橋':'沿金線回初始鉸橋','已掛鉤。回到橋上再翻一次，倒庭才會移過來。')
   return task(6,'o','再按「翻轉」接上倒庭','倒庭會移到橋邊，左牆的路會斷開。',1)
  }

@@ -35,23 +35,26 @@ export function recorder(start){
  }
  function frame(now,g,scene,quality,direction,size){
   if(hiddenAt!==null)return
+  // Station names change halfway across the span. Count an arrival
+  // only when the traveller reaches the actual platform.
+  const dock=g.p?.[g.at],landed=!dock||Math.hypot(g.pos.x-dock.x,g.pos.y-dock.y,g.pos.z-dock.z)<=Math.sqrt(g.ground?.[g.at]?.rr??2.6**2)+1e-6
   if(g.odometer>.1)note('移動',now)
   if(g.s.roll===1&&!g.anim)note('翻橋',now)
   if(checkpointAt===null){
-   if(g.at==='w'&&!g.s.claw){
+   if(g.at==='w'&&!g.s.claw&&landed){
     note('側廊',now)
     if(g.speed<.09)still??=seconds(now)
     else if(still!==null){firstPause??=tenth(seconds(now)-still);still=null}
-   }else if(lastAt==='w'&&!exit){
+   }else if(lastAt==='w'&&g.at!=='w'&&!exit){
     exit=g.at==='o'?'回到鉸橋':g.at==='c'?'往牽引栓':'離開側廊'
     note('離開側廊',now)
    }
-   lastAt=g.at
+   if(g.at!=='w'||landed)lastAt=g.at
   }
-  if(g.at==='c')note('牽引栓',now)
+  if(g.at==='c'&&landed)note('牽引栓',now)
   if(g.s.claw&&!g.anim)note('掛鉤',now)
-  if(g.at==='o'&&g.s.claw)note('掛鉤後回橋',now)
-  if(g.at==='n')note('月舟',now)
+  if(g.at==='o'&&landed&&g.s.claw)note('掛鉤後回橋',now)
+  if(g.at==='n'&&landed)note('月舟',now)
   if(!g.anim&&g.s.gear===0)note('分離輪軸',now)
   if(!g.anim&&g.s.water===1)note('成功取水',now)
   if(g.s.duet)note('開啟雙弦橋',now)
@@ -90,7 +93,7 @@ export function enableField(ui,ren,names,zones,quality,stops,build){
  const button=(parent,label,fn,cls='')=>{
   const b=element(parent,'button',label,cls);b.onclick=fn;return b
  }
- let run,session=0,answers
+ let run,session=0,answers,lastPage
  const questions=[
   ['首次卡點',['未觀察','無卡點','操作不清楚','找不到路','知道目標但解不出謎']],
   ['首次迷路',['未觀察','未迷路','白石長橋','初始鉸橋','側廊','牽引栓','倒庭','其他']],
@@ -102,7 +105,7 @@ export function enableField(ui,ren,names,zones,quality,stops,build){
  const clock=()=>performance.now()
  function begin(){
   run=recorder(clock())
-  answers={}
+  answers={};lastPage=null
   session++
  }
  const scene=device&&new URLSearchParams(location.search).get('scene')
@@ -187,10 +190,13 @@ export function enableField(ui,ren,names,zones,quality,stops,build){
   panel.scrollTop=0
  }
  // Menu hooks are installed only in the generated trial copy.
+ g.onFieldRestart=begin
+ g.onFieldClose=()=>{lastPage=null}
  g.onFieldMenu=page=>{
   if(!run)return
   run.interrupt()
-  if(page==='guide'||page==='clock')run.opened('提示',clock(),names[g.at])
+  if((page==='guide'||page==='clock')&&lastPage!==page)run.opened('提示',clock(),names[g.at])
+  lastPage=page
   if(page==='book')run.opened('圖鑑',clock(),names[g.at])
   if(!device&&page==='pause'){
    // Only a human observer can confirm understanding. Never infer it from a move.
@@ -204,5 +210,5 @@ export function enableField(ui,ren,names,zones,quality,stops,build){
   }
   if(page==='pause'||page==='win')button($('menu'),'本次紀錄',show,'word')
  }
- g.onFieldMap=preview=>{run?.interrupt();run?.opened(!preview?'地圖':preview.applied?'回看':'預演',clock(),names[g.at])}
+ g.onFieldMap=preview=>{lastPage=null;run?.interrupt();run?.opened(!preview?'地圖':preview.applied?'回看':'預演',clock(),names[g.at])}
 }

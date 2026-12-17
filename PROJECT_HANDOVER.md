@@ -1,6 +1,6 @@
 # EIDOLON III.2 接手指南
 
-2026 年 12 月 16 日　尋路之藝 · 雙弦橋更新
+2026 年 12 月 17 日　尋路之藝 · 新手任務與機關圖鑑
 
 ## 專案規則 · 僅使用 GitHub 與 GitHub Pages
 
@@ -9,6 +9,10 @@
 除非專案擁有者另有明確指示，請勿同步、部署或測試 ChatGPT Sites（GPT Site）。其登入與運作狀態不影響交付或驗收。
 
 詳見 [AGENTS.md](AGENTS.md)。
+
+## Issue #8 的操作與驗收
+
+[新手任務試玩](https://yangkou990716-hub.github.io/eidolon/guide/index.html?v=6bf8152) 使用獨立存檔，方便從頭測試。[檢查畫面和驗收步驟](docs/issue-8/) 涵蓋七步引導、預演與實際結果、機關圖鑑和復原。沿用 #4 的新手盲測方式，請分開記錄自動測試、iPhone 16e Safari 和真人回饋。
 
 ## 雙弦橋已上線
 

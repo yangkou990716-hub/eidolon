@@ -1,10 +1,23 @@
-import {zones,names,regions,options,area,mod} from './instrument.js'
-import {goal,tools,relationships,upName,intro,has,localModel} from './navigation.js'
+import {zones,names,regions,options,area,path} from './instrument.js'
+import {goal,tools,relationships,upName,intro,localModel} from './navigation.js'
 import {txt,ring,box,line,poly,symbol,card,head,face,vec,ribbon,pt,ice,gold,cream,amber,ink,dim,glyph} from './chart.js'
 import {cam,v,clamp} from './world.js'
 
 const {min,max,round,sin,cos,PI}=Math
 const cut=(text,n)=>text.length>n?text.slice(0,n-1)+'…':text
+// A compass bearing in the same tangent plane as the stick. Projecting a
+// screen-space ray here would invert it when the exit goes behind the camera.
+export function bearing(g,id){
+ const route=path(g.edges,g.at,id)
+ if(!route)return null
+ let next=route[1]||route[0]
+ const point=i=>v(...vec(g.p[i])),center=point(g.at),dest=point(next)
+ // On the incoming lane, reach the junction before pointing around a bend.
+ if(center.distanceTo(g.pos)>2.6&&center.distanceTo(g.pos)+dest.distanceTo(g.pos)>center.distanceTo(dest)+.35)next=g.at
+ const local=point(next).sub(g.pos).applyQuaternion(g.frame().invert()).applyAxisAngle(v(0,1,0),-g.cy)
+ const d=Math.hypot(local.x,local.z)
+ return {next,x:local.x/(d||1),y:local.z/(d||1),arrived:next===id&&d<=2.6}
+}
 export function dial(g,W,H,mobile,status,caption,actions,labels,press,margin=[0,0,0,0]){
  const low=H<510,p=W<625,m=g.prefs.mode,ob=goal(g),watch=g.observe,pr=g.preview
  const left=max(p?14:low?16:28,margin[3]+6),right=W-max(p?11:low?16:28,margin[1]+6)
@@ -14,6 +27,8 @@ export function dial(g,W,H,mobile,status,caption,actions,labels,press,margin=[0,
  const put=([x,y,z])=>{const d=v(x,y,z).project(cam);return [(1+d.x)*W/2,(1-d.y)*H/2,d.z]}
  const loc=(id,h=.21)=>put(face(g.p[id],0,h,0))
  const visible=([x,y,d])=>Math.abs(d)<1&&x>=-100&&x<W+100&&y>0&&y<H
+ const guided=g.prefs.track&&m!==2,aim=guided&&!g.anim&&!g.ending?bearing(g,ob.id):null
+ const recent=!pr&&!watch&&!g.anim&&!g.ending&&g.result&&g.time-g.result.started<7?g.result:null
  const reach=area(g.edges,g.at)
  const V=put(vec(g.pos)),reduced=g.prefs.reduce
  const t=reduced?0:g.time,beat=round((sin(t*3.3)+1)*2)/4
@@ -63,7 +78,26 @@ export function dial(g,W,H,mobile,status,caption,actions,labels,press,margin=[0,
     if(av.length&&i!==g.at){let d=loc(i,.82);o+=symbol(d[0],d[1],c,7)}
    }
   }
-  if(!pr&&(intro(g)&&ob.stage<5||m===0)&&g.prefs.track&&reach.has(ob.id)&&ob.id!==g.at)o+=loop(ob.id,2+beat*.28,gold)
+  if(!pr&&aim&&!aim.arrived)o+=loop(aim.next,2+beat*.28,gold)
+  const change=pr&&!pr.blocked?pr:recent
+  if(change){
+   const point=(i,old=false)=>put(face((old?change.old:change.p)[i],0,.24,0))
+   const link=(a,b,c,w,dash='')=>{
+    if(Math.abs(a[2])>=1||Math.abs(b[2])>=1)return ''
+    return line(a,b,ink,w+2,dash,.64)+line(a,b,c,w,dash)
+   }
+   if(recent){
+    for(const i of recent.affected)o+=loop(i,2.54+.19*beat,ice)
+    for(const [i,j] of recent.removed)o+=link(point(i,true),point(j,true),'#ff917f',3,'6 7')
+    for(const [i,j] of recent.added)o+=link(point(i),point(j),ice,4+beat)
+   }
+   for(const [n,[i,j]] of change.links.entries()){
+    if(recent&&!reduced&&g.time-recent.started<n*.62)continue
+    const a=point(i),b=point(j)
+    o+=link(a,b,gold,3,'1 8')
+    for(const d of [a,b])if(visible(d))o+=symbol(d[0],d[1],gold,7)
+   }
+  }
   o+='</g><g>'
   if(pr){
    if(!pr.blocked){
@@ -117,15 +151,27 @@ export function dial(g,W,H,mobile,status,caption,actions,labels,press,margin=[0,
  }
  if(p)for(let key of ['undo','overview'])safe(key,-120,-80,44,44)
  if(!g.anim&&!g.ending){
-  let shown=g.prefs.track&&m!==2,content=shown?ob.title:'目標',size=p||low?14:16,width=min((content.length+2)*size+33,right-left-6)
-  let cy=y+53
-  o+=box(left,cy,width,34,10,ink,.86,gold,.18)+symbol(left+16,cy+17,amber,6)+txt(left+32,cy+22,content,size,cream,'start')+txt(left+width-13,cy+22,shown?'−':'＋',14,gold)
-  safe('track',left,cy-4,width,44)
-  if(!low&&(watch||m===0||zones[at]>0&&!intro(g)&&m!==2)&&!pr){
-   let info=watch?(tools[g.inspect||at]||'金線可走，青菱可操作，灰線尚未接通。'):status.split('\n')[0]
-   o+=txt(left,y+109,cut(info,Math.floor((right-left)/14)),14,watch?ice:cream,'start')
+  const cy=y+50,h=low?45:51,bw=68,w=min(p?310:326,right-left-bw-6)
+  let content=guided?ob.title:'查看任務',size=min(low||p?15:17,Math.floor((w-48)/content.length))
+  const name=ob.stage?'新手任務 '+ob.stage+' / 7':'目前任務'
+  const info=!guided?'旅人手記':!aim?name+' · 尚未接通':name+(aim.arrived?' · 已抵達':' · '+names[aim.next])
+  o+=box(left,cy,w,h,12,ink,.92,gold,.48)
+  const x=left+22,Y=cy+h/2
+  o+=ring(x,Y,14,gold,1)
+  if(aim&&!aim.arrived){
+   const a=[x-aim.x*8,Y-aim.y*8],b=[x+aim.x*10,Y+aim.y*10]
+   o+=line(a,b,gold,2.4)+head(a,b,gold,10)
+  }else o+=symbol(x,Y,aim?ice:gold,7)
+  o+=txt(left+44,cy+(low?16:19),info,13,ice,'start')+txt(left+44,cy+h-7,content,size,cream,'start')
+  safe('track',left,cy,w,h)
+  const bx=left+w+6
+  o+=box(bx,cy,bw,h,12,ink,.92,ice,.45)+glyph('journal',bx+17,Y,ice,20)+txt(bx+44,Y+5,'圖鑑',15,cream)
+  safe('guidebook',bx,cy,bw,h)
+  if(!low&&!pr&&(watch||!ob.stage&&m!==2&&(zones[at]>0||m===0))){
+   const info=watch?(tools[g.inspect||at]||'金線可走，青菱可操作，灰線尚未接通。'):status.split('\n')[0]
+   o+=txt(left,y+122,cut(info,Math.floor((right-left)/14)),14,watch?ice:cream,'start')
   }
- }else safe('track',-80,-80,44,44)
+ }else for(const id of ['track','guidebook'])safe(id,-140,-80,44,44)
  let count=actions.length,bar=p?min(W-128,270):mobile?min(W-184,520):min(W-240,670)
  let rows=p&&count>=3?2:1,cols=Math.ceil(count/rows)||1
  let width=min(count===1?192:count>=3?135:161,Math.floor((bar-(cols-1)*7)/cols)),height=p?47:low?44:52
@@ -136,12 +182,26 @@ export function dial(g,W,H,mobile,status,caption,actions,labels,press,margin=[0,
   o+=box(obsX,obsY,76,45,22,watch?'#185965':ink,.9,ice,.8)+ring(obsX+19,obsY+21,7,ice,1.45)+ring(obsX+19,obsY+21,2,'none',0,ice)+txt(obsX+49,obsY+27,'觀察',14,ice)
   safe('observe',obsX,obsY,76,45)
  }else safe('observe',-120,-120,76,45)
+ if(recent){
+  const x=p?obsX-99:left+406,Y=p?obsY:y+50,h=p||low?45:51
+  o+=box(x,Y,92,h,12,'#103848',.96,ice,.72)+txt(x+46,Y+h/2+5,'查看變化 ›',15,ice)
+  safe('change',x,Y,92,h)
+  if(recent.id==='c'&&recent.next.claw){
+   const mid=W/2,sy=capY-(low?47:62)
+   o+=box(mid-119,sy-14,238,30,12,ink,.92)
+   for(const [i,label] of ['牽引栓','橋軸','倒庭'].entries()){
+    const lit=reduced||g.time-recent.started>=.62*i,X=mid+(i-1)*82
+    if(i)o+=line([X-55,sy],[X-25,sy],lit?gold:dim,2.7,'1 6')
+    o+=txt(X,sy+5,label,14,lit?gold:dim)
+   }
+  }
+ }else safe('change',-140,-80,92,45)
  let text=pr?pr.blocked||'預演 · '+pr.note+'　／　'+upName(pr.p[at].r):watch&&g.inspect?names[g.inspect]+' · '+(tools[g.inspect]||'這裡是通行平台。'):g.offer?'需要一點方向嗎？':caption
- if(!text&&!watch&&!g.survey&&!g.anim&&!g.route.length&&intro(g))text=ob.note
- if(!text&&!watch&&!g.survey&&!g.anim&&!g.route.length&&m===0&&ob.note)text=ob.note
+ if(!text&&!watch&&!g.survey&&!g.anim&&!g.route.length&&guided&&intro(g))text=ob.stage===1?(mobile?'推左下搖桿走路，拖曳空白處轉頭。':'用 WASD 走路，拖曳畫面轉頭。')+(low?'':'沿金線走到大圓環下。'):ob.note
+ if(!text&&!watch&&!g.survey&&!g.anim&&!g.route.length&&guided&&m===0&&ob.note)text=ob.note
  let occupied=[[V[0],V[1]-27,p?41:45,58]]
  for(let [id,x,Y,label,cls] of labels){
-  const isGoal=id===ob.id&&g.prefs.track&&m!==2,ghost=cls.includes('ghost'),here=cls.includes('here'),device=!!options(g.s,id).length
+  const isGoal=id===aim?.next,ghost=cls.includes('ghost'),here=cls.includes('here'),device=!!options(g.s,id).length
   const size=p?14:15,w=label.length*size+(device?37:21),c=ghost?dim:isGoal?gold:device?ice:cream
   x=clamp(x,left+w/2,right-w/2)
   let maxY=(text||watch)?capY-(text&&text.length>Math.floor((right-left-34)/(p||low?14:16))?72:52):mobile&&p?obsY-28:bottom-height-33
@@ -153,7 +213,7 @@ export function dial(g,W,H,mobile,status,caption,actions,labels,press,margin=[0,
    if(b<y+(low?116:135)||a-w/2<left||a+w/2>right||occupied.some(([u,v,r,t])=>Math.abs(u-a)<r+w/2+5&&Math.abs(v-b)<t+23))continue
    x=a;Y=b;valid=true
   }
-  if(!valid||here||pr){safe('pin_'+id,-150,-70,68,44);continue}
+  if(!valid||here||pr||recent?.id==='c'&&Y>capY-108){safe('pin_'+id,-150,-70,68,44);continue}
   occupied.push([x,Y,w/2,22])
   const a=loc(id)
   if(visible(a)&&Math.hypot(x-a[0],Y-a[1])<202){
@@ -166,12 +226,14 @@ export function dial(g,W,H,mobile,status,caption,actions,labels,press,margin=[0,
  }
  for(let [j,a] of actions.entries()){
   let x=start+(width+7)*(j%cols),Y=bottom-(rows-Math.floor(j/cols))*(height+6)+6
-  let active=press===j,bright=!a.blocked&&!!ob.stage&&ob.stage<5&&count===1&&!g.route.length
+  let active=press===j,bright=guided&&!a.blocked&&a.index!==undefined&&a.index===ob.index&&!g.route.length
   let c=bright?ink:a.blocked?'#b7c3ca':cream
   o+=box(x,Y,width,height,12,bright?gold:active?'#296376':ink,.95,a.blocked?dim:gold,a.blocked?.2:.54)
   let extra=a.key&&!mobile?16:0
   if(extra){o+=ring(x+23,Y+height/2,13,bright?ink:gold,1)+txt(x+23,Y+height/2+5,a.key,15,c)}
-  o+=txt(x+width/2+extra,Y+height/2+6,a.label,min(p||low?15:17,Math.floor((width-extra*2-5)/a.label.length)),c)
+  const X=x+width/2+extra
+  o+=txt(X,Y+height/2+(a.short?-2:6),a.label,min(p||low?15:17,Math.floor((width-extra*2-5)/a.label.length)),c)
+  if(a.short)o+=txt(X,Y+height/2+16,a.short,min(13,Math.floor((width-extra*2-6)/a.short.length)),bright?ink:a.blocked?'#ffb7a5':ice)
   safe('act'+j,x,Y,width,height)
  }
  if(g.anim){

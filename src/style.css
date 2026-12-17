@@ -191,6 +191,7 @@ h1 span{color:var(--gold);letter-spacing:.07em}
 .iii #menu .savebox{width:min(85vw,460px);height:100px;background:#0b1b29;border:1px solid #dbbd7f77;border-radius:6px;color:var(--paper);font-size:16px;padding:8px;touch-action:pan-y;-webkit-user-select:text;user-select:text}
 .iii #menu{overflow-y:auto;justify-content:safe center}
 
+body:not(.iii) #guidebook,body:not(.iii) #change{display:none}
 .iii #hud .hit,.iii #mapKeys button{opacity:0;position:fixed;pointer-events:auto;z-index:4;padding:0;border:0}
 .iii #hud .hit:focus-visible,.iii #mapKeys button:focus-visible{opacity:1;outline:2px solid #faf0cb;background:#112534;color:white;border-radius:10px}
 .iii #title .subtitle{font:500 clamp(16px,1.5vw,22px)/1.7 'Songti TC','Noto Serif CJK TC',serif;letter-spacing:.45em;color:#ffdf9c}
@@ -220,3 +221,43 @@ h1 span{color:var(--gold);letter-spacing:.07em}
 @media (prefers-reduced-motion: reduce){.iii *{animation:none!important;transition:none!important}}
 .iii.quiet *{animation:none!important;transition:none!important}
 @media(max-height:510px){.iii #title{gap:0}.iii #title #third{margin:12px auto 4px;min-height:46px}.iii #menu{gap:4px}.iii #title #insignia{margin:0;height:38px}.iii #menu h2{margin:0;font-size:22px}}
+
+/* The handbook scrolls independently of the world, including short landscape screens. */
+.iii #menu .fieldbook{width:min(100%,520px);color:#f8f1dc;text-align:left;background:#092132f5;border:1px solid #d3b77755;border-radius:20px;padding:0 18px 16px;box-shadow:0 22px 80px #05121b80;display:grid;gap:13px;min-width:0;flex:none;grid-template-columns:minmax(0,1fr)}
+.iii #menu .fieldbook>*{min-width:0}
+.iii #menu .fieldbook button{font:inherit;font-size:15px;line-height:1.45;font-weight:500;letter-spacing:.02em;min-height:44px;border-radius:10px;border:1px solid #b2dbde44;padding:8px 12px;background:#153244}
+.iii #menu .fieldbook button:is(:hover,:focus-visible){outline:2px solid #82dcdf}
+.iii #menu .fieldbook .resume,.iii #menu .fieldbook .accent{background:#ffdaa0;color:#0b2634;font-weight:650}
+.iii #menu .fieldbook .minor{background:transparent;color:#b6e6e7}
+.iii #menu .bookHead{display:flex;justify-content:space-between;align-items:center;padding:12px 0 9px;border-bottom:1px solid #82a8bb44;background:#092132;position:sticky;top:0;z-index:2;border-radius:14px 14px 0 0}
+.iii #menu .bookHead strong{font:600 22px/1.4 "Songti TC","Noto Serif CJK TC",serif;letter-spacing:.08em}
+.iii #menu .bookTabs,.iii #menu .bookRow{display:flex;gap:6px}
+.iii #menu .bookRow:empty{display:none}
+.iii #menu .bookTabs button,.iii #menu .bookRow button{flex:1;padding:6px 2px;font-size:15px}
+.iii #menu .bookTabs button{background:none;border:0;border-radius:0;color:#aac2cf;border-bottom:2px solid #345366}
+.iii #menu .bookTabs .current{color:#ffe0a6;border-bottom-color:#ffcf82}
+.iii #menu .fieldbook h3{margin:4px 0 0;font-size:17px;line-height:1.45;color:#ffe0a6}
+.iii #menu .fieldbook p,.iii #menu .fieldbook small,.iii #menu .fieldbook summary{font:400 15px/1.6 -apple-system,"PingFang TC",sans-serif;letter-spacing:0;color:#e1ecee;white-space:normal;text-wrap:pretty;margin:0}
+.iii #menu .fieldbook .chip{display:block;font-size:13px;color:#88e8de;font-weight:600;letter-spacing:.08em}
+.iii #menu .fieldbook .objective{background:linear-gradient(120deg,#164052,#143146);padding:13px 15px;border-radius:12px;display:grid;gap:5px}
+.iii #menu .objective strong{font-size:19px}
+.iii #menu .fieldbook .steps{margin:0;padding:0;list-style:none;display:grid;gap:4px;font-size:15px}
+.iii #menu .steps li{display:flex;gap:11px;align-items:center;padding:6px 8px;line-height:1.5;border-radius:9px;color:#b1c3cc}
+.iii #menu .steps b{display:grid;place-items:center;height:24px;min-width:24px;border-radius:50%;border:1px solid currentColor;font:15px/1 Georgia,serif}
+.iii #menu .fieldbook .complete{color:#86d8cc}
+.iii #menu .steps .now{background:#eed08d1c;color:#ffe0a6}
+.iii #menu .bookGrid{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:11px}
+.iii #menu .fieldbook .tile{text-align:left;display:flex;flex-direction:column;overflow:hidden;align-items:stretch;padding:0 0 10px}
+.iii #menu .tile strong,.iii #menu .op strong{display:block;font-size:16px;padding:7px 10px 0}
+.iii #menu .tile small,.iii #menu .op small{font-size:13px;color:#9ee0db;padding:2px 10px 0;display:block}
+.iii #menu .fieldbook img{display:block;width:100%;aspect-ratio:338 / 208;object-fit:cover;pointer-events:none}
+.iii #menu .banner{position:relative;overflow:hidden;border-radius:12px}
+.iii #menu .banner img{max-height:220px}
+.iii #menu .banner .chip{position:absolute;bottom:0;left:0;color:#ffdfa2;font-size:16px;padding:6px 12px;background:#071826e8;border-radius:0 10px 0 0}
+.iii #menu .fieldbook .fact{display:grid;grid-template-columns:44px 1fr;gap:8px;font-size:15px;line-height:1.6}
+.iii #menu .fact b{color:#8edfd5}
+.iii #menu .fieldbook .op{padding:3px 3px 11px;text-align:left}
+.iii #menu .fieldbook .op:disabled{opacity:.84;cursor:default}
+.iii #menu .fieldbook .op:disabled small{color:#ffb494}
+.iii #menu .fieldbook summary{cursor:pointer;min-height:44px;padding:10px 0;color:#ffdfa2}
+@media(max-width:370px){.iii #menu .fieldbook{padding:0 10px 12px;gap:9px}.iii #menu .bookTabs button{font-size:14px}}

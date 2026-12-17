@@ -1,13 +1,15 @@
 import {mapState,mapView,chartAction,chartClick,glyph} from './chart.js'
 import {intro,tools,keep,goal,hints,relationships,forecast,observation} from './navigation.js'
+import {journal} from './handbook.js'
+import {outcome,stories,lastAction} from './guide.js'
 import {normalize} from './migration.js'
 import {dial} from './overlay.js'
 import {v,cam,ren,shadows,clamp,H} from './world.js'
 import {Passage} from './passage.js'
-import {sidePath,vessels,measure,names,zones,regions,titles,milestone,clues,flow,area,options,nextStep,demands,ready,initial,search,mod} from './instrument.js'
+import {path,sidePath,vessels,measure,names,zones,regions,titles,milestone,clues,flow,area,options,nextStep,demands,ready,initial,search,mod} from './instrument.js'
 import * as sound from './echo.js'
 const $=id=>document.getElementById(id),small=()=>innerWidth<760||matchMedia('(pointer: coarse)').matches
-let margin=[0,0,0,0],lastSvg,readout=[],press=-1
+let lastState,margin=[0,0,0,0],lastSvg,readout=[],press=-1
 let stamp=0,quality=0,scale=ren.soft?.65:1,paused=false,hidden=false,counter=0,changed='',hint=0,reportKey='',epoch=0
 let last=performance.now(),next=last,frames=0
 const timings=[]
@@ -168,7 +170,9 @@ function arm(b,index){
  b.onclick=()=>{cancelPress();if(!used&&!paused)command(index);used=false}
 }
 $('map').onclick=()=>openMap()
-$('track').onclick=()=>{g.prefs.track=!g.prefs.track;if(g.prefs.mode===2)menu('journal');keep(g.prefs)}
+$('track').onclick=()=>menu('journal')
+$('guidebook').onclick=()=>menu('book')
+$('change').onclick=()=>{if(g.result)openMap(0,null,g.result)}
 $('observe').onpointerdown=e=>{e.preventDefault();$('observe').setPointerCapture(e.pointerId);observe(g.prefs.toggle?!g.observe:true)}
 $('observe').onpointerup=$('observe').onlostpointercapture=()=>{if(!g.prefs.toggle&&g.observe)observe(false)}
 $('observe').onpointercancel=()=>observe(false)
@@ -181,6 +185,7 @@ function setPrefs(){
 }
 function extra(page,{eyebrow,title,para,go}){
  const ob=goal(g),p=g.prefs
+ if(journal(page,g,{el,button,menu,close,openMap,setPrefs,mobile:small()}))return true
  if(page==='guide'){
   let key=JSON.stringify([g.at,g.s])
   if(key!==reportKey)hint=0
@@ -189,18 +194,21 @@ function extra(page,{eyebrow,title,para,go}){
   eyebrow('羅盤　'+(hint+1)+' / 4　·　'+['觀察','關係','方向','下一步'][hint])
   title(ob.title);para(h.lines[hint],'hint-card')
   if(hint<3)button(['想了解關係','指出方向','只看下一步'][hint],()=>{hint++;menu('guide')},'word')
+  if(hint<2)button('直接看下一步',()=>{hint=3;menu('guide')})
   if(hint>=2){
    button('在地圖上看',()=>openMap(0,h.id))
-   if(h.id!==g.at)button('朝向機關',()=>{close();g.faceTo(h.id)})
+   const next=path(g.edges,g.at,h.id)?.[1]
+   if(next)button('看向'+names[next],()=>{close();g.faceTo(next)})
   }
   button('帶著提示走',()=>{close();say('羅盤 '+(hint+1)+' / 4 · '+h.lines[hint],10)})
   if(hint>0)button('回到觀察提示',()=>{hint=0;menu('guide')})
   go('回到旅程');return true
  }
- if(page==='journal'){
+ if(page==='notes'){
   eyebrow('旅人手記　·　'+g.count+' 次操作');title(names[g.at]);para(ob.title,'on')
+  if(stories[g.at])para(stories[g.at],'note')
   para(status(),'logline')
-  if(g.s.link)para(g.s.duet?'雙弦橋　下弦門已接通離合臺。':'雙弦銘文　雙輪合，倒庭鳴。雙輪分，左壁應。','on')
+  if(g.s.link)para(g.s.duet?'雙弦橋　下弦門已接通離合臺。':'雙弦橋　兩輪接上時，在倒面撥弦。兩輪分開時，在左牆撥弦。','on')
   const seen=[...new Set(g.visited.map(id=>regions[zones[id]]))]
   para('走過的區域　'+seen.join('、'),'logline')
   let devices=g.visited.filter(i=>tools[i]).map(i=>names[i])
@@ -208,13 +216,11 @@ function extra(page,{eyebrow,title,para,go}){
   let rel=relationships(g)
   if(rel.length)para(rel.map(([, ,s,b])=>s+(b?'（連動）':'（分離）')).join('、'),'logline')
   if(g.memories.length)para('星光回憶　'+g.memories.map(i=>names[i]).join('、'),'on')
-  if(g.stack.length){
-   let old=g.stack.at(-1),act=options(old.s,old.at).find(a=>a.next&&Object.keys(a.next).every(k=>a.next[k]===g.s[k]))
-   if(act)para('上次操作　'+names[old.at]+' · '+act.label,'note')
-  }
+  const last=lastAction(g)
+  if(last)para('上次操作　'+names[last.id]+' · '+options(last.s,last.id)[last.index].label,'note')
   para('待觀察　'+(ob.note||observation(g.s)),'note')
   if(!g.anim&&!g.ending)button('查看機關關係',()=>openMap(3))
-  button('星儀與合軸狀態',()=>menu('atlas'));go('回到旅程');return true
+  button('回旅人手記',()=>menu('journal'));button('查看六項條件',()=>menu('atlas'));go('回到旅程');return true
  }
  if(page==='prefs'){
   eyebrow('只改變引導，不影響旅程進度');title(['探索模式','標準模式','建築師模式'][p.mode])
@@ -258,7 +264,7 @@ function start(fresh=false){
  if(location.hash==='#duet'&&fresh){g.saved=duetStart();fresh=false}
  sound.start();g.start(fresh);document.body.classList.toggle('quiet',g.prefs.reduce);last=performance.now();$('title').hidden=true;$('hud').hidden=false
  $('turns').hidden=true;$('undo').hidden=false;$('pins').hidden=false;changed='';hidden=false;hint=0;close()
- if(location.hash==='#duet'&&g.at==='l'&&!g.s.duet&&g.prefs.mode!==2)say('雙輪合，倒庭鳴。雙輪分，左壁應。找回初始鉸橋。',6)
+ if(location.hash==='#duet'&&g.at==='l'&&!g.s.duet&&g.prefs.mode!==2)say('回初始鉸橋撥弦。兩輪接上用倒面，分開用左牆。',6)
 }
 // The late-game prototype has its own save slot and begins in a reachable
 // component at the clutch. It never replaces a normal chapter save.
@@ -288,9 +294,9 @@ function button(txt,fn,cls='',where){let b=el('button',txt,cls,where);b.onclick=
 function command(i){if(!paused){cancelPress();if(g.observe)observe(false);g.command(i);changed=''}}
 function refresh(){
  let id=g.at,z=g.s.final?5:zones[id],a=g.anim
- let k=[id,g.count,!!a,g.survey,g.route.at(-1),g.memories.length].join('/')
- if(changed===k)return
- changed=k
+ let k=[id,g.count,!!a,g.survey,g.route.at(-1),g.memories.length,g.prefs.mode,g.prefs.guide].join('/')
+ if(changed===k&&lastState===g.s)return
+ changed=k;lastState=g.s
  $('number').textContent=['I','II','III','IV','V','VI'][z]+'  ·  '+titles[z]
  $('name').textContent=regions[z];el('small','　'+names[id]+'  ›','',$('name'))
  $('meter').textContent=a?'':status()
@@ -306,8 +312,10 @@ function refresh(){
    let b=button('',()=>{},a.blocked?'locked':'',dock)
    arm(b,i)
    el('b',acts.length===1?'E':['Q','E','F','V'][i],'',b);b.append(document.createTextNode(a.label))
-   b.title=a.blocked||a.label
-   readout.push({label:a.label,blocked:a.blocked,key:acts.length===1?'E':['Q','E','F','V'][i]})
+   const effect=outcome(g.s,id,a)
+   b.title=a.blocked||'預計效果　'+effect.short
+   b.setAttribute('aria-label',a.label+'。'+b.title)
+   readout.push({label:a.label,index:i,short:effect.short,blocked:a.blocked,key:acts.length===1?'E':['Q','E','F','V'][i]})
   })
  }else button('俯瞰',survey,'',dock)
 }
@@ -317,6 +325,8 @@ export function paint(){
  for(let [id,t] of Object.entries(tags))if(!t.hidden)labels.push([id,Math.round(parseFloat(t.mx)),Math.round(parseFloat(t.my)),t.textContent,t.className])
  let dock=$('dock')
  let acts=g.anim?[]:readout.length?readout:Array.from(dock.children,b=>({label:b.textContent}))
+ const title=goal(g).title
+ if($('track').title!==title){$('track').title=title;$('track').setAttribute('aria-label','任務　'+title)}
  let {svg,boxes}=dial(g,innerWidth,innerHeight,small(),status(),g.time<=stamp?$('caption').textContent:'',acts,labels,press,margin)
  if(lastSvg!==svg||dock.previous!==dock.firstChild){
   dock.previous=dock.firstChild
@@ -343,7 +353,7 @@ function pins(){
   let tag=tags[id];tag.hidden=true
   if(g.anim||g.ending||g.route.length)continue
   if(!all&&(!open.includes(id)||g.speed>.35))continue
-  if(!all&&intro(g)&&goal(g).stage<5&&goal(g).id!==id)continue
+  if(!all&&g.prefs.track&&intro(g)&&goal(g).stage<5&&goal(g).id!==id)continue
   if(g.survey&&!g.observe&&!open.includes(id))continue
   if(all&&!reach.has(id)&&!g.visited.includes(id)&&!relationships(g).some(([a,b])=>a===id||b===id))continue
   if(g.prefs.mode===2&&!all)continue
@@ -356,7 +366,7 @@ function pins(){
   if(!near&&(d.z>1||d.z< -1||Math.abs(d.x)>.93||Math.abs(d.y)>.89))continue
   let point=''
   if(!all&&y>maxY&&Math.abs(d.x)<.24)y=maxY
-  if(d.z>1||d.z< -1){if(all)continue;x=innerWidth*.5;y=maxY+9}
+  if(d.z>1||d.z< -1)continue
   if(x<42)point='‹ ';else if(x>innerWidth-42)point=' ›';else if(y<55)point='↑ ';else if(y>=maxY)point='↓ '
   x=clamp(x,50,innerWidth-50);y=clamp(y,small()?122:111,maxY)
   if(!all&&Math.hypot(x-innerWidth/2,y-innerHeight*.54)<75)x+=x<innerWidth*.5?-85:85
@@ -383,7 +393,7 @@ function menu(page='pause'){
  if(!g.live)return
  if(sheet)closeMap()
  paused=true;release();hidden=false;$('hud').hidden=false
- let pane=$('menu');pane.hidden=false;pane.replaceChildren()
+ let pane=$('menu');pane.hidden=false;pane.replaceChildren();pane.scrollTop=0
  if(page!=='win')sound.pause(true)
  const z=zones[g.at],s=g.s,m=milestone(s)
  let eyebrow=txt=>el('div',txt,'caps'),title=txt=>el('h2',txt),para=(txt,cls)=>el('p',txt,cls),go=txt=>button(txt,close,'word')
@@ -485,7 +495,7 @@ function menu(page='pause'){
  }
  eyebrow('E I D O L O N   /   I I I . 2')
  title(g.done?'初日之階':regions[z]);go('繼續旅程')
- para(small()?'左下搖桿行走。拖曳環視，雙指縮放。長按機關可預演。':'WASD 移動　拖曳環視　滾輪縮放　點地名看地圖\nQ / E / F / V 操作　M 地圖　Tab 觀察　空白鍵俯瞰　H 提示　Z 復原　P 攝影','note')
+ para(small()?'左下搖桿行走。拖曳環視，雙指縮放。長按機關可預演。':'WASD 移動　拖曳環視　滾輪縮放　點地名看地圖\nQ / E / F / V 操作　M 地圖　Tab 觀察　空白鍵俯瞰　H 提示　Z 復原　P 攝影\nT 任務　J 圖鑑　B 回看變化','note')
  let pair=el('div','','pairs')
  const symbols={旅人:'journal',引導:'prefs',星儀:'map',俯瞰:'overview',朝向:'obj',略過:'close',鏡頭:'me',羅盤:'home',重置:'undo',聲音:'sound',畫質:'floor',顯示:'timing',攜帶:'transfer',重新:'undo',回到:'back'}
  const opt=(txt,cb)=>{
@@ -495,10 +505,11 @@ function menu(page='pause'){
   icon.setAttribute('aria-hidden','true')
   icon.innerHTML='<svg width="21" height="21" viewBox="0 0 24 24">'+glyph(id,12,12)+'</svg>'
  }
- opt('旅人手記',()=>menu('journal'));opt('引導與操作',()=>menu('prefs'))
+ opt('旅人手記',()=>menu('journal'));opt('機關圖鑑',()=>menu('book'))
+ opt('操作紀錄',()=>menu('history'));opt('引導與操作',()=>menu('prefs'))
  if(!g.anim&&!g.ending){
   opt('星儀地圖',()=>openMap());opt('俯瞰',()=>{close();survey()})
-  opt('朝向目標',()=>{close();g.faceTo(goal(g).id)})
+  opt('朝向目標',()=>{const target=goal(g).id,next=path(g.edges,g.at,target)?.[1];if(next){close();g.faceTo(next)}else openMap(1,target)})
   if(intro(g))opt('略過開場引導',()=>{g.prefs.guide=false;setPrefs();close();say('已收起引導。可在暫停選單重新開啟。',3)})
  }
  opt('鏡頭歸中',()=>{g.centre();g.survey=false;close()})
@@ -532,6 +543,13 @@ addEventListener('keydown',e=>{
  if(k==='Tab'&&!g.anim){e.preventDefault();tabDown=true;observe(g.prefs.toggle?!g.observe:true);return}
  if(k==='KeyP'){$('hud').hidden=hidden=!hidden;return}
  if(k==='KeyH'&&!g.anim)return menu('guide')
+ if(k==='KeyJ')return menu('book')
+ if(k==='KeyT')return menu('journal')
+ if(k==='KeyB'&&!g.anim){
+  if(g.result)return openMap(0,null,g.result)
+  const last=lastAction(g)
+  return last?openMap(0,null,{...forecast(last.s,last.id,last.index),applied:true}):menu('history')
+ }
  if(k==='KeyM')return openMap()
  if(k==='KeyZ')return g.undo()
  if(k==='KeyR'){g.centre();g.survey=false;return}

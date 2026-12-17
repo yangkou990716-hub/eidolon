@@ -22,7 +22,7 @@ export function demands(s){
  return [
  ['北渠帶動水車',flow(s).power],['雙穹室停在東窗',s.shutter&&s.house===3&&s.rail===2&&s.inside],
  ['迴流臺接回長橋',s.link&&s.return],['螺旋塔降到底層',!s.lift],
- ['月舟倒懸於南，輪軸咬合',s.gear&&!s.orbit&&!s.flip],['水斗停在最高點',s.wheel===2]
+ ['月舟停在南側倒面，兩輪接上',s.gear&&!s.orbit&&!s.flip],['水斗停在最高點',s.wheel===2]
  ]
 }
 export const ready=s=>demands(s).every(a=>a[1])
@@ -129,15 +129,15 @@ export function options(s,id){
  }
  switch(id){
  case 'a':
- if(s.link)cmd(s.sun?'鬆開日銷':'扣上日銷',{sun:1-s.sun},'screw',ready(s)?'':'尚未合軸，點左上的星儀查看各處位置。')
+ if(s.link)cmd(s.sun?'鬆開日銷':'扣上日銷',{sun:1-s.sun},'screw',ready(s)?'':'六個機關還沒對齊。到手記查看缺哪一項。')
  break
  case 'o':
  if(s.sun){cmd('鬆開日銷',{sun:0},'lift');cmd('轉動初日',{roll:2,final:1},'final');break}
- cmd('轉回',{roll:s.roll-1},'hinge',!s.roll?'已抵達長橋這一面。':'',-1)
- cmd('翻轉',{roll:s.roll+1},'hinge',s.roll===2?'已抵達倒庭這一面。':'')
+ cmd('轉回',{roll:s.roll-1},'hinge',!s.roll?'已在正面。按「翻轉」就能走上左牆。':'',-1)
+ cmd('翻轉',{roll:s.roll+1},'hinge',s.roll===2?'已在倒面。按「轉回」回到左牆。':'')
  if(s.link&&s.claw&&!s.duet&&s.roll){
   const aligned=s.gear?s.roll===2:s.roll===1
-  cmd(s.roll===1?'撥左弦':'撥倒弦',{duet:1},'duet',aligned?'':s.gear?'雙輪咬合，弦影落在倒庭。':'雙輪分離，弦影落在左壁。')
+  cmd(s.roll===1?'撥左弦':'撥倒弦',{duet:1},'duet',aligned?'':s.gear?'兩輪相連。請翻到倒面再撥弦。':'兩輪分開了。請轉回左牆再撥弦。')
  }
  break
  case 'c':cmd(s.claw?'脫鉤':'掛鉤',{claw:1-s.claw},'slide');break
@@ -147,25 +147,25 @@ export function options(s,id){
  cmd('逆行',{orbit:mod(s.orbit-1),wheel:mod(s.wheel-s.gear*(s.reverse?-1:1))},'orbit','',-1)
  // The freed yoke has two equal arms. Crossing the zenith rolls both seats.
  if(!s.gear&&(s.orbit===3&&!s.flip||s.orbit===1&&s.flip))
-  cmd('越軸',{flip:1-s.flip,orbit:4-s.orbit},'vault',s.wheel?'對岸沒有水斗平衡橫樑。':'')
+  cmd('越軸',{flip:1-s.flip,orbit:4-s.orbit},'vault',s.wheel?'水斗還沒到底部，不能越軸。':'')
  break
  case 'l':cmd(s.gear?'分離輪軸':'咬合輪軸',{gear:1-s.gear},'wheel')
- if(s.link)cmd('引回月舟',{orbit:3,flip:0},'orbit',s.gear?'先分離輪軸。':s.orbit!==2||!s.flip?'只能從北岸牽引朝上的月舟。':s.lift?'塔身尚未降回下層。':'')
+ if(s.link)cmd('引回月舟',{orbit:3,flip:0},'orbit',s.gear?'先按「分離輪軸」。':s.orbit!==2||!s.flip?'只能從北岸牽引朝上的月舟。':s.lift?'塔身尚未降回下層。':'')
  break
  case 'u':
  for(let d of [-1,1]){
   let wheel=mod(s.wheel+d)
-  cmd(d<0?'逆轉':'順轉',{wheel},'wheel',s.gear?'月舟仍與水斗相連。':wheel===2&&s.water===1?'滿斗過重，無法越過最高點。':'',d)
+  cmd(d<0?'逆轉':'順轉',{wheel},'wheel',s.gear?'先到離合臺按「分離輪軸」。':wheel===2&&s.water===1?'滿水的水斗過不了頂端。試著反向轉。':'',d)
  }break
  case 'p':if(s.water!==2)cmd(s.water?'放水':'裝水',{water:1-s.water},'leaf');break
  case 'j':if(s.water!==2)cmd('灌入中軸',{water:2},'leaf',s.water?'':'水斗仍是空的。');break
  case 't':
- for(let d of [-1,1])cmd(d<0?'下降':'上升',{lift:s.lift+d},'screw',s.water!==2?'中軸沒有水壓。':s.lift+d<0||s.lift+d>2?'已到塔端。':'',d)
+ for(let d of [-1,1])cmd(d<0?'下降':'上升',{lift:s.lift+d},'screw',s.water!==2?'先把水送到空心軸，按「灌入中軸」。':s.lift+d<0||s.lift+d>2?'已經到塔的盡頭。試試另一個方向。':'',d)
  break
  case 'd':cmd(s.reverse?'順齒':'逆齒',{reverse:1-s.reverse},'wheel');break
  case 'g':cmd(s.valve?'導向西渠':'導向北渠',{valve:1-s.valve},'leaf')
  case 'm':case 'k':
- cmd(s.slide?'向南':'向北',{slide:1-s.slide},'slide',id!=='k'&&s.tank===1&&!s.valve&&!s.slide?'滿水的西渠壓住了渡槽。':'')
+ cmd(s.slide?'向南':'向北',{slide:1-s.slide},'slide',id!=='k'&&s.tank===1&&!s.valve&&!s.slide?'西渠還有水。先在分水盤把水引向北渠。':'')
  if(id==='k'&&s.tank===1)cmd(s.siphon?'回灌':'虹吸',{siphon:1-s.siphon},'lift',
    s.siphon||s.slide&&s.valve?'':'虹吸管只在北渠通水時能吸入第一口水。')
  break
@@ -174,7 +174,7 @@ export function options(s,id){
  case 'x':if(!s.gate)cmd('釋放水壓',{gate:1,tank:2,siphon:0},'lift',s.tank!==1?'需要蓄水池的儲壓。':'');break
  case 'room':{
  let dir=(s.inside?-1:1)*(s.hook===2?-1:1),rail=s.rail+(s.hook?dir:0)
- cmd('轉動房屋',{house:mod(s.house+1),rail},'house',!F.power?'北渠已斷流。':rail>2||rail<0?'曲柄頂住軌端。翻面會改變進給方向。':'')
+ cmd('轉動房屋',{house:mod(s.house+1),rail},'house',!F.power?'北渠已斷流。':rail>2||rail<0?'房屋已到軌道盡頭。翻轉內室就能反向移動。':'')
  cmd('翻轉內室',{inside:1-s.inside},'hinge');break}
  case 'key':
  cmd(s.hook?'鬆開曲柄':'直繞',{hook:s.hook?0:1},'screw')
@@ -185,7 +185,7 @@ export function options(s,id){
  case 'hub':if(!s.link)cmd('架起迴廊',{link:1},'link')
  else if(s.lift){
   cmd('洩壓降塔',{lift:0},'screw')
-  cmd('借重捲輪',{lift:0,wheel:mod(s.wheel+(s.reverse?-1:1))},'balance',s.gear?'輪軸連著月舟，無法捲起。':s.lift!==2?'只剩半程落差。':'')
+  cmd('借重捲輪',{lift:0,wheel:mod(s.wheel+(s.reverse?-1:1))},'balance',s.gear?'輪軸連著月舟，無法捲起。':s.lift!==2?'塔要在頂層，降塔時才能帶動水斗。':'')
  }
  break
  }

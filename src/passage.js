@@ -1,9 +1,9 @@
 import {ground,locate,tread} from './support.js'
-import {preferences,goal,intro,deltaOf,interpolate,tools} from './navigation.js'
+import {preferences,intro,deltaOf,interpolate,tools,forecast} from './navigation.js'
 import {normalize} from './migration.js'
 import {exposure} from './light.js'
 import {T,cam,scene,v,PI,H,clamp,smooth,mix,render,ren,group,halo} from './world.js'
-import {names,zones,initial,regions,flow,poses,bridges,area,options,milestone,ready,mod} from './instrument.js'
+import {names,zones,initial,regions,flow,poses,bridges,area,options,milestone,mod} from './instrument.js'
 import {build} from './cosmos.js'
 import {traveler} from './pilgrim.js'
 import * as sound from './echo.js'
@@ -17,6 +17,7 @@ function read(){try{let data=JSON.parse(localStorage.getItem(key));normalize(dat
  if(names[data.at]&&Object.keys(initial).every(k=>Number.isInteger(data.s[k])))return data}catch{}}
 export class Passage{
  constructor(notify=()=>{}){
+  this.rehearsal=location.hash==='#duet'
   this.prefs=preferences();this.say=notify;this.city=build();this.pilot=traveler(true);this.saved=read()
   this.time=0;this.live=false;this.stack=[];this.memories=[];this.phase=0;this.survey=false;this.wide=0;this.anim=null
   this.stick=[0,0];this.keys={};this.bearing=0;this.yaw=0;this.pitch=.52;this.zoom=17;this.cy=0;this.cp=.52;this.cz=17
@@ -38,6 +39,7 @@ export class Passage{
   this.intro=d||this.prefs.reduce?0:1.85;this.save();this.say(d?'已回到上次停留的地方。':'',2.4)
  }
  resetTo(d){
+  this.result=null
   this.offer=false;this.lastMove=this.time;this.cooldown=0;this.mistakes=0;this.trail=[];this.preview=null;this.inspect=null;this.observe=false;this.assisted=0
   this.pending=null;this.aimExit=null;this.watch=0;this.odometer=0;this.at=d.at;this.s=d.s;if(!this.s.final)this.won=false;this.count=d.count||0;this.anim=null;this.route=[];this.ending=0;this.done=false
   this.p=poses(this.s);this.edges=bridges(this.s);this.ground=ground(this.p,this.edges,this.city.nodes,this.s);this.pos=pt(this.p[this.at]);this.face=0;this.speed=0
@@ -50,19 +52,13 @@ export class Passage{
   if(!this.visited.includes(i)){
    this.progress()
    this.visited.push(i)
-   const text={
-    o:'橋身共有三個停點。',w:'石壁上刻著另一座庭院的輪廓。',c:'牽引栓通向橋下那條軌道。',b:'上方的石廊，如今懸在你的腳下。',
-    y:'八刻水，兩口鐘。將水分成相等的兩份。',cup5:'滿則止，空亦止。三座浮鐘跟著水位升降。',v:'南端接長橋，西邊的空廊仍在等待。',n:'月舟能沿環公轉，也能繞自己的軸翻面。',l:'銅鏈繃緊時，水斗會追隨月舟。',u:'一邊是泉口，另一邊是空心軸。',t:'塔身每升一層，出口就轉過一個直角。',d:'逆齒也牽著花園西側的舊吊索。',
-    g:'一座渡槽，兩條河床。',r:'合上蓄池，水離開後，壓力仍在。',i:'橋下的底閘比這裡更低。',k:'對岸那圈水痕，低了整整一層。',bolt:'配重的另一端，正繫在你腳下。',door:'北渠的水輪正推動整座房屋。',room:'一面朝內，一面朝外。牆上有兩個不同的開口。',key:'直索向內進給，交叉索向外進給。另一端牽著天井。',out:'那扇窗外，就是你走過的星儀。',
-    hub:'遠處那道光，是長橋的背面。',arc:'原來，這一路都在同一座橋下。',end:'風停了。'
-   }[i]
-   if(text&&!intro(this))this.say(text,4.6)
+   if(!intro(this)&&tools[i]&&this.prefs.mode!==2)this.say(tools[i],4.6)
    if(['chime','z'].includes(i)&&!this.memories.includes(i)){
     this.memories.push(i);sound.memory(i==='chime'?0:3);this.say(i==='chime'?'雙星鐘樓  ·  旅人舉起手，天上的星也舉起了手。':'棲星庭  ·  原來每一盞星光，都有人在等。',8)
    }
   }
   if(this.s.link&&!this.s.duet&&this.prefs.mode!==2&&(i==='l'||i==='o')&&!this.s.sun)
-   this.say('雙弦銘文　雙輪合，倒庭鳴。雙輪分，左壁應。',4.8)
+   this.say(this.s.gear?'兩輪相連。在初始鉸橋的倒面撥弦。':'兩輪分開。在初始鉸橋的左牆撥弦。',4.8)
   this.save()
  }
  progress(){this.offer=false;this.mistakes=0;this.lastMove=this.time;this.trail=[]}
@@ -131,7 +127,8 @@ export class Passage{
   this.route=[];this.speed=0;this.say('',0)
   let delta=deltaOf(s,next)
   this.manual=false
-  this.anim={label:a.label,age:0,duration:time,kind,delta,next,old:this.p,newp:poses(next),e0:this.edges,e1:bridges(next),ease:0,fraction:0,start:this.pos.clone(),sy:this.yaw,sp:this.pitch,sz:this.zoom}
+  this.result=null
+  this.anim={index:acts.indexOf(a),label:a.label,age:0,duration:time,kind,delta,next,old:this.p,newp:poses(next),e0:this.edges,e1:bridges(next),ease:0,fraction:0,start:this.pos.clone(),sy:this.yaw,sp:this.pitch,sz:this.zoom}
   if(kind==='hinge'||kind==='final'||kind==='vault'){this.survey=false;this.yaw=0}
   sound.motion(Math.min(time,7.5),time>3)
   sound.coupling(({vault:'orbit',swing:'slide',balance:'lift',hinge:'wheel',final:'screw',link:'slide',duet:'slide',house:'orbit',pour:'leaf'})[kind]||kind,this.pos.x/50,time)
@@ -159,31 +156,10 @@ export class Passage{
    if(milestone(s)<milestone(this.s))this.progress()
    if(!this.manual&&this.aimExit&&this.prefs.mode!==2)this.faceTo(this.aimExit)
    this.save();sound.bell([392,293.66,329.63,246.94,440,523.25][zones[this.at]],0,.054)
-   let msg=''
-   if(a.kind==='vault')msg='同一根軸，也能把你從倒庭送到正面。'
-   if(!s.claw&&this.s.claw)msg='掛鉤已扣住倒庭。打開地圖查看連動。'
-   if(this.at==='o'&&this.s.roll===1&&!this.s.claw)msg='牆變成了地板。沿金線走到側廊。'
-   if(this.at==='o'&&this.s.roll===2)msg=this.s.claw?'倒庭滑到橋前了。':'對面還有一段空隙。'
-   if(!this.s.claw&&this.at==='c')msg='牽引栓已鬆開。'
-   if(a.kind==='pour'&&this.s.v8===4&&this.s.v5===4)msg='雙星平衡。三刻壺旁的鐘橋已接通。'
-   if(s.water!==2&&this.s.water===2)msg='中軸充水，螺旋塔已解鎖。'
-   if(!s.siphon&&this.s.siphon)msg='北渠的水留在下層。抬頭看看上方的渡槽。'
-   if(a.kind==='balance')msg='塔身落下，水斗沿著銅鏈移了一格。'
-   if(a.kind==='swing')msg='牆變成了船。東窗已在腳下。'
-   if(s.tank!==this.s.tank)msg=this.s.gate?'底閘已開。水車需要北渠持續供水。':'水已封存。西渠的重量仍壓著渡槽。'
-   if(!flow(s).power&&flow(this.s).power)msg='水車轉了。雙穹之屋的天窗已開。'
-   if(!s.link&&this.s.link)msg='迴廊已接通。點左上角檢查合軸條件。'
-   if(ready(this.s)&&!ready(s))msg='所有銅環已對齊。回到白石長橋。'
-   if(a.kind==='duet'){
-    msg='雙弦橋亮起了。下弦門和離合臺之間多了一條路。'
-    sound.bell(659.25,.15)
-   }
-   if(final)msg='天階已展開。'
-   if(!msg&&!intro(this)){
-    let edge=a.e1.find(([i,j])=>!a.e0.some(([q,k])=>i===q&&j===k))
-    if(edge)msg=names[edge[0]]+'與'+names[edge[1]]+'已接通。'
-   }
-   if(msg&&(!intro(this)||this.prefs.guide))this.say(msg,4)
+   const change=forecast(s,this.at,a.index)
+   this.result={...change,applied:true,started:this.time}
+   if(a.kind==='duet')sound.bell(659.25,.15)
+   this.say(change.note,6)
    return this.s
   }
   return p

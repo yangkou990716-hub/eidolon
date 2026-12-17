@@ -10,13 +10,17 @@
 
 詳見 [AGENTS.md](AGENTS.md)。
 
+## 側廊與截圖回歸
+
+[正式首頁](https://yangkou990716-hub.github.io/eidolon/?v=125c7e281) 對應單檔 Git blob `125c7e28160d159d4d3b468f01d85817064149ec`。#10 自動測試在側廊分別停 0、0.2、0.5 和 1 秒，預設鏡頭維持 0°，四組都能按 D 走到牽引栓。另測試觸控搖桿、手動拖曳、R 回正與掛鉤後原路返回。#11 的第 16 個場景以搖桿輸入完成，已納入 `npm test`。用 [III.1 基準](https://github.com/yangkou990716-hub/eidolon/tree/fdc8cfe43581d7d49c19a80a84339067b28d26b4/src) 產生[同機位對照](docs/issue-8/16-receding.jpg)，左為 III.1，右為本版。
+
 ## Issue #8 的操作與驗收
 
-[新手任務試玩](https://yangkou990716-hub.github.io/eidolon/guide/index.html?v=6bf8152) 使用獨立存檔，方便從頭測試。[檢查畫面和驗收步驟](docs/issue-8/) 涵蓋七步引導、預演與實際結果、機關圖鑑和復原。沿用 #4 的新手盲測方式，請分開記錄自動測試、iPhone 16e Safari 和真人回饋。
+[新手任務舊版對照](https://yangkou990716-hub.github.io/eidolon/guide/index.html?v=6bf8152) 使用獨立存檔，保留 #10 修正前的轉鏡行為。測試目前版本請用正式首頁。[檢查畫面和驗收步驟](docs/issue-8/) 涵蓋七步引導、預演與實際結果、機關圖鑑和復原。沿用 #4 的新手盲測方式，請分開記錄自動測試、iPhone 16e Safari 和真人回饋。
 
 ## 雙弦橋已上線
 
-[正式首頁](https://yangkou990716-hub.github.io/eidolon/?v=1df1c82) 使用 [ecbd067](https://github.com/yangkou990716-hub/eidolon/commit/ecbd06747805ec62fb43d2898d1fc740cfc6be17) 的 `dist/index.html`，發佈提交為 [1df1c82](https://github.com/yangkou990716-hub/eidolon/commit/1df1c82ebb2c534237efcbfd0f8ecf05784eb21c)。標題仍顯示 III.2。兩種重力解法、進度遷移和復原步驟見[雙弦橋紀錄](docs/issue-5/)。
+先前雙弦橋版本使用 [ecbd067](https://github.com/yangkou990716-hub/eidolon/commit/ecbd06747805ec62fb43d2898d1fc740cfc6be17) 的 `dist/index.html`，發佈提交為 [1df1c82](https://github.com/yangkou990716-hub/eidolon/commit/1df1c82ebb2c534237efcbfd0f8ecf05784eb21c)。標題仍顯示 III.2。兩種重力解法、進度遷移和復原步驟見[雙弦橋紀錄](docs/issue-5/)。
 
 [實機及新手驗收](docs/issue-4/) 仍待補測。保留 `trial/` 的原始測試基準及 `duet/` 的獨立預覽。正式首頁用 `#duet` 開支線時，試玩進度與主線分開儲存。
 

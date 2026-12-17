@@ -151,7 +151,11 @@ export function living({root,nodes,events,drum,sail,hframe}){
    for(let y of [-14,-5,1])m.cyl(ox,0,y,0,3.41,1.71,12).cyl(brass,0,y+.9,0,3.51,.23,12)
    m.cyl(bronze,0,8,0,1.36,16,8).cyl(iron,0,16,0,2.57,3,8)
    let a=place(m,x,-16,z)
-   events.push((s,t)=>a.position.y=-26+6*cos(t*.41+j+H*s.orbit)+s.water*2)
+   // The moving piston at (-25,-49) used to rise through the inverted
+   // clutch. Its cap reaches 17.5 m above the pivot. Reserve 3.5 m for
+   // the walking surface, the traveller and the camera at maximum lift.
+   const pivot=d<0&&j===1?-31:-26
+   events.push((s,t)=>a.position.y=pivot+6*cos(t*.41+j+H*s.orbit)+s.water*2)
   }
  }
  let pit=new Batch();lightwell(pit,0,-50,31,32);place(pit,0,-13,0)
@@ -163,7 +167,7 @@ export function living({root,nodes,events,drum,sail,hframe}){
   events.push((s,t)=>a.rotation.y=(i%2?-1:1)*(.047*t+s.wheel*.62+s.orbit*.44))
  }
  // Hanging orchards with split waterfalls, blossoms and exposed roots.
- for(let [x,y,z,h] of [[9,20,-94,9],[-6,20,-104,8],[-19,20,-89,7],[-29,21,-104,11],[-8,21,-80,6],[-31,20,-82,9],[-34,14,-92,7],[-19,14,-106,7],[-5,14,-93,6]]){
+ for(let [x,y,z,h] of [[9,20,-94,9],[-6,20,-104,8],[-20,20,-92,7],[-29,21,-104,11],[-8,21,-80,6],[-31,20,-82,9],[-34,14,-92,7],[-19,14,-106,7],[-5,14,-93,6]]){
   let b=new Batch(),down=y<17
   b.save(0,0,0,0,0,down?PI:0)
   b.cyl(0x304644,0,-1.82,0,1.26,3.6,9,3.17).cyl(jade,0,-.38,0,3.21,.7,12)
@@ -357,7 +361,7 @@ export function lanterns(nodes){
   const s=g.s,lit=g.s.water===2,age=g.reply?g.time-g.reply.at:Infinity
   const power=flow(s).power
   const pulse=!g.prefs.reduce&&age>.26&&age<1.28?Math.max(0,sin((age-.26)*TAU/.51)):0
-  firstSteps.visible=tracks.visible=!!(s.roll===2&&s.claw&&!s.final&&!g.anim?.delta?.roll)
+  firstSteps.visible=tracks.visible=!!(s.roll===2&&s.claw&&(!s.study||s.channel)&&!s.final&&!g.anim?.delta?.roll)
   mirror.visible=pool.visible=power
   pipe.visible=lit
   pipe.scale.setScalar(1+(g.reply?.key==='pipe'?pulse*.16:0))

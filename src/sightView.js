@@ -12,14 +12,19 @@ export function sightView(g,W,H,mobile,margin){
   let w=Math.min(W-22,label.length*15+28)
   return box(cx-w/2,cy-17,w,34,12,ink,.92)+txt(cx,cy+5,label,Math.min(15,(w-22)/label.length),c)
  }
- svg+=panel(y+18,'分水盤　／　對景接橋',gold)
+ svg+=panel(y+18,s.parallax?(s.station==='f'?'北渠高臺':'分水盤低臺')+'　／　三環斜橋':'分水盤　／　對景接橋',gold)
  const blocked=s.blocked
+ const joined=b=>s.parallax?g.s.lens===2-b.index:g.s.slide===b.index
  const help=blocked||(!bank?(mobile?'左右拖曳，讓準星套住對岸的環':'拖曳或按 A、D，讓準星套住對岸的環'):
-  bank.index===g.s.slide?'這一岸已接通，轉向另一側':s.held?'放開後保持對準，渡槽就會移動':'渡槽正在鎖定'+bank.name)
+  bank.gap>.035?'三環錯開，換到另一座圓臺再看':joined(bank)?'此岸已接通':s.held?'放開後保持對準，渡槽就會移動':(s.parallax?'三環重疊 · 斜橋接向':'渡槽正在鎖定')+bank.name)
  svg+=panel(y+57,help,blocked?'#ffbba0':ice)
  for(const p of s.banks){
   let [x,h]=project(p.far),[u,v]=project(p.near)
-  const connected=g.s.slide===p.index,c=connected?gold:ice
+  const connected=joined(p),c=connected?gold:ice
+  if(s.parallax){
+   const m=project(p.middle)
+   svg+=line([x,h],m,gold,2,'4 4')+line(m,[u,v],gold,2,'4 4')+ring(...m,size*.45,gold,2)
+  }
   const label=p.name+(connected?' · 已接通':'')
   const w=label.length*7+16
   if(x<0||x>W){

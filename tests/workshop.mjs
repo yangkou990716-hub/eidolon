@@ -1,0 +1,213 @@
+import assert from 'node:assert/strict'
+import {install,load,ready,$,emit,resize,compose} from './runtime.mjs'
+import {journeyStart,options,search,bridges,path,poses} from '../src/instrument.js'
+import {forecast,has} from '../src/navigation.js'
+import {lastAction} from '../src/guide.js'
+install()
+const {ui}=await load('interface.js'),{g}=ui
+const {cam,v,ren}=await load('world.js')
+await ready()
+const key='eidolon.infinite.3',view=$('view'),storage=()=>localStorage.getItem(key)
+const stops=new Map()
+let state=journeyStart
+for(const [id,k] of search(state,'a').list){
+ const action=options(state,id)[k]
+ if(!stops.has(action.label))stops.set(action.label,{at:id,s:state})
+ state=action.next
+}
+function tapKey(code){emit('keydown',code);emit('keyup',code)}
+function place(label,id){
+ const {at,s}=stops.get(label)
+ g.saved={at:id||at,s,count:18,visited:['a','o','c','n','l','g'],stack:[],mem:[]}
+ ui.start();g.keys={};g.stick=[0,0];g.manual=true;g.intro=0;g.step(.04)
+ draw()
+}
+let hz=30
+function tick(t){for(let i=0;i<Math.round(t*hz);i++)g.step(1/hz)}
+function finish(){
+ for(let i=0;g.anim||g.pending;i++){
+  assert(i<hz*20,'stalled '+g.at)
+  if(g.anim)assert(!g.locate(g.pos.clone()))
+  g.step(1/hz)
+ }
+ assert(g.locate(g.pos.clone()));g.step(1/hz);draw()
+}
+function draw(){
+ ui.refresh();ui.pins()
+ const d=ui.paint()
+ assert(!/NaN|undefined|Infinity/.test(d.svg))
+ return d
+}
+async function shot(name){
+ if(!process.env.SHOTS)return
+ ren.setPixelRatio(1);ren.setSize(innerWidth,innerHeight,false)
+ g.photo(true)
+ await (await compose(draw().svg)).jpeg({quality:88}).toFile(process.env.SHOTS+'/'+name+'.jpg')
+}
+function act(label){
+ const {boxes}=draw()
+ const i=$('dock').children.findIndex(b=>b.textContent.includes(label))
+ assert(i>=0,'missing '+label+' at '+g.at)
+ const b=$('dock').children[i],[,left,top,w,h]=boxes.find(([k])=>k==='act'+i)
+ if(b.onpointerdown){
+  b.getBoundingClientRect=()=>({left,top,right:left+w,bottom:top+h})
+  const e={pointerType:'touch',isPrimary:true,pointerId:8,clientX:left+w/2,clientY:top+h/2,timeStamp:0}
+  b.onpointerdown(e);b.onpointerup({...e,timeStamp:75})
+ }
+ b.click();finish()
+}
+function transfer(){
+ const before=structuredClone(g.snapshot()),depth=g.stack.length
+ ui.menu('transfer')
+ $('menu').children.find(x=>x.textContent==='讀入並取代進度').click()
+ assert(!ui.paused);assert.deepEqual(g.snapshot(),before);assert.equal(g.stack.length,depth)
+ g.step(.1);draw()
+}
+ui.start(true)
+// First and last switch share a label. Use the actual post-hook snapshot.
+g.resetTo({at:'o',s:{...journeyStart,roll:1,claw:1},count:2})
+tick(.5);act('翻轉');assert(!has(g.edges,'o','b'));assert(!g.signals.includes('court'))
+transfer();tapKey('KeyZ');assert.equal(g.s.roll,1)
+act('切換導軌');act('翻轉');assert(has(g.edges,'o','b'));transfer()
+assert.equal(g.city.workshop.ball.position.x,.93)
+place('穿過水面');act('穿過水面');assert(g.s.mirror);transfer()
+assert(!has(g.edges,'i','h'));act('移動支架')
+await shot('reflection')
+act('浮回水面');assert(has(g.edges,'i','k'));g.undo();assert(g.s.mirror)
+act('移動支架');act('浮回水面');assert(!has(g.edges,'i','k'))
+place('進入模型');assert(!has(g.edges,'room','out'))
+act('進入模型');transfer();assert(g.s.small&&g.pilot.root.scale.x<.2)
+await shot('inside')
+act('抽出窗榫');assert(!has(g.edges,'room','out'));act('回到房間')
+assert(has(g.edges,'room','out'));assert.equal(g.pilot.root.scale.x,1)
+g.undo();assert(g.s.small&&g.s.latch);transfer()
+place('轉動房屋');act('進入模型')
+assert(!g.command(3));act('轉動房屋');assert.equal(g.s.house,1)
+act('回到房間');assert.equal(g.s.house,1)
+place('扣上日銷');act('扣上日銷')
+assert(options(g.s,'o')[1].blocked)
+console.log('Wrong plate, two reflections, model scale, latch, transfer, undo and final interlock passed')
+
+// Both balconies use the same physical sights. The wrong pair must not snap.
+for(const [w,h] of [[390,844],[844,390],[1366,768]]){
+ resize(w,h)
+ for(const at of ['g','f']){
+  const low=at==='g',other=low?'e':'r'
+  place('借壓拉槽',at)
+  const before=storage()
+  tapKey(low?'KeyV':'KeyF');assert(g.sight.parallax)
+  const drag=(type,dx)=>view['onpointer'+type]({pointerId:2,clientX:w/2+dx,clientY:h/2})
+  drag('down',0);drag('move',low?-69:69);drag('up',low?-69:69);tick(1)
+  assert(g.sight.selected.gap>.035);draw()
+  tapKey('Escape');assert.equal(storage(),before)
+  act('三環斜橋')
+  if(w===390){drag('down',0);drag('move',low?65:-65);drag('up',low?65:-65)}
+  else{
+   const key=low?'ArrowRight':'ArrowLeft'
+   emit('keydown',key);tick(.36);emit('keyup',key)
+  }
+  tick(.35);if(w===390)await shot('sight-'+at)
+  tick(.4);finish()
+  assert(has(g.edges,at,other));assert.equal(lastAction(g).access,'sight')
+  transfer();assert(has(g.edges,at,other))
+  const dest=g.p[other],dir=v(dest.x,dest.y,dest.z).sub(g.pos).normalize()
+  g.cy=g.yaw=.83;g.manual=true;dir.applyAxisAngle(v(0,1,0),-g.cy)
+  g.stick=[dir.x,dir.z];tick(6);g.stick=[0,0]
+  assert.equal(g.at,other);assert(g.locate(g.pos.clone()))
+  g.undo();assert(!has(g.edges,at,other))
+ }
+}
+console.log('Two balconies, three viewports, cancellation, keyboard, touch, walking and undo passed')
+resize(390,844)
+const pad=$('wheelPad')
+function dragWheel(dx,cancel=false){
+ const [,left,top,w,h]=draw().boxes.find(([k])=>k==='wheelPad')
+ pad.getBoundingClientRect=()=>({left,top,right:left+w,bottom:top+h})
+ const e={pointerId:6,clientX:left+w/2,clientY:top+h/2}
+ const move={...e,clientX:e.clientX+dx}
+ pad.onpointerdown(e);pad.onpointermove(move)
+ assert(g.preview);draw()
+ const result=g.preview
+ if(cancel)pad.onpointercancel(move)
+ else pad.onpointerup(move)
+ finish();assert(!g.preview)
+ return result
+}
+place('逆行換岸')
+const original=storage(),yaw=g.yaw
+assert.equal(dragWheel(46,true).next.wheel,2);assert.equal(storage(),original)
+assert.equal(g.yaw,yaw);dragWheel(-60);assert.equal(g.s.orbit,3);assert.equal(g.s.wheel,0)
+place('分離輪軸');dragWheel(0);assert(!g.s.gear)
+place('越軸換岸');dragWheel(60);assert.equal(g.s.wheel,0)
+place('裝水','u');g.s={...g.s,water:1};g.save()
+assert(dragWheel(55).blocked);assert.equal(g.s.wheel,1)
+dragWheel(-55);assert.equal(g.s.wheel,0)
+console.log('Wheel drag, coupling, cancel and overweight stops passed')
+
+// Two manual walks from exactly the same starting point. On playback the
+// second traveller moves to the other end of the platform and waits.
+for(hz of [12,30,60]){
+ place('折回','out');g.prefs.reduce=hz===12
+ const old=storage()
+ const move=(x,z,t)=>{
+  if(hz===30){
+   $('stick').onpointerdown({pointerId:3,clientX:54+x*35,clientY:innerHeight-64+z*35})
+   tick(t);$('stick').onlostpointercapture()
+  }else{
+   const k=x?'KeyD':'KeyW';emit('keydown',k);tick(t);emit('keyup',k)
+  }
+  tick(.35)
+ }
+ act('錄製殘影');move(1,0,1.42);assert.equal(g.at,'turn');tick(2)
+ act('折回');assert.equal(g.partner.mode,'ready');assert.equal(g.at,'out')
+ assert.equal(storage(),old)
+ act('回放');tick(1);assert(!g.command(0))
+ ui.menu();assert(ui.paused);ui.close()
+ tick(7);assert.equal(g.partner.mode,'ready');assert.equal(storage(),old)
+ tapKey('KeyX');move(1,0,1.42);move(0,-1,.41)
+ assert(g.partner?.ghost)
+ if(hz===30)await shot('echo')
+ tick(2);finish()
+ assert(g.s.return&&g.s.link);assert.equal(g.stack.length,1)
+ assert.equal(lastAction(g).access,'echo')
+ g.undo();assert(!g.s.return&&!g.s.link&&!g.partner)
+ place('折回','out');tapKey('KeyX');tick(.2);tapKey('KeyZ')
+ assert(!g.partner);assert.equal(g.at,'out')
+}
+console.log('10 s echo, failed and successful sync at 12/30/60 Hz, input ownership and undo passed')
+
+// Replay both choices from the identical new-game snapshot. The original
+// detours remain legal. Use the live walking solver at a fixed 30 Hz and
+// separate time spent moving from time spent waiting for mechanisms.
+hz=30
+function measure(label,steps){
+ place(label)
+ let metres=0,walking=0,waiting=0
+ for(const [dest,action] of steps){
+  const via=path(bridges(g.s),g.at,dest)
+  assert.equal(via.at(-1),dest)
+  g.route=via.slice(1)
+  while(g.route.length){
+   const last=g.pos.clone()
+   g.step(1/hz);walking++
+   metres+=g.pos.distanceTo(last)
+   assert(walking<hz*40&&g.locate(g.pos.clone()))
+  }
+  assert.equal(g.at,dest)
+  if(!action)continue
+  const k=options(g.s,dest).findIndex(a=>a.label===action)
+  assert(k>=0&&g.command(k))
+  while(g.anim||g.pending){g.step(1/hz);waiting++;assert(waiting<hz*10)}
+ }
+ const seconds=n=>+(n/hz).toFixed(2)
+ console.log(label,{metres:+metres.toFixed(2),walk:seconds(walking),wait:seconds(waiting),total:seconds(walking+waiting)})
+ return {s:g.s,at:g.at,metres,frames:walking+waiting}
+}
+for(const [label,classic,shortcut] of [
+ ['拉開斗底',[['j','灌入空心軸'],['u']],[['u','拉開斗底']]],
+ ['借壓拉槽',[['g','水流轉向北渠'],['g','渡槽往北移'],['h']],[['r','借壓拉槽'],['h']]]
+]){
+ const before=measure(label,classic),after=measure(label,shortcut)
+ assert.deepEqual(before.s,after.s);assert.equal(before.at,after.at)
+ assert(before.metres>after.metres&&before.frames>after.frames)
+}

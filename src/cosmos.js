@@ -2,6 +2,7 @@ import {profile,widthOf,steps,pierRadius} from './support.js'
 import {doorway} from './portals.js'
 import {tools,intro} from './navigation.js'
 import {area,options} from './instrument.js'
+import {buildWorkshop} from './workshop.js'
 import {living,lanterns} from './living.js'
 // Sculpture and motion. Transformations are sampled from the same parametric
 // model as the walk graph, including the nested moon, rail, cabin and hinge.
@@ -46,9 +47,12 @@ function cypress(b,x,y,z,h,seed){
 function plant(b,x,y,z,n=13){
  for(let j=0;j<n;j++)b.box(j%3?leaf:0x91ac69,x+.094*sin(j*2),y-.148*j,z+.08*cos(j),.19,.29,.06,j*1.4,j%2?.63:-.72)
 }
-function leaves(b,r,count,clearSockets=false){
+function leaves(b,r,count,clearSockets=false,id){
  polar(count,(a,j)=>{
  if(clearSockets&&Math.min(Math.abs(r*cos(a)),Math.abs(r*sin(a)))<1.5)return
+ // Leave open the quadrants where the diagonal spans pass over a rim.
+ if(id==='g'&&sin(a)<0||id==='e'&&sin(a)>0&&cos(a)>0||
+    id==='f'&&sin(a)<0&&cos(a)>0||id==='r'&&sin(a)>0&&cos(a)<0)return
  b.save(0,0,0,0,a)
  b.ball(j%2?leaf:0x75a054,0,.02,r,.62,.39,.46,7)
  if(!(j%3))b.ball(j%2?0xe88632:0xffbd53,.14,.3,r,.2,.22,.23,7)
@@ -112,11 +116,13 @@ function tile(id,parent){
  }
  if(['m','g','s','r','f','e','z'].includes(id)){
  for(let k of sides){
+  // Leave the diagonal landing clear on both orientations of the splitter.
+  if((id==='g'||id==='f')&&k<0||id==='e'&&k>0)continue
   solid(g,k*1.97,1.63,.35)
   pine(b,k*1.97,.1,1.63,2.3+sin(id.charCodeAt(0)+k)*.86)
   plant(b,k*2.47,.16,1.76,15)
  }
- if(id!=='m')leaves(b,2.91,17,true)
+ if(id!=='m')leaves(b,2.91,17,true,id)
  }
  if(['w','m','k','b','door','room','x'].includes(id)){
  for(let k of sides)for(let j of sides){
@@ -613,7 +619,7 @@ export function build(){
   if(!tools[id])continue
   // Leave clearance around the cypresses and the water gauge on the jars.
   const side=['g','m','r','e'].includes(id)?-1:1
-  const x=['g','m','r','e'].includes(id)?1.82:1.99,z=side*1.3
+  const x=id==='r'?-1.82:['g','m','e'].includes(id)?1.82:1.99,z=side*1.3
   solid(nodes[id],x,z,.39,s=>!!options(s,id).length)
   const m=id==='c'?sample:sample.clone()
   if(id!=='c')nodes[id].add(m)
@@ -631,6 +637,7 @@ export function build(){
   let glow=i%3===0?halo(chain,.55,0,2.14,1.67,0xffbb4a,.66):null
   linksOn.push({m,glow})
  }
+ const workshop=buildWorkshop(root,nodes)
  const replyLights=lanterns(nodes)
  let shown,priorAt,lit=0
  function guide(g,dt){
@@ -697,6 +704,7 @@ export function build(){
   if(key==='room'){g.rotation.z=PI+s.inside*PI;continue}
   g.position.set(x,y,z);g.rotation.set(0,(key==="g"?-a:a)*H,r*H,'ZYX')
  }
+ workshop.update(s,id)
  socket.position.y=s.vaultY||0
  for(let bar of struts){bar.position.y=(socket.position.y+3.6)/2;bar.scale.y=.5+abs(socket.position.y-3.6)}
  sail.rotation.y=s.orbit*H;wheel.rotation.x=-s.wheel*H
@@ -751,12 +759,23 @@ export function build(){
    if(q.distanceTo(foot)<4.5||dest&&q.distanceTo(dest)<1)protectedFloor.add(n.children[0])
   }
   root.traverseVisible(m=>{
+   // Glows use additive sprites, outside the mesh cutaway shader. Fade
+   // them before their projected radius can fill the frame at the eye.
+   if(m.isSprite){
+    const distance=center.setFromMatrixPosition(m.matrixWorld).distanceTo(eye)
+    m.scale.setScalar((m.userData.diameter??=m.scale.x)*smooth((distance-.7)/2.4))
+    return
+   }
    if(!m.isMesh||!m.layers.mask||!m.geometry.attributes.tint)return
    let g=m.geometry
    if(!g.boundingSphere)g.computeBoundingSphere()
    let r=g.boundingSphere.radius*m.matrixWorld.getMaxScaleOnAxis()
    let p=center.copy(g.boundingSphere.center).applyMatrix4(m.matrixWorld).sub(focus),h=p.dot(along)
-   m.userData.cut=!protectedFloor.has(m)&&!m.userData.lane&&h+r>1.47&&h-r<length+3&&p.lengthSq()-h*h<(r+length*.94)**2
+   // Only the occupied deck is protected from the near-camera cut.
+   // A remote walkway can pass between the camera and an inverted dock.
+   if(m.userData.lane&&!g.boundingBox)g.computeBoundingBox()
+   const remoteLane=m.userData.lane&&box.copy(g.boundingBox).applyMatrix4(m.matrixWorld).distanceToPoint(foot)>2.4
+   m.userData.cut=!m.userData.instrument&&!protectedFloor.has(m)&&(!m.userData.lane||remoteLane)&&h+r>1.47&&h-r<length+3&&p.lengthSq()-h*h<(r+length*.94)**2
    if(m.userData.cut&&r>5){
     if(!g.boundingBox)g.computeBoundingBox()
     box.copy(g.boundingBox).applyMatrix4(m.matrixWorld)
@@ -772,7 +791,7 @@ export function build(){
     m.material=m.userData.cut?cutaway:mat
     m.renderOrder=m.userData.cut?-1:0
    }
-   if(steady||!m.userData.cut||r<1.85||h+r<length*.48||m.userData.lane)return
+   if(steady||!m.userData.cut||r<1.85||h+r<length*.48)return
    if(p.lengthSq()-h*h>(r+1.2)**2)return
    inv.copy(m.matrixWorld).invert()
    ray.origin.copy(focus).applyMatrix4(inv)
@@ -845,7 +864,7 @@ export function build(){
   root.traverse(o=>{
    // A socket can swap between two deck lengths while its mesh is hidden.
    // Only bridge() owns that geometry, even on automatic/low quality.
-   if(!o.isMesh||o.userData.lane)return
+   if(!o.isMesh||o.userData.lane||o.userData.instrument)return
    let g=rich.get(o)||o.geometry
    if(!g.boundingSphere)g.computeBoundingSphere()
    let d=hit.copy(g.boundingSphere.center).applyMatrix4(o.matrixWorld).distanceTo(foot)
@@ -860,5 +879,5 @@ export function build(){
    else o.geometry=g
   })
  }
- return {root,nodes,links,apply,trim,hg,detail,guide}
+ return {root,nodes,links,apply,trim,hg,detail,guide,workshop}
 }

@@ -2,7 +2,7 @@
 // No route injection here. Fixtures only choose a starting mechanism state.
 import assert from 'node:assert/strict'
 import {install,load,ready,emit,$} from './runtime.mjs'
-import {initial,search,options,bridges} from '../src/instrument.js'
+import {initial,workshop,search,options,bridges} from '../src/instrument.js'
 import {locate} from '../src/support.js'
 install()
 const {ui}=await load('interface.js'),{T,v}=await load('world.js'),{g}=ui
@@ -145,7 +145,7 @@ function inspect(s){
  })
  for(const [a,b,kind] of bridges(s)){
   const A=g.p[a],B=g.p[b]
-  const sig=JSON.stringify([A,B,kind,kind==='duet'?[s.orbit,s.flip,s.roll,s.final]:null])
+  const sig=JSON.stringify([A,B,kind,kind==='duet'?[s.orbit,s.flip,s.roll,s.final]:s.lens?[s.lens,s.valve,s.slide]:null])
   if(seen.has(sig))continue
   seen.add(sig)
   const p=atPoint(A),q=atPoint(B),normal=up(A),d=p.distanceTo(q)
@@ -178,4 +178,8 @@ for(const [i,k] of search(s,'a').list){
  if(s.link)inspect({...s,duet:1})
 }
 inspect({...initial,gate:1,valve:1,reverse:1,water:2,wheel:2,v8:4,v5:4})
+// Independently sample both new, non-axis-aligned footbridges.
+for(const lens of [1,2])for(const valve of [0,1])for(const slide of [0,1]){
+ inspect({...initial,...workshop,tank:1,water:2,lens,slide,valve})
+}
 console.log('Distinct spans and mesh ray samples',seen.size,samples)

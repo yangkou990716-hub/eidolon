@@ -74,6 +74,7 @@ for(hz of [12,30,60]){
   assert(g.s.claw)
  }
  walk(-1,0,5);walk(0,1,4)
+ act('切換導軌',2)
  act('翻轉',6)
  push(0,-1,7.4)
  assert.equal(g.at,'n')

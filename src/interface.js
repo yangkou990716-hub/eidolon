@@ -1,3 +1,4 @@
+import {canRecord,recordPartner,playPartner,cancelPartner,partnerText} from './partner.js'
 import {mapState,mapView,chartAction,chartClick,glyph} from './chart.js'
 import {intro,keep,goal,directions,relationships,forecast} from './navigation.js'
 import {journal} from './handbook.js'
@@ -9,7 +10,7 @@ import {sightView} from './sightView.js'
 import {beginSight,steerSight} from './sighting.js'
 import {v,cam,ren,shadows,clamp,H} from './world.js'
 import {Passage} from './passage.js'
-import {sidePath,measure,names,zones,regions,titles,milestone,clues,flow,area,options,demands,initial,search} from './instrument.js'
+import {sidePath,measure,names,zones,regions,titles,milestone,clues,flow,area,options,demands,initial,workshop,search} from './instrument.js'
 import * as sound from './echo.js'
 const $=id=>document.getElementById(id),small=()=>innerWidth<760||matchMedia('(pointer: coarse)').matches
 let lastState,margin=[0,0,0,0],lastSvg,readout=[],press=-1
@@ -141,7 +142,37 @@ function observe(on){
  else if(!g.anim)say('',0)
 }
 function cancelPress(){
- clearTimeout(hold);hold=null;press=-1;g.preview=null
+ clearTimeout(hold);hold=null;press=-1;g.preview=null;g.dialDrag=null
+}
+// Capture only the instrument strip. World drags and the joystick keep
+// their own pointers. A single detent maps to one existing legal command.
+const pad=$('wheelPad')
+pad.onpointerdown=e=>{
+ if(paused||g.anim||g.dialDrag||g.pending)return
+ cancelPress()
+ pad.setPointerCapture(e.pointerId)
+ g.dialDrag={pointer:e.pointerId,x:e.clientX,id:g.at}
+ pad.onpointermove(e)
+}
+pad.onpointermove=e=>{
+ const d=g.dialDrag
+ if(!d||e.pointerId!==d.pointer)return
+ const dx=e.clientX-d.x,b=pad.getBoundingClientRect()
+ const outside=e.clientX<b.left||e.clientX>b.right||e.clientY<b.top||e.clientY>b.bottom
+ const twist=['n','u'].includes(d.id)
+ d.index=outside||g.at!==d.id||twist&&Math.abs(dx)<24?null:
+  d.id==='n'?(dx>0?0:2):d.id==='u'?+(dx>0):0
+ g.preview=d.index==null?null:forecast(g.s,d.id,d.index)
+}
+pad.onpointerup=e=>{
+ if(e.pointerId!==g.dialDrag?.pointer)return
+ pad.onpointermove(e)
+ const index=g.dialDrag.index
+ cancelPress()
+ if(index!=null)command(index)
+}
+pad.onpointercancel=pad.onlostpointercapture=e=>{
+ if(g.dialDrag?.pointer===e.pointerId)cancelPress()
 }
 function arm(b,index){
  let used=false,down=false,started=0,pointer
@@ -225,7 +256,7 @@ function extra(page,{eyebrow,title,para,go}){
   const leg=directions(g),h=leg.hint
   eyebrow('羅盤　'+(hint+1)+' / 4　·　'+['觀察','關係','方向','下一步'][hint])
   title(ob.title)
-  if(leg.next)para('步行　'+leg.line,'on')
+  if(leg.next)para('先到'+names[leg.next]+'　·　'+leg.line,'on')
   if(hint>=2&&h.index!=null)para('下一個機關　'+names[h.id],'note')
   para(h.lines[hint],'hint-card')
   const nextHint=()=>menu('guide',returnPage)
@@ -279,9 +310,9 @@ function duetStart(){
  for(const [id,index] of steps){s=options(s,id)[index].next;seen.add(id)}
  return {at:'l',s,count:steps.length,visited:[...seen]}
 }
-function start(fresh=false){
+function start(fresh=false,origin){
  if(location.hash==='#duet'&&fresh){g.saved=duetStart();fresh=false}
- sound.start();g.start(fresh);document.body.classList.toggle('quiet',g.prefs.reduce);last=performance.now();$('title').hidden=true;$('hud').hidden=false
+ sound.start();g.start(fresh,origin);document.body.classList.toggle('quiet',g.prefs.reduce);last=performance.now();$('title').hidden=true;$('hud').hidden=false
  $('turns').hidden=true;$('undo').hidden=false;$('pins').hidden=false;changed='';hidden=false;hint=0;close()
  if(location.hash==='#duet'&&g.at==='l'&&!g.s.duet&&g.prefs.mode!==2)say('回初始鉸橋撥弦。兩輪接上用倒面，分開用左牆。',6)
 }
@@ -311,16 +342,16 @@ function el(tag,txt='',cls='',parent=$('menu')){
 }
 function button(txt,fn,cls='',where){let b=el('button',txt,cls,where);b.onclick=fn;return b}
 function command(i){if(!paused){cancelPress();if(g.observe)observe(false);g.command(i);changed=''}}
-function toggleSight(){
+function toggleSight(parallax=false){
  if(paused||g.anim||g.ending||g.pending)return
  release()
  if(g.sight)g.sight=null
- else beginSight(g)
+ else beginSight(g,parallax===true)
  changed=''
 }
 function refresh(){
  let id=g.at,z=g.s.final?5:zones[id],a=g.anim
- let k=[id,g.count,!!a,!!g.ending,!!g.sight,g.survey,g.route.at(-1),g.memories.length,g.prefs.mode,g.prefs.guide].join('/')
+ let k=[id,g.partner?.mode,g.count,!!a,!!g.ending,!!g.sight,g.survey,g.route.at(-1),g.memories.length,g.prefs.mode,g.prefs.guide].join('/')
  if(changed===k&&lastState===g.s)return
  changed=k;lastState=g.s
  $('number').textContent=['I','II','III','IV','V','VI'][z]+'  ·  '+titles[z]
@@ -331,7 +362,7 @@ function refresh(){
  if(!align.hidden)align.textContent='合軸 '+demands(g.s).filter(([,on])=>on).length+' / 6　查看條件'
  $('overview').classList.toggle('selected',g.survey);$('hud').classList.toggle('survey',g.survey)
  let dock=$('dock');dock.replaceChildren();readout=[]
- let acts=options(g.s,id)
+ let acts=g.partner?.mode==='play'?[]:options(g.s,id)
  $('hud').classList.toggle('sighting',!!g.sight)
  if(g.ending)return
  if(g.sight){
@@ -339,7 +370,7 @@ function refresh(){
  }else if(a){
   if(a.kind!=='final'&&a.kind!=='hinge')el('div','·   ✧   ·','dockmotion',dock)
  }else if(g.route.length)button('停下 · '+names[g.route.at(-1)],()=>{g.route=[];g.pending=null;say('已停止靠近。',1.6)},'',dock)
- else if(acts.length){
+ else if(acts.length||g.s.study&&g.s.tank===1&&id==='f'){
   acts.forEach((a,i)=>{
    if(intro(g)&&id==='o'&&!g.s.roll&&i===0)return
    let b=button('',()=>{},a.blocked?'locked':'',dock)
@@ -347,6 +378,7 @@ function refresh(){
    el('b',acts.length===1?'E':['Q','E','F','V'][i],'',b);b.append(document.createTextNode(a.label))
    const effect=outcome(g.s,id,a)
    b.title=a.blocked||'預計效果　'+effect.short
+   b.setAttribute('aria-disabled',String(!!a.blocked))
    b.setAttribute('aria-label',a.label+'。'+b.title)
    readout.push({label:a.label,index:i,short:effect.short,blocked:a.blocked,key:acts.length===1?'E':['Q','E','F','V'][i]})
   })
@@ -355,7 +387,24 @@ function refresh(){
    b.setAttribute('aria-label','對景接橋，拖曳或按左右鍵對準河岸')
    readout.push({label:'對景接橋',short:'轉動視角',key:'F'})
   }
- }else button('俯瞰',survey,'',dock)
+  if(g.s.study&&g.s.tank===1&&['g','f'].includes(id)){
+   button('三環斜橋',()=>toggleSight(true),'',dock)
+   readout.push({label:'三環斜橋',short:id==='f'?'高處眺望':'低處眺望',key:id==='f'?'F':'V'})
+  }
+ }else if(!canRecord(g)&&!g.partner)button('俯瞰',survey,'',dock)
+ if(!a&&!g.sight&&!g.route.length&&(canRecord(g)||g.partner)){
+  const mode=g.partner?.mode
+  const extra=(label,short,key,fn)=>{
+   button(label,()=>{release();fn(g);changed=''},'',dock)
+   readout.push({label,short,key})
+  }
+  if(!mode)extra('錄製殘影','合作折橋','X',recordPartner)
+  else if(mode==='ready'){
+   extra('回放','踩住雙環','X',playPartner)
+   extra('重錄','重新計時','C',recordPartner)
+   extra('離開','回到東壁','G',cancelPartner)
+  }else extra('停止合作','回到東壁','X',cancelPartner)
+ }
 }
 let tags={}
 export function paint(){
@@ -365,7 +414,9 @@ export function paint(){
  let acts=g.anim||g.ending?[]:readout.length?readout:Array.from(dock.children,b=>({label:b.textContent}))
  const title=goal(g).title
  if($('track').title!==title){$('track').title=title;$('track').setAttribute('aria-label','任務　'+title)}
- let {svg,boxes}=g.sight?sightView(g,innerWidth,innerHeight,small(),margin):dial(g,innerWidth,innerHeight,small(),status(),g.time<=stamp?$('caption').textContent:'',acts,labels,press,margin)
+ let {svg,boxes}=g.sight?sightView(g,innerWidth,innerHeight,small(),margin):dial(g,innerWidth,innerHeight,small(),status(),partnerText(g)||(g.time<=stamp?$('caption').textContent:''),acts,labels,press,margin)
+ pad.hidden=!boxes.some(([id,x])=>id==='wheelPad'&&x>=0)
+ if(!pad.hidden)pad.setAttribute('aria-label',['l','d'].includes(g.at)?'切換傳動':'左右拖曳一格預演，放開執行，移出取消')
  if(lastSvg!==svg||dock.previous!==dock.firstChild){
   dock.previous=dock.firstChild
   $('glass').innerHTML=lastSvg=svg
@@ -433,7 +484,7 @@ function menu(page='pause',back=null){
  returnPage=back
  g.sight=null
  paused=true;release();hidden=false;$('hud').hidden=false
- let pane=$('menu');pane.hidden=false;pane.replaceChildren();pane.scrollTop=0
+ let pane=$('menu');pane.dataset.page=page;pane.hidden=false;pane.replaceChildren();pane.scrollTop=0
  if(page!=='win')sound.pause(true)
  const z=zones[g.at],s=g.s,m=milestone(s)
  let eyebrow=txt=>el('div',txt,'caps'),title=txt=>el('h2',txt),para=(txt,cls)=>el('p',txt,cls),go=txt=>button(txt,close,'word')
@@ -486,7 +537,15 @@ function menu(page='pause',back=null){
      let q=d.s
      if(q.duet&&!q.link)throw Error()
      if(!Object.hasOwn(names,d.at)||!Object.keys(initial).every(k=>Number.isInteger(q[k])&&q[k]>=0&&q[k]<=(max[k]||1))||q.v8+q.v5+q.v3!==8)throw Error()
-     return {at:d.at,s:Object.fromEntries(Object.keys(initial).map(k=>[k,q[k]])),count:Number.isSafeInteger(d.count)&&d.count>=0?d.count:0}
+     const keys=Object.keys(initial)
+     if(q.study){
+      if(q.study!==1||q.mirror&&d.at!=='i'||q.small&&d.at!=='room')throw Error()
+      for(const k of Object.keys(workshop)){
+       if(!Number.isInteger(q[k])||q[k]<0||q[k]>(k==='lens'?2:1))throw Error()
+       keys.push(k)
+      }
+     }
+     return {at:d.at,s:Object.fromEntries(keys.map(k=>[k,q[k]])),count:Number.isSafeInteger(d.count)&&d.count>=0?d.count:0}
     }
     const cur=restore(copy)
     if(!search(cur.s,cur.at,(u,a)=>u.final&&a.has('end')).list)throw Error()
@@ -587,6 +646,15 @@ addEventListener('keydown',e=>{
  if(paused)return
  if(k==='Space'){e.preventDefault();survey();return}
  if(k==='Tab'&&!g.anim){e.preventDefault();tabDown=true;observe(g.prefs.toggle?!g.observe:true);return}
+ if(k==='KeyX'&&(canRecord(g)||g.partner)){
+  release()
+  if(!g.partner)recordPartner(g)
+  else if(g.partner.mode==='ready')playPartner(g)
+  else cancelPartner(g)
+  return
+ }
+ if(g.partner?.mode==='ready'&&k==='KeyC')return recordPartner(g)
+ if(g.partner&&k==='KeyG')return cancelPartner(g)
  if(k==='KeyP'){$('hud').hidden=hidden=!hidden;return}
  if(k==='KeyH'&&!g.anim)return menu('guide')
  if(k==='KeyJ')return menu('book')
@@ -595,12 +663,13 @@ addEventListener('keydown',e=>{
  if(k==='KeyB'&&!g.anim){
   if(g.result)return openMap(0,null,g.result)
   const last=lastAction(g)
-  return last?openMap(0,null,{...forecast(last.s,last.id,last.index),applied:true}):menu('history')
+  return last?openMap(0,null,{...forecast(last.s,last.id,last.index,last.access),applied:true}):menu('history')
  }
  if(k==='KeyM')return openMap()
  if(k==='KeyZ')return g.undo()
  if(k==='KeyR'){g.centre();g.survey=false;return}
  if(k==='KeyQ'||k==='KeyE')return command(k==='KeyQ'||options(g.s,g.at).length===1?0:1)
+ if(g.s.study&&g.s.tank===1&&(k==='KeyF'&&g.at==='f'||k==='KeyV'&&g.at==='g'))return toggleSight(true)
  if(k==='KeyF'&&g.at==='g')return toggleSight()
  if(k==='KeyF'||k==='KeyV'){let i=k==='KeyF'?2:3;if(options(g.s,g.at)[i])command(i);return}
  g.keys[k]=true

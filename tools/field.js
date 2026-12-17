@@ -57,6 +57,17 @@ export function recorder(start){
   if(g.at==='n'&&landed)note('月舟',now)
   if(!g.anim&&g.s.gear===0)note('分離輪軸',now)
   if(!g.anim&&g.s.water===1)note('成功取水',now)
+  if(g.s.study&&!g.anim){
+   if(g.s.roll===2&&g.s.claw)note(g.s.channel?'菱板接橋':'圓板未接橋',now)
+   if(g.s.water===2)note('供塔',now)
+   if(g.s.tank)note('蓄壓',now)
+   if(g.s.mirror)note('進入倒影',now)
+   if(g.s.brace)note('托起橋面',now)
+   if(g.s.small)note('進入模型',now)
+   if(g.s.latch)note('抽出窗榫',now)
+   if(g.s.lens)note('三環斜橋',now)
+   if(g.s.final)note('初日',now)
+  }
   if(g.s.duet)note('開啟雙弦橋',now)
   if(g.memories?.includes('duet'))note('走完雙弦橋',now)
   if(g.sight)note('開啟對景',now)
@@ -112,7 +123,7 @@ export function enableField(ui,ren,names,zones,quality,stops,build){
  const garden=scene==='garden',moon=scene==='moon'
  function jump(snap){
   run.checkpoint(clock())
-  g.stack=[];g.marks={};g.memories=[];g.visited=snap.visited.slice()
+  g.partner=null;g.stack=[];g.marks={};g.memories=[];g.visited=snap.visited.slice()
   g.resetTo(snap);g.intro=0;g.visit(g.at);g.save();ui.close()
  }
  if(garden)start.textContent='試玩花園對景'
@@ -163,7 +174,8 @@ export function enableField(ui,ren,names,zones,quality,stops,build){
    const section=element(panel,'details','','trialResults')
    element(section,'summary','試玩後填寫觀察紀錄')
    element(section,'p','請匿名記下玩家對「你在找什麼？為什麼要往前走？」的原話。可留白，請勿填姓名或聯絡資訊。')
-   for(const stage of ['首次翻橋後','懸河花園']){
+   element(section,'p','操作前問「你覺得接下來會發生什麼？」操作後再問「你是怎麼想出來的？」請分開記錄。')
+   for(const stage of ['首次翻橋後','懸河花園','導軌預測','導軌推理','倒影預測','倒影推理','模型預測','模型推理']){
     const prompt=stage+'原話',label=element(section,'label',stage)
     const input=element(label,'textarea','','savebox')
     input.maxLength=240;input.value=answers[prompt]||''

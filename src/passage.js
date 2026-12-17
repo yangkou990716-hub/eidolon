@@ -1,6 +1,8 @@
 import {ground,locate,tread} from './support.js'
 import {preferences,intro,deltaOf,interpolate,tools,forecast} from './navigation.js'
 import {normalize} from './migration.js'
+import {lastAction} from './guide.js'
+import {aimSight,sightCamera} from './sighting.js'
 import {exposure} from './light.js'
 import {T,cam,scene,v,PI,H,clamp,smooth,mix,render,ren,group,halo} from './world.js'
 import {names,zones,initial,regions,flow,poses,bridges,area,options,milestone,mod} from './instrument.js'
@@ -36,10 +38,12 @@ export class Passage{
   const d=fresh?null:this.saved
   this.live=true;this.won=!!d?.won;this.done=false;this.stack=d?.stack||[];this.marks=d?.marks||{};this.memories=d?.mem||[];this.visited=d?.visited||['a']
   this.resetTo(d||{s:initial,at:'a',count:0});this.visit(this.at)
+  const prior=d&&lastAction(this)
+  if(prior?.id==='c'&&this.at==='c')this.result={...forecast(prior.s,'c',prior.index),applied:true,started:this.time}
   this.intro=d||this.prefs.reduce?0:1.85;this.save();this.say(d?'已回到上次停留的地方。':'',2.4)
  }
  resetTo(d){
-  this.result=null
+  this.result=null;this.crossing=null;this.sight=null
   this.offer=false;this.lastMove=this.time;this.cooldown=0;this.mistakes=0;this.trail=[];this.preview=null;this.inspect=null;this.observe=false
   this.pending=null;this.aimExit=null;this.watch=0;this.odometer=0;this.at=d.at;this.s=d.s;if(!this.s.final)this.won=false;this.count=d.count||0;this.anim=null;this.route=[];this.ending=0;this.done=false
   this.p=poses(this.s);this.edges=bridges(this.s);this.ground=ground(this.p,this.edges,this.city.nodes,this.s);this.pos=pt(this.p[this.at]);this.face=0;this.speed=0
@@ -59,6 +63,27 @@ export class Passage{
   }
   if(this.s.link&&!this.s.duet&&this.prefs.mode!==2&&(i==='l'||i==='o')&&!this.s.sun)
    this.say(this.s.gear?'兩輪相連。在初始鉸橋的倒面撥弦。':'兩輪分開。在初始鉸橋的左牆撥弦。',4.8)
+  if(this.s.duet&&i==='v'&&!this.memories.includes('duet')&&this.prefs.mode!==2)
+   this.say('沿青色雙線走到離合臺，聽兩岸的鐘聲合奏。',5)
+  this.save()
+ }
+ // A station changes at the midpoint. A memory needs both actual landings.
+ // Do not infer a crossing from saves, map selections, or the long way round.
+ checkCrossing(){
+  if(!this.s.duet||this.s.final||this.memories.includes('duet'))return
+  const {v:a,l:b}=this.p,{x,z}=this.pos,dx=b.x-a.x,dz=b.z-a.z
+  const length=Math.hypot(dx,dz)
+  const u=((x-a.x)*dx+(z-a.z)*dz)/length
+  const side=Math.abs((x-a.x)*dz-(z-a.z)*dx)/length
+  const dock=Math.hypot(x-a.x,z-a.z)<2.6?'v':Math.hypot(x-b.x,z-b.z)<2.6?'l':null
+  if(this.pending||!['v','l'].includes(this.at)||!dock&&(side>1.58||u<0||u>length)){
+   this.crossing=null;return
+  }
+  if(!dock)return
+  if(!this.crossing){this.crossing=dock;return}
+  if(this.crossing===dock)return
+  this.crossing=null;this.memories.push('duet')
+  sound.memory(1);this.say('星光回憶 · 雙弦合鳴。從下弦門直通離合臺，省下近 36 公尺。',7)
   this.save()
  }
  progress(){this.offer=false;this.mistakes=0;this.lastMove=this.time;this.trail=[]}
@@ -115,7 +140,7 @@ export class Passage{
   }else this.note('miss')
  }
  command(index){
-  if(!this.live||this.anim||this.ending)return false
+  if(!this.live||this.anim||this.ending||this.sight)return false
   let s=this.s,i=this.at,acts=options(s,i),a=acts[index]||acts[0]
   if(!a){this.say('沿金線走到帶星紋的機關。',2.7);return false}
   if(!a.next){this.note('miss');this.say(a.blocked,3);sound.bell(82.41,0,.036);return false}
@@ -123,6 +148,19 @@ export class Passage{
   if(this.pos.distanceTo(pt(this.p[i]))>.026){this.route=[i];this.pending={i,index};this.say('正在走回機關中央。',1.6);return true}
   let time=kind==='hinge'&&i==='o'&&!this.count?6.3:duration[kind]
   if(i==='l'&&index===1)time=3.52
+  // Shorten retries on this mechanism only. The first bridge, new
+  // transformations and story beats always play in full.
+  const repeat=this.stack.some((d,j)=>{
+   if(d.at!==i)return false
+   const previous=options(d.s,i)[index]
+   if(previous?.label!==a.label||!previous.next)return false
+   if(kind==='hinge'&&i==='o'&&d.s.roll!==s.roll)return false
+   const after=this.stack[j+1]?.s??s
+   return Object.keys(initial).every(k=>previous.next[k]===after[k])
+  })
+  if(repeat&&this.count&&!['n','l','u'].includes(i)&&['wheel','slide','leaf','pour','screw','hinge','house','lift'].includes(kind))
+   time=Math.max(1.05,time*.59)
+  this.crossing=null
   this.stack.push(this.snapshot());if(this.stack.length>100)this.stack.shift()
   this.route=[];this.speed=0;this.say('',0)
   let delta=deltaOf(s,next)
@@ -208,18 +246,24 @@ export class Passage{
    let lane=pt(this.p[j]).sub(pt(this.p[this.at])).normalize(),w=lane.dot(dir)
    if(Math.abs(w)>.38){r=this.locate(this.pos.clone().addScaledVector(lane,d*w));if(r)break}
   }
-  if(r){this.odometer+=this.pos.distanceTo(r[0]);this.pos.copy(r[0]);this.cross(r[1])}else if(auto){this.route=[];this.say('請靠近機關中央。',2)}else this.speed=0
+  if(r){
+   this.odometer+=this.pos.distanceTo(r[0]);this.pos.copy(r[0]);this.cross(r[1])
+   if(!auto)this.checkCrossing()
+   else this.crossing=null
+  }else if(auto){this.route=[];this.say('請靠近機關中央。',2)}else this.speed=0
  }
  step(dt){
   this.time+=dt;let s=this.s
   if(this.live){
    if(this.anim)s=this.advance(dt)
+   else if(this.sight)aimSight(this,dt)
    else if(!this.ending){
     const n=Math.max(1,Math.ceil(dt/.019))
     for(let j=0;j<n;j++)this.walk(dt/n)
     if(this.pending&&!this.route.length){
-     let {i,index}=this.pending;this.pending=null
-     if(i===this.at&&this.pos.distanceTo(pt(this.p[i]))<.026)this.command(index)
+     let {i,index,sight}=this.pending;this.pending=null
+     if(i===this.at&&this.pos.distanceTo(pt(this.p[i]))<.026&&this.command(index)&&sight)
+      this.anim.sight=sight
     }
     if(s.final&&this.pos.z< -31.15&&!this.route.length&&!this.won){this.ending=.01;this.route=[];sound.memory(4)}
    }
@@ -228,7 +272,7 @@ export class Passage{
     if(this.ending>=10.7){this.done=true;this.won=true;this.ending=0;this.save()}
    }
    this.intro=Math.max(0,this.intro-dt)
-   this.helpCheck()
+   if(!this.sight)this.helpCheck()
    sound.update(this.time,this.s.final?3:this.s.link?2:[0,5,7,8,2,3][zones[this.at]],this.speed*dt*5,this.anim,this.p[this.at].r%4)
    sound.resonance(this.time,this.s.final?5:this.s.link?4:zones[this.at],this.s,!!this.anim)
    sound.river?.(Math.min(1,Math.hypot(this.pos.x+21,this.pos.z+97)/44),flow(this.s).power,dt)
@@ -260,6 +304,12 @@ export class Passage{
   exposure(cam,zone,dt)
   this.dusk=mix(this.dusk,this.live?scale[zone]+.14*(1-up.y):.16,1-Math.exp(-dt*1.2))
   this.city.guide(this,dt)
+  const sight=this.sight||this.pending?.sight||a?.sight
+  if(sight){
+   sightCamera(sight,cam)
+   this.city.trim(pt(this.p.m),this.at,0,this.time,null,true)
+   return
+  }
   const revealFocus=this.camera(dt,q,up)
   this.city.trim(revealFocus||this.foot,this.at,this.wide,this.time,a?null:this.destination,!this.live||this.intro>0||a?.kind==='final'||!!revealFocus||this.ending>0,!!revealFocus)
  }

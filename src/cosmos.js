@@ -5,7 +5,7 @@ import {area,options} from './instrument.js'
 import {living} from './living.js'
 // Sculpture and motion. Transformations are sampled from the same parametric
 // model as the walk graph, including the nested moon, rail, cabin and hinge.
-import {thirdLighting,T,scene,cam,ren,v,group,Batch,halo,PI,H,TAU,clamp,sin,cos,abs,smooth,mix,ivory,pearl,old,slate,ink,teal,brass,gold,light,red} from './world.js'
+import {thirdLighting,mat,cutaway,T,scene,cam,ren,v,group,Batch,halo,PI,H,TAU,clamp,sin,cos,abs,smooth,mix,ivory,pearl,old,slate,ink,teal,brass,gold,light,red} from './world.js'
 import {drift,gear,arch,pillar,spire,finial,ticks,orrery,pier,span,beam,hinge} from './works.js'
 import {poses,regions,zones,names,initial,bridges,flow,mod} from './instrument.js'
 const sides=[-1,1],blue=0x60e7ed,sea=0x84c8c2,bronze=0x996039,leaf=0x47794d,malachite=0x183e43
@@ -21,6 +21,26 @@ function band(b,r,n=64,w=.5,th=.43,c=ivory){
 function pine(b,x,y,z,h){
  b.save(x,y,z).cyl(bronze,0,h*.22,0,.085,h*.45,7)
  for(let j=0;j<6;j++)b.cyl([0x154440,0x1c5846,0x2d6645,0x52804b,0x86a04c,0xb0b556][j],sin(j*3)*.06,h*(.34+j*.102),.05*cos(j),h*(.18-j*.022),h*.36,8,.018)
+ b.restore()
+}
+// Wind-shaped cypresses on the opening parapet. Each branch is rooted
+// in the trunk. A fixed phase per planter keeps silhouettes stable on reload.
+function cypress(b,x,y,z,h,seed){
+ const phase=seed*2.39996
+ b.save(x,y,z,0,phase)
+ b.cyl(0x624637,0,h*.36,0,.115,h*.74,8,.045)
+ const tones=[0x154746,0x20614e,0x397958,0x679054,0x99ac5d]
+ for(let i=0;i<9;i++){
+  const k=i/9,a=i*2.4+.32*sin(seed+i),r=h*(.178-k*.091)*(.88+.12*cos(seed*4+i))
+  const base=h*(.19+.065*i),tip=h*(.17+.055*cos(phase-i))
+  b.save(0,base,0,0,a)
+  b.save(0,0,0,.84).cyl(0x77513a,0,r*.48,0,.043,r,6,.017).restore()
+  b.save(0,r*.53,.68*r,.25)
+  b.cyl(tones[i>>1],0,tip*.34,0,r*.72,tip*1.52,7,.03)
+  b.cyl(tones[Math.min(4,1+(i>>1))],0,tip*.84,0,r*.42,tip*.94,6,.008)
+  b.restore().restore()
+ }
+ b.cyl(0x779b46,0,h*.84,0,h*.086,h*.37,7,.009)
  b.restore()
 }
 function plant(b,x,y,z,n=13){
@@ -253,9 +273,14 @@ export function build(){
  for(let d of sides){
   for(let j=0;j<4;j++){
    let z=10.4+j*2.08
-   b.cyl(old,d*3.4,-.67,z,.69,1.55,8);pine(b,d*3.4,.1,z,2.2+cos(j));plant(b,d*3.9,.08,z,18)
+   b.cyl(old,d*3.4,-.67,z,.69,1.55,8);cypress(b,d*3.4,.1,z,2.4+.83*cos(j+d*.61),j+5*d);plant(b,d*3.9,.08,z,18)
   }
-  b.box(ivory,d*3.29,-1.3,12.6,1.48,1.85,9.86).box(brass,d*3.29,-.51,12.6,1.52,.26,10.03)
+  for(let i=0;i<7;i++){
+   const stone=[ivory,0xd6c4a7,0xe3d0ad,pearl][(i+1+d)%4]
+   b.box(stone,d*3.29,-1.3,8.4+i*1.4,1.48,1.85,1.37)
+   b.box(brass,d*3.29,-.51,8.4+i*1.4,1.52,.26,1.386)
+   b.cyl(gold,d*2.68,-.344,8.4+i*1.4,.068,.07,8)
+  }
  }
  backdrop(b)
  let walk=mesh(new Batch().box(ink,0,-.82,0,8,.42,9.5).box(old,0,-1.41,0,6.75,.83,8.7),root,0,0,12.95)
@@ -559,19 +584,39 @@ export function build(){
   halo(nodes.o,x,2.7,.15,2.9,0xffc971,.51)
  }
  bell.bake(nodes.o)
+ // Two different inlays survive a camera reversal. Attach them to the
+ // moving gallery, and remove them when the gallery becomes the sun stair.
+ const fork=new Batch()
+ for(const dx of [-.19,.19])fork.rim(light,dx,.074,2.24,.32,.078,.026,20)
+ fork.box(teal,2.25,.08,0,.73,.04,.73,PI/4).box(blue,2.25,.112,0,.51,.029,.51,PI/4)
+ for(const d of sides)fork.box(blue,2.62,.096,d*.16,.4,.028,.082,d*.72)
+ const forkSign=fork.bake(nodes.w)
+ events.push(s=>forkSign.visible=s.roll===1&&!s.final)
  let road=new Batch()
  for(let d of sides)for(let j=0;j<6;j++)road.box(light,d*.8,.119,3.4+j*1.42,.058,.025,.82)
  const paving=road.bake(root)
  let sign=new Batch().cyl(teal,0,.16,0,.31,.3,8).cyl(brass,0,.33,0,.29,.095,8)
  sign.box(teal,0,.66,0,.11,.74,.11).box(cyan,0,1.13,0,.41,.41,.15,0,PI/4)
- sign.hoop(gold,0,1.13,0,.45,.041,0,0,18)
+ // Tall open diamond on a stepped base reads edge-on as well as head-on.
+ sign.cyl(ink,0,.124,0,.38,.21,8).cyl(cyan,0,.264,0,.34,.046,8)
+ for(const a of [0,H]){
+  sign.save(0,1.13,0,0,a,PI/4)
+  for(const d of sides)sign.box(gold,d*.35,0,0,.055,.73,.065).box(gold,0,d*.35,0,.73,.055,.065)
+  sign.restore()
+ }
+ sign.box(cyan,0,1.13,0,.15,.41,.41,0,PI/4)
+ sign.box(teal,0,.48,0,.16,.4,.16)
  const sample=sign.bake(nodes.c,1.99,0,1.3)
  for(let id of Object.keys(nodes)){
   if(!tools[id])continue
-  solid(nodes[id],1.99,1.3,.39,s=>!!options(s,id).length)
+  // Leave clearance around the cypresses and the water gauge on the jars.
+  const side=['g','m','r','e'].includes(id)?-1:1
+  const x=['g','m','r','e'].includes(id)?1.82:1.99,z=side*1.3
+  solid(nodes[id],x,z,.39,s=>!!options(s,id).length)
   const m=id==='c'?sample:sample.clone()
   if(id!=='c')nodes[id].add(m)
-  let glow=halo(nodes[id],1.99,1.14,1.38,2.4,cyan,.65)
+  m.position.set(x,0,z)
+  let glow=halo(nodes[id],x,1.14,z+.08,2.4,cyan,.65)
   beacons.push({id,m,glow})
  }
  // 牽引時，鏈節沿著橋背向下亮起，直到軌道及配重。
@@ -588,6 +633,11 @@ export function build(){
  function guide(g,dt){
   paving.visible=!g.s.roll&&!g.s.final&&!g.anim
   if(!g.live)return
+  for(const arch of resonators){
+   if(arch.visible&&!g.anim&&g.memories.includes('duet')){
+    arch.scale.setScalar(g.prefs.reduce?1.18:1.18+.06*sin(g.time*2.4))
+   }
+  }
   const observation=g.observe||g.preview
   const progress=intro(g)&&!g.visited.includes('b')
   let factor=observation?1:progress?g.s.roll===2&&g.s.claw?.05:.45:0
@@ -714,6 +764,10 @@ export function build(){
     box.copy(g.boundingBox).applyMatrix4(m.matrixWorld)
     if(box.distanceToPoint(eye)>length*1.36)m.userData.cut=false
    }
+   if(cutaway&&(m.material===mat||m.material===cutaway)){
+    m.material=m.userData.cut?cutaway:mat
+    m.renderOrder=m.userData.cut?-1:0
+   }
    if(steady||!m.userData.cut||r<1.85||h+r<length*.48||m.userData.lane)return
    if(p.lengthSq()-h*h>(r+1.2)**2)return
    inv.copy(m.matrixWorld).invert()
@@ -785,13 +839,15 @@ export function build(){
   let changed=low!==reduced;reduced=low
   if(changed)ren.clearMeshes?.()
   root.traverse(o=>{
-   if(!o.isMesh)return
+   // A socket can swap between two deck lengths while its mesh is hidden.
+   // Only bridge() owns that geometry, even on automatic/low quality.
+   if(!o.isMesh||o.userData.lane)return
    let g=rich.get(o)||o.geometry
    if(!g.boundingSphere)g.computeBoundingSphere()
    let d=hit.copy(g.boundingSphere.center).applyMatrix4(o.matrixWorld).distanceTo(foot)
    let extent=g.boundingSphere.radius*o.matrixWorld.getMaxScaleOnAxis()
    let gap=d-extent
-   if(!o.userData.lane&&low&&(gap>100||gap>57&&extent<14||gap>32&&extent<2.41)){
+   if(low&&(gap>100||gap>57&&extent<14||gap>32&&extent<2.41)){
     if(o.layers.mask)o.userData.savedMask=o.layers.mask
     o.layers.mask=0
    }else if(o.userData.savedMask)o.layers.mask=o.userData.savedMask

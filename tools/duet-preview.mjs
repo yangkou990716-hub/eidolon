@@ -4,8 +4,10 @@ import assert from 'node:assert/strict'
 import {readFileSync,writeFileSync} from 'node:fs'
 import {resolve} from 'node:path'
 const target=process.argv[2],variant=process.argv[3]||'duet'
-assert(['duet','guide'].includes(variant))
-const guide=variant==='guide',prefix=guide?'preview8.':'preview5.',label=guide?'新手任務':'雙弦橋'
+assert(['duet','guide','crossings'].includes(variant))
+const [prefix,label]={
+ guide:['preview8.','新手任務'],duet:['preview5.','雙弦橋'],crossings:['crossings.','雙弦合鳴與對景接橋']
+}[variant]
 assert(target&&resolve(target)!==resolve('dist/index.html'),'Supply a separate preview output path')
 const html=readFileSync('dist/index.html','utf8')
 const source=html.split('const pack=')[1].split(';\nconst links=')[0]

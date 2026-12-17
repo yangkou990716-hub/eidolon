@@ -291,6 +291,19 @@ export function hinge(z,rotation,split=false){
  drum.rim(i===1?slate:ivory,0,0,0,r,.8,i===1?2.5:1.46,48,0,TAU,.006);
  drum.rim(brass,0,0,0,r+.081,.18,1.72,72);
  drum.rim(brass,0,0,0,r-.77,.17,1.71,72);
+ if(split){
+  // Recessed joints and bronze lip on both faces of the large hinge.
+  for(const d of [-1,1]){
+   const h=(i===1?1.25:.73)*d
+   drum.rim(gold,0,h,0,r-.225,.045,.028,48)
+   times(24,(j,a)=>{
+    drum.save(0,h,0,0,a)
+    drum.box(old,0,0,r-.4,.033,.02,.42)
+    drum.cyl(brass,.136,.017*d,r-.38,.067,.045,8)
+    drum.restore()
+   })
+  }
+ }
  for(let s of [-1,1])ticks(drum,r-.18,s*(i===1?1.26:.74),96,i===1?gold:ink,.063,.184,.062);
  times(8,(j,a)=>{drum.save(0,0,0,0,a);
  drum.box(ink,0,0,r-.28,1.19,1.96,1.046);

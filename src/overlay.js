@@ -78,7 +78,18 @@ export function dial(g,W,H,mobile,status,caption,actions,labels,press,margin=[0,
     if(av.length&&i!==g.at){let d=loc(i,.82);o+=symbol(d[0],d[1],c,7)}
    }
   }
-  if(!pr&&aim&&!aim.arrived)o+=loop(aim.next,2+beat*.28,gold)
+  if(!pr&&aim&&!aim.arrived)o+=loop(aim.next,2+beat*.28,at==='w'&&aim.next==='c'?ice:gold)
+  if(at==='w'&&!g.s.final&&m!==2&&!pr&&!g.survey&&!watch){
+   for(const [id,c] of [['o',gold],['c',ice]]){
+    const origin=loc(at),p=loc(id)
+    if(!visible(origin)||Math.abs(p[2])>=1)continue
+    const dist=Math.hypot(p[0]-origin[0],p[1]-origin[1])
+    if(dist<64)continue
+    const mark=d=>[origin[0]+(p[0]-origin[0])*d/dist,origin[1]+(p[1]-origin[1])*d/dist]
+    const a=mark(37),b=mark(Math.min(90,dist*.72))
+    o+=line(a,b,ink,6)+line(a,b,c,2.6)+head(a,b,c,11)
+   }
+  }
   const change=pr&&!pr.blocked?pr:recent
   if(change){
    const point=(i,old=false)=>put(face((old?change.old:change.p)[i],0,.24,0))
@@ -94,7 +105,7 @@ export function dial(g,W,H,mobile,status,caption,actions,labels,press,margin=[0,
    for(const [n,[i,j]] of change.links.entries()){
     if(recent&&!reduced&&g.time-recent.started<n*.62)continue
     const a=point(i),b=point(j)
-    o+=link(a,b,gold,3,'1 8')
+    o+=link(a,b,change.id==='c'&&!change.next.claw?dim:gold,3,'1 8')
     for(const d of [a,b])if(visible(d))o+=symbol(d[0],d[1],gold,7)
    }
   }
@@ -153,7 +164,7 @@ export function dial(g,W,H,mobile,status,caption,actions,labels,press,margin=[0,
  if(!g.anim&&!g.ending){
   const cy=y+50,h=low?45:51,bw=68,w=min(p?310:326,right-left-bw-6)
   let content=guided?ob.title:'查看任務',size=min(low||p?15:17,Math.floor((w-48)/content.length))
-  const name=ob.stage?'新手任務 '+ob.stage+' / 7':'目前任務'
+  const name=ob.stage?'新手任務 '+ob.stage+' / 7':g.rehearsal&&g.s.duet&&!g.memories.includes('duet')?'雙弦合鳴':'目前任務'
   const info=!guided?'旅人手記':!aim?name+' · 尚未接通':name+(aim.arrived?' · 已抵達':' · '+names[aim.next])
   o+=box(left,cy,w,h,12,ink,.92,gold,.48)
   const x=left+22,Y=cy+h/2
@@ -186,13 +197,13 @@ export function dial(g,W,H,mobile,status,caption,actions,labels,press,margin=[0,
   const x=p?obsX-99:left+406,Y=p?obsY:y+50,h=p||low?45:51
   o+=box(x,Y,92,h,12,'#103848',.96,ice,.72)+txt(x+46,Y+h/2+5,'查看變化 ›',15,ice)
   safe('change',x,Y,92,h)
-  if(recent.id==='c'&&recent.next.claw){
+  if(recent.id==='c'){
    const mid=W/2,sy=capY-(low?47:62)
    o+=box(mid-119,sy-14,238,30,12,ink,.92)
    for(const [i,label] of ['牽引栓','橋軸','倒庭'].entries()){
-    const lit=reduced||g.time-recent.started>=.62*i,X=mid+(i-1)*82
+    const lit=recent.next.claw&&(reduced||g.time-recent.started>=.62*i),X=mid+(i-1)*82
     if(i)o+=line([X-55,sy],[X-25,sy],lit?gold:dim,2.7,'1 6')
-    o+=txt(X,sy+5,label,14,lit?gold:dim)
+    o+=txt(X,sy+5,!recent.next.claw&&i===1?'已脫鉤':label,14,lit?gold:dim)
    }
   }
  }else safe('change',-140,-80,92,45)
@@ -202,7 +213,9 @@ export function dial(g,W,H,mobile,status,caption,actions,labels,press,margin=[0,
  let occupied=[[V[0],V[1]-27,p?41:45,58]]
  for(let [id,x,Y,label,cls] of labels){
   const isGoal=id===aim?.next,ghost=cls.includes('ghost'),here=cls.includes('here'),device=!!options(g.s,id).length
-  const size=p?14:15,w=label.length*size+(device?37:21),c=ghost?dim:isGoal?gold:device?ice:cream
+  const size=p?14:15,w=label.length*size+(device?37:21)
+  const fork=at==='w'&&!g.s.final&&(id==='c'||id==='o')
+  const c=ghost?dim:fork?(id==='o'?gold:ice):isGoal?gold:device?ice:cream
   x=clamp(x,left+w/2,right-w/2)
   let maxY=(text||watch)?capY-(text&&text.length>Math.floor((right-left-34)/(p||low?14:16))?72:52):mobile&&p?obsY-28:bottom-height-33
   let valid=false
@@ -220,7 +233,8 @@ export function dial(g,W,H,mobile,status,caption,actions,labels,press,margin=[0,
    o+=line([x,Y],a,c,1.2,'',.86)+ring(a[0],a[1],4,c,1.5,ink)
   }
   o+=box(x-w/2,Y-16,w,32,14,ghost?'#10252f':ink,.86,c,.36)
-  if(device)o+=symbol(x-w/2+13,Y,c,5)
+  if(fork&&id==='o')o+=ring(x-w/2+11,Y,4,c,1.4)+ring(x-w/2+16,Y,4,c,1.4)
+  else if(device)o+=symbol(x-w/2+13,Y,c,5)
   o+=txt(x+(device?7:0),Y+5,label,size,c)
   safe('pin_'+id,x-w/2,Y-22,w,44)
  }

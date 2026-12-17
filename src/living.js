@@ -38,6 +38,17 @@ function tree(b,x,y,z,h,theme){
   let a=i*2.4,q=h*(i===4?.08:.21+r()*.19),u=q*cos(a),w=q*sin(a),v=h*(.6+r()*.25+(i===4?.26:0))
   stick(b,0x654035,.08*h,h*.41,0,u*.76,v*.71,w*.8,h*.041,.5)
   stick(b,0x673735,u*.76,v*.71,w*.8,u,v,w,h*.024,.38)
+  // Outer branches of the amber courtyard trees split asymmetrically.
+  // Keep the seeded sequence for the rest of the city unchanged.
+  if(theme===0&&i<4){
+   const split=a+sin(x+y+i*4.13)*.58+1.14,k=.13*h
+   const j=u+k*cos(split),l=w+k*sin(split),tip=v-h*(.086+.064*cos(i*4.7+z))
+   stick(b,0x654035,u*.84,v*.79,w*.84,j,tip,l,h*.017,.29)
+   for(let n=0;n<3;n++){
+    const r=k*(.78-.135*n),t=split+n*2.4
+    b.ball(palette[(i*2+n)%palette.length],j+r*.53*cos(t),tip+.031*h*n,l+r*.53*sin(t),r,r*.48,r*.88,6)
+   }
+  }
   crown(b,u,v,w,h*(.23+r()*.11),palette)
  }
  for(let j=0;j<6;j++)stick(b,bronze,.018*h,.16*h,0,h*.18*sin(j),0,h*.18*cos(j),.045*h,.07)

@@ -27,6 +27,11 @@ export function goal(g){
   const task=lesson(g)
   return {...make(task.id,task.title,task.note,task.stage),index:task.index}
  }
+ if(g.rehearsal&&s.duet&&!g.memories?.includes('duet')&&s.claw){
+  if(at==='o'&&s.roll!==2)return make('o','翻到倒面，回到下弦門')
+  if(at==='v'||at==='l')return make((g.crossing??at)==='l'?'v':'l','走完雙弦橋，聽兩岸合鳴','沿青色雙線走到對岸的圓臺。')
+  if(area(g.edges,at).has('v'))return make('v','走到下弦門，尋找青色雙線')
+ }
  if(g.rehearsal&&s.link&&!s.duet&&!s.sun&&s.claw){
   if(at==='o'&&s.roll)return make('o','試著撥弦，開啟雙弦橋',s.gear?'兩輪相連，要在倒面撥弦。':'兩輪分開，要在左牆撥弦。')
   if(at==='o')return make('o','按「翻轉」回到左牆')

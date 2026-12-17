@@ -9,10 +9,15 @@ export function summary(times){
 }
 export function recorder(start){
  let prev=null,key='',hiddenAt=null,hidden=0,playing=0,checkpointAt=null
- const mark={},groups=new Map(),buffers=new Set()
+ const mark={},events=[],groups=new Map(),buffers=new Set()
  function seconds(now){return tenth(Math.max(0,(hiddenAt??now)-start-hidden)/1000)}
  function note(name,now){
   if(hiddenAt===null&&checkpointAt===null&&!(name in mark))mark[name]=seconds(now)
+ }
+ function event(name,now,station){
+  if(hiddenAt!==null||checkpointAt!==null)return
+  events.push({事件:name,秒數:seconds(now),站位:station})
+  note(name,now)
  }
  function interrupt(){prev=null}
  function checkpoint(now){checkpointAt??=seconds(now);interrupt()}
@@ -29,6 +34,8 @@ export function recorder(start){
   if(g.s.claw&&!g.anim)note('掛鉤',now)
   if(g.at==='o'&&g.s.claw)note('掛鉤後回橋',now)
   if(g.at==='n')note('月舟',now)
+  if(!g.anim&&g.s.gear===0)note('分離輪軸',now)
+  if(!g.anim&&g.s.water===1)note('成功取水',now)
   const next=[scene,quality,direction].join(' · ')
   if(prev!==null&&now>prev){
    playing+=now-prev
@@ -43,11 +50,11 @@ export function recorder(start){
   key=next;prev=now
  }
  function report(now){
-  return {首次切換場景秒數:checkpointAt,前景秒數:seconds(now),操作畫面秒數:tenth(playing/1000),首次到達秒數:{...mark},
+  return {首次切換場景秒數:checkpointAt,前景秒數:seconds(now),操作畫面秒數:tenth(playing/1000),首次到達秒數:{...mark},觀察紀錄:events.slice(),
    緩衝尺寸:[...buffers],場景:[...groups].filter(([,g])=>g.times.length).map(([name,g])=>
     ({場景:name,尺寸:[...g.sizes],...summary(g.times)}))}
  }
- return {note,frame,visibility,report,interrupt,checkpoint}
+ return {note,event,frame,visibility,report,interrupt,checkpoint}
 }
 export function enableField(ui,ren,names,zones,quality,stops,build){
  const $=id=>document.getElementById(id),g=ui.g
@@ -127,8 +134,18 @@ export function enableField(ui,ren,names,zones,quality,stops,build){
  g.onFieldMenu=page=>{
   if(!run)return
   run.interrupt()
-  if(page==='guide'||page==='clock')run.note('提示',clock())
+  if(page==='guide'||page==='clock')run.event('提示',clock(),names[g.at])
+  if(!device&&page==='pause'){
+   // Only a human observer can confirm understanding. Never infer it from a move.
+   const controls=element($('menu'),'div','','pairs')
+   for(const label of ['理解連動','找不到路','不懂機關','操作不清楚']){
+    button(controls,'記錄'+label,()=>{
+     run.event(label,clock(),names[g.at])
+     ui.close()
+    })
+   }
+  }
   if(page==='pause'||page==='win')button($('menu'),'本次紀錄',show,'word')
  }
- g.onFieldMap=()=>{run?.interrupt();run?.note('地圖',clock())}
+ g.onFieldMap=()=>{run?.interrupt();run?.event('地圖',clock(),names[g.at])}
 }

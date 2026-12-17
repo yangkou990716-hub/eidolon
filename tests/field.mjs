@@ -34,7 +34,7 @@ console.log('Study timing, pause isolation, percentiles, milestones, three reach
 import {summarize} from '../tools/trial-summary.mjs'
 const make=t=>({類型:'試玩',版本:'trial',首次到達秒數:t})
 const agg=summarize([make({移動:18}),make({移動:36,翻橋:96}),make({})])
-assert.deepEqual(agg.map(x=>x.完成),[2,1,0,0])
+assert.deepEqual(agg.slice(0,4).map(x=>x.完成),[2,1,0,0])
 assert.equal(agg[0].時間內,1)
 assert.equal(agg[0].完成者中位秒,27)
 assert.equal(agg[2].完成者中位秒,null)
@@ -49,3 +49,26 @@ const after=skip.report(1650)
 assert.equal(after.首次切換場景秒數,1.5)
 assert.deepEqual(after.首次到達秒數,{移動:.5})
 assert.equal(after.場景[0].FPS,20)
+
+g.s.gear=0
+step(16000)
+assert(!('理解連動' in r.report(16000).首次到達秒數))
+r.event('理解連動',16500,'月舟')
+r.event('提示',17000,'月舟')
+r.event('找不到路',17500,'離合臺')
+r.event('不懂機關',18000,'水斗輪')
+g.s.water=1
+g.anim={}
+step(19000)
+g.anim=null
+step(20000)
+const observed=r.report(20000)
+assert.deepEqual(observed.觀察紀錄.map(e=>e.秒數),[5.5,6,6.5,7])
+assert.equal(observed.首次到達秒數.提示,2.1)
+const rows=summarize([make(observed.首次到達秒數),make({})])
+for(const [name,seconds] of Object.entries({分離輪軸:5,理解連動:5.5,成功取水:9})){
+ const row=rows.find(r=>r.里程碑===name)
+ assert.deepEqual([row.完成,row.完成者中位秒,row.時間內],[1,seconds,null])
+}
+skip.event('提示',2000,'水斗輪')
+assert.deepEqual(skip.report(2100).觀察紀錄,[])

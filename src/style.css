@@ -261,3 +261,5 @@ body:not(.iii) #guidebook,body:not(.iii) #change{display:none}
 .iii #menu .fieldbook .op:disabled small{color:#ffb494}
 .iii #menu .fieldbook summary{cursor:pointer;min-height:44px;padding:10px 0;color:#ffdfa2}
 @media(max-width:370px){.iii #menu .fieldbook{padding:0 10px 12px;gap:9px}.iii #menu .bookTabs button{font-size:14px}}
+
+.iii #hud.sighting > :is(#controls,#chapter,.hit,#pins){display:none}

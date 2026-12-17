@@ -102,11 +102,14 @@ for(const gear of [0,1]){
   g.step(dt)
   assert(Math.abs(g.pos.y)<.00001)
   assert(!g.route.length&&g.locate(g.pos.clone()))
+  if(f===135)assert(!g.memories.includes('duet'))
   if(f===90&&gear)await shot('crossing')
  }
  for(const k of ['KeyW','KeyD'])emit('keyup',k)
  assert.equal(g.at,'l')
  assert(g.pos.distanceTo(v(-24,0,-50))<1.4)
+ assert.deepEqual(save().mem,['duet'])
+ await shot('reward-'+gear)
  const solution=search(g.s,g.at).list
  assert(solution)
  for(const [id,k] of solution){walk(id);turn(k)}

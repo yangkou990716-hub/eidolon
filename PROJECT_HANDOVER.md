@@ -10,9 +10,17 @@
 
 詳見 [AGENTS.md](AGENTS.md)。
 
+## 第三章 · 月舟、雙弦橋與花園
+
+[正式遊戲](https://yangkou990716-hub.github.io/eidolon/?v=caf83a013) · [月舟練習](https://yangkou990716-hub.github.io/eidolon/wheels/?mode=device&scene=moon) · [花園對景](https://yangkou990716-hub.github.io/eidolon/wheels/?mode=device&scene=garden) · [新手試玩](https://yangkou990716-hub.github.io/eidolon/wheels/) · [畫面與測試紀錄](docs/wheels/)
+
+登上月舟後，比較左邊的月舟和右邊的水斗刻度。空心點代表原位，實心點代表現在的位置。在花園分水盤選「對景接橋」，拖曳對準另一岸再放開。雙弦橋接通後，完整走到對岸就能收集「雙弦合鳴」。
+
+正式版延用原存檔。練習與新手試玩只在記憶體記錄，重新整理前可從「暫停 → 本次紀錄」下載結果。保留 [#18 舊試玩版](https://yangkou990716-hub.github.io/eidolon/crossings/?v=f5833d72) 與[原始畫面對照](docs/crossings/)。修改原始碼後執行 `npm run build` 及 `npm test`。
+
 ## 側廊與截圖回歸
 
-[正式首頁](https://yangkou990716-hub.github.io/eidolon/?v=125c7e281) 對應單檔 Git blob `125c7e28160d159d4d3b468f01d85817064149ec`。#10 自動測試在側廊分別停 0、0.2、0.5 和 1 秒，預設鏡頭維持 0°，四組都能按 D 走到牽引栓。另測試觸控搖桿、手動拖曳、R 回正與掛鉤後原路返回。#11 的第 16 個場景以搖桿輸入完成，已納入 `npm test`。用 [III.1 基準](https://github.com/yangkou990716-hub/eidolon/tree/fdc8cfe43581d7d49c19a80a84339067b28d26b4/src) 產生[同機位對照](docs/issue-8/16-receding.jpg)，左為 III.1，右為本版。
+[正式首頁](https://yangkou990716-hub.github.io/eidolon/?v=caf83a013) 對應單檔 Git blob `caf83a013d639d0847fbc69ea3bedfc568c01a4d`。#10 自動測試在側廊分別停 0、0.2、0.5 和 1 秒，預設鏡頭維持 0°，四組都能按 D 走到牽引栓。另測試觸控搖桿、手動拖曳、R 回正與掛鉤後原路返回。#11 的第 16 個場景以搖桿輸入完成，已納入 `npm test`。用 [III.1 基準](https://github.com/yangkou990716-hub/eidolon/tree/fdc8cfe43581d7d49c19a80a84339067b28d26b4/src) 產生[同機位對照](docs/issue-8/16-receding.jpg)，左為 III.1，右為本版。
 
 ## Issue #8 的操作與驗收
 

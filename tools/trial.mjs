@@ -12,11 +12,11 @@ export function checkpoints(){
  for(const [id,k] of search(s,at).list){
   assert(area(bridges(s),at).has(id))
   visits.add(id)
-  const label=({o:'初始鉸橋',g:'懸河花園',hub:'無聲歸途'})[id]
+  const label=({o:'初始鉸橋',n:'月舟',g:'懸河花園',hub:'無聲歸途'})[id]
   if(label&&!result[label])result[label]={s,at:id,count,visited:[...visits]}
   s=options(s,id)[k].next;at=id;count++
  }
- assert.equal(Object.keys(result).length,3)
+ assert.equal(Object.keys(result).length,4)
  return result
 }
 function change(text,a,b){
@@ -25,17 +25,17 @@ function change(text,a,b){
 }
 export function build(){
  let html=readFileSync('dist/index.html','utf8')
- const fingerprint=createHash('sha256').update(html).digest('hex').slice(0,12)
+ const fingerprint=createHash('sha256').update(html).update(readFileSync(import.meta.filename)).update(readFileSync('tools/field.js')).digest('hex').slice(0,12)
  const source=html.split('const pack=')[1].split(';\nconst links=')[0]
  const pack=JSON.parse(source)
  for(const [id,body] of Object.entries(pack)){
   assert.equal(body,readFileSync('src/'+id,'utf8'),'Rebuild dist before creating the trial')
   if(body.includes('localStorage'))pack[id]=
-   'const trialData=new Map(),localStorage={getItem:k=>trialData.get(k)??null,setItem:(k,v)=>trialData.set(k,v)}\n'+body
+   'const trialData=new Map(),localStorage={getItem:k=>trialData.get(k)??null,setItem:(k,v)=>trialData.set(k,v),removeItem:k=>trialData.delete(k)}\n'+body
  }
  const id='./interface.js'
  pack[id]=change(pack[id],"if(extra(page,{eyebrow,title,para,go}))return","g.onFieldMenu?.(page)\n if(extra(page,{eyebrow,title,para,go}))return")
- pack[id]=change(pack[id],"if(!preview)g.note('map')","if(!preview){g.note('map');g.onFieldMap?.()}")
+ pack[id]=change(pack[id],"if(!preview)g.note('map')","g.onFieldMap?.(preview)\n if(!preview)g.note('map')")
  pack[id]+="\nexport function fieldQuality(){return ['自動','精細','流暢'][quality]}\n"
  pack['./field.js']=readFileSync('tools/field.js','utf8')
  const start="await import(links.get('./entry.js'))"
@@ -51,6 +51,8 @@ export function build(){
  .iii #title .trialNote{max-width:min(82vw,340px);padding:12px 16px;border-radius:12px;background:#061b2ad9;line-height:1.65;text-align:left;font:14px/1.65 "PingFang TC",sans-serif;color:#dae7e4}
  .iii #menu .trialResults{font:14px/1.7 "PingFang TC",sans-serif;text-align:left;color:#ffedd3;max-width:94vw}
  .iii #menu .trialResults .on{margin-top:7px}
+ .iii #menu .trialResults label{display:flex;justify-content:space-between;align-items:center;gap:10px;min-height:50px}
+ .iii #menu .trialResults select{max-width:54%;font:inherit;background:#183443;color:#fff6df;border:1px solid #82a8bb88;border-radius:9px;min-height:44px;padding:6px}
  .iii #menu .pairs button{justify-content:center;background:#0a2535;border-radius:12px}
  </style>`)
  return html

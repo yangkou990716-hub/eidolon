@@ -21,6 +21,8 @@
   "./portals.js",
   "./cosmos.js",
   "./migration.js",
+  "./sighting.js",
+  "./sightView.js",
   "./passage.js",
   "./overlay.js",
   "./plates.js",

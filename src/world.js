@@ -92,6 +92,7 @@ export const mat=new T.ShaderMaterial({uniforms,vertexShader:`
  return mix(r*.25,1.,smoothstep(.42,.499,bound));
  }
  void main(){
+ float coverage=1.;
  vec3 N=normalize(n),eye=cameraPosition-w, V=normalize(eye);float dis=length(eye);
  vec3 U=abs(normalize(localN));vec2 uv=U.y>max(U.z,U.x)?l.xz:U.z>U.x?l.xy:l.zy;
  vec3 r=texture2D(rock,uv*.108).rgb;
@@ -116,7 +117,10 @@ export const mat=new T.ShaderMaterial({uniforms,vertexShader:`
  col=base*(vec3(.38,.415,.47)+vec3(.73,.68,.53)*env+max(lam,0.)*.32*lit);
  col=mix(col,vec3(.1,.28,.27)*(.7+lit*.32),patina*.76);
  }else{col+=vec3(.12,.18,.23)*env*(fres+.32)*(.65+f);}
- col+=vec3(1.,.9,.67)*(pow(spec,46.)*.52+pow(spec,240.)*.96)*lit;
+ // Broader glints on oxidised bronze. Keep the grain in object space.
+ float wear=city*(1.-smoothstep(9.,26.,dis))*clamp(.67*patina+.53*f,0.,1.);
+ col+=vec3(1.,.9,.67)*(pow(spec,46.-24.*wear)*.52+pow(spec,240.-166.*wear)*(.96-.47*wear))*lit;
+ col+=vec3(.13,.098,.052)*wear*fres;
  col+=fres*vec3(.25,.28,.29);
  }else if(t.a>3.5){
  float ripples=texture2D(rock,uv*vec2(.24,.12)+vec2(.03,.37)*tick).b;
@@ -137,7 +141,8 @@ export const mat=new T.ShaderMaterial({uniforms,vertexShader:`
  if(t.r>t.g*2.0&&t.r>t.b*2.0&&t.r>.52) col+=vec3(.28,.045,.008)+vec3(.22,.1,.03)*fres;
  if(t.a>2.5&&t.a<3.5)col+=vec3(.04,.025,.01);
  col=pow(max(col,vec3(0.)),vec3(1.055));
- // A short swept cone from the eye to the two points of interest.
+ #ifdef CORRIDOR
+ // Only foreground candidates blend over the opaque road and traveller.
  vec3 start=visor-cameraPosition,finish=exitPt-cameraPosition;
  float span=length(start),u=clamp(dot(w-visor,finish-start)/max(.001,dot(finish-start,finish-start)),0.,1.);
  vec3 line=mix(start,finish,u);
@@ -145,7 +150,9 @@ export const mat=new T.ShaderMaterial({uniforms,vertexShader:`
  float radius=max(2.6,.22*span)*(1.-.31*u);
  float perp=length(-eye-line*along)/max(.1,along);
  float alpha=max((1.-smoothstep(.89,1.72,perp/radius))*smoothstep(1.43,2.6,length(line)-dis),1.-smoothstep(.22,.5,dis/span));
- if(length(w-foot)>2.07&&alpha>fract(52.982*fract(dot(gl_FragCoord.xy,vec2(.06711056,.00583715)))))discard;
+ coverage=1.-smoothstep(1.9,2.28,length(w-foot))*smoothstep(.015,.985,alpha);
+ if(coverage<.003)discard;
+ #endif
  }
  col*=ao;
  vec3 haze=mix(vec3(.69,.806,.869),vec3(1.,.881,.71),pow(max(0.,dot(-V,sun)),5.))*(1.-dusk*vec3(.58,.48,.31));
@@ -165,8 +172,14 @@ export const mat=new T.ShaderMaterial({uniforms,vertexShader:`
  }
  if(t.a>3.5)col=mix(col,vec3(.75,.98,1.),.1+.06*sin(7.*w.y+tick*3.));
  }
- gl_FragColor=vec4(col,1.);
+ gl_FragColor=vec4(col,coverage);
  }`});
+// Share lighting and shadow uniforms. Blended meshes draw before flares.
+// The opaque variant has no discard or alpha mask, including the first two chapters.
+export const cutaway=ren.soft?null:new T.ShaderMaterial({
+ uniforms,vertexShader:mat.vertexShader,fragmentShader:mat.fragmentShader,
+ defines:{CORRIDOR:1},transparent:true,depthWrite:true
+})
 export function group(parent,x=0,y=0,z=0){let g=new T.Group();g.position.set(x,y,z);parent.add(g);return g}
 const cube=new T.BoxGeometry(),spheres={},tori={},cyls={},pt=v(),nn=v(),m4=new T.Matrix4(),m3=new T.Matrix3(),quat=new T.Quaternion(),rot=new T.Euler();
 export const ivory=0xe6d6b8,pearl=0xffefd0,old=0xb5a488,slate=0x253646,ink=0x101b28,teal=0x296165,brass=0xd49742,gold=0xffc666,light=0xffdf86,red=0xd74a1d;

@@ -27,6 +27,11 @@ export function goal(g){
   const task=lesson(g)
   return {...make(task.id,task.title,task.note,task.stage),index:task.index}
  }
+ if(g.rehearsal&&s.duet&&!g.memories?.includes('duet')&&s.claw){
+  if(at==='o'&&s.roll!==2)return make('o','翻到倒面，回到下弦門')
+  if(at==='v'||at==='l')return make((g.crossing??at)==='l'?'v':'l','走完雙弦橋，聽兩岸合鳴','沿青色雙線走到對岸的圓臺。')
+  if(area(g.edges,at).has('v'))return make('v','走到下弦門，尋找青色雙線')
+ }
  if(g.rehearsal&&s.link&&!s.duet&&!s.sun&&s.claw){
   if(at==='o'&&s.roll)return make('o','試著撥弦，開啟雙弦橋',s.gear?'兩輪相連，要在倒面撥弦。':'兩輪分開，要在左牆撥弦。')
   if(at==='o')return make('o','按「翻轉」回到左牆')
@@ -57,6 +62,11 @@ export function observation(s){
 export function hints(g){
  let {s,at}=g,ob=goal(g),step
  if(s.final)return {id:'end',lines:['最後的光在長橋上方。','橋升起後，側廊已經成為天階。','前往日心。','沿著天階走到盡頭。']}
+ // The rehearsal ends at the far dock, even if the main puzzle now
+ // recommends operating a different mechanism. This is a walking hint.
+ if(g.rehearsal&&s.duet&&!s.sun&&!g.memories?.includes('duet')&&['v','l'].includes(ob.id)){
+  return {id:ob.id,lines:['聽聽橋兩端的鐘聲。','雙弦橋把下弦門和離合臺直接連起來。','找青色雙線，不必繞過星弧和迴流臺。','走到'+names[ob.id]+'的圓臺上。']}
+ }
  const jars=vessels.includes(at)&&s.water===2&&(s.v8!==4||s.v5!==4)
  if(jars)step=measure(s)?.[0]
  else if(g.rehearsal&&s.link&&!s.duet&&s.claw&&!s.sun&&area(g.edges,at).has('o')){

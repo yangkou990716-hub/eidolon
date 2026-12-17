@@ -10,6 +10,13 @@ export function summary(times){
 export function recorder(start){
  let prev=null,key='',hiddenAt=null,hidden=0,playing=0,checkpointAt=null
  const mark={},events=[],groups=new Map(),buffers=new Set()
+ let lastAt,still=null,firstPause=null,exit=null
+ const controls={地圖:0,提示:0,圖鑑:0,預演:0,回看:0}
+ function opened(name,now,station){
+  if(hiddenAt!==null||checkpointAt!==null)return
+  if(Object.hasOwn(controls,name))controls[name]++
+  event(name,now,station)
+ }
  function seconds(now){return tenth(Math.max(0,(hiddenAt??now)-start-hidden)/1000)}
  function note(name,now){
   if(hiddenAt===null&&checkpointAt===null&&!(name in mark))mark[name]=seconds(now)
@@ -30,13 +37,28 @@ export function recorder(start){
   if(hiddenAt!==null)return
   if(g.odometer>.1)note('移動',now)
   if(g.s.roll===1&&!g.anim)note('翻橋',now)
+  if(checkpointAt===null){
+   if(g.at==='w'&&!g.s.claw){
+    note('側廊',now)
+    if(g.speed<.09)still??=seconds(now)
+    else if(still!==null){firstPause??=tenth(seconds(now)-still);still=null}
+   }else if(lastAt==='w'&&!exit){
+    exit=g.at==='o'?'回到鉸橋':g.at==='c'?'往牽引栓':'離開側廊'
+    note('離開側廊',now)
+   }
+   lastAt=g.at
+  }
   if(g.at==='c')note('牽引栓',now)
   if(g.s.claw&&!g.anim)note('掛鉤',now)
   if(g.at==='o'&&g.s.claw)note('掛鉤後回橋',now)
   if(g.at==='n')note('月舟',now)
   if(!g.anim&&g.s.gear===0)note('分離輪軸',now)
   if(!g.anim&&g.s.water===1)note('成功取水',now)
-  const next=[scene,quality,direction].join(' · ')
+  if(g.s.duet)note('開啟雙弦橋',now)
+  if(g.memories?.includes('duet'))note('走完雙弦橋',now)
+  if(g.sight)note('開啟對景',now)
+  if(g.anim?.sight)note('對景接橋',now)
+  const next=[scene,quality,direction,size].join(' · ')
   if(prev!==null&&now>prev){
    playing+=now-prev
    if(key===next){
@@ -50,11 +72,12 @@ export function recorder(start){
   key=next;prev=now
  }
  function report(now){
-  return {首次切換場景秒數:checkpointAt,前景秒數:seconds(now),操作畫面秒數:tenth(playing/1000),首次到達秒數:{...mark},觀察紀錄:events.slice(),
+  return {首次切換場景秒數:checkpointAt,前景秒數:seconds(now),操作畫面秒數:tenth(playing/1000),首次到達秒數:{...mark},
+   首次側廊停步秒數:firstPause,首次側廊出口:exit,主動查看次數:{...controls},事件紀錄:events.slice(),
    緩衝尺寸:[...buffers],場景:[...groups].filter(([,g])=>g.times.length).map(([name,g])=>
     ({場景:name,尺寸:[...g.sizes],...summary(g.times)}))}
  }
- return {note,event,frame,visibility,report,interrupt,checkpoint}
+ return {note,opened,event,frame,visibility,report,interrupt,checkpoint}
 }
 export function enableField(ui,ren,names,zones,quality,stops,build){
  const $=id=>document.getElementById(id),g=ui.g
@@ -67,16 +90,40 @@ export function enableField(ui,ren,names,zones,quality,stops,build){
  const button=(parent,label,fn,cls='')=>{
   const b=element(parent,'button',label,cls);b.onclick=fn;return b
  }
- let run,session=0
+ let run,session=0,answers
+ const questions=[
+  ['首次卡點',['未觀察','無卡點','操作不清楚','找不到路','知道目標但解不出謎']],
+  ['首次迷路',['未觀察','未迷路','白石長橋','初始鉸橋','側廊','牽引栓','倒庭','其他']],
+  ...['能分辨通路與裝飾','能指出翻橋後的新路','能解釋掛鉤的影響','能用圖鑑說明機關','提示有幫助','能說出捷徑兩端','能比較對景與按鍵操作'].map(q=>[q,['未觀察','能','不能']])
+ ]
  $('part').hidden=$('begin').hidden=true
  start.textContent=device?'開始實機測試':'開始試玩'
  element(title,'p','本頁只在記憶體記錄操作里程碑與幀率。重新整理即清除，不上傳、不改正式進度。從暫停選單查看結果。','trialNote')
  const clock=()=>performance.now()
  function begin(){
   run=recorder(clock())
+  answers={}
   session++
  }
- start.onclick=()=>{ui.start(true);begin()}
+ const scene=device&&new URLSearchParams(location.search).get('scene')
+ const garden=scene==='garden',moon=scene==='moon'
+ function jump(snap){
+  run.checkpoint(clock())
+  g.stack=[];g.marks={};g.memories=[];g.visited=snap.visited.slice()
+  g.resetTo(snap);g.intro=0;g.visit(g.at);g.save();ui.close()
+ }
+ if(garden)start.textContent='試玩花園對景'
+ if(moon)start.textContent='試玩月舟連動'
+ if(g.rehearsal)start.textContent='試玩雙弦橋'
+ start.onclick=()=>{
+  ui.start(true);begin()
+  if(g.rehearsal)return
+  if(moon)jump(stops.月舟)
+  if(garden){
+   jump(stops.懸河花園)
+   g.say('選「對景接橋」，左右拖曳，把準星對準另一岸的環。',7)
+  }
+ }
  document.addEventListener('visibilitychange',()=>run?.visibility(document.hidden,clock()))
  function sample(now){
   if(!run&&g.live)begin()
@@ -93,13 +140,15 @@ export function enableField(ui,ren,names,zones,quality,stops,build){
   element(panel,'div','E I D O L O N   /   '+(device?'實機':'試玩'),'caps')
   element(panel,'h2','本次紀錄')
   const r=run.report(clock())
-  const data={版本:build,類型:device?'實機':'試玩',繪圖:ren.soft?'WASM':'WebGL 2',最後站位:names[g.at],...r}
+  const data={版本:build,類型:device?'實機':g.rehearsal?'雙弦橋':'試玩',繪圖:ren.soft?'WASM':'WebGL 2',最後站位:names[g.at],...r}
   if(device){
    const ua=navigator.userAgent
    data.iOS=ua.match(/OS ([0-9_]+)/)?.[1]?.replaceAll('_','.')||'請手填'
    data.瀏覽器=ua.match(/(?:Version|Chrome|CriOS|Firefox)\/[0-9.]+/)?.[0]||'請手填'
   }
-  const report=JSON.stringify(data,null,2)
+  // Optional post-play observations. Never infer comprehension from input.
+  if(!device)data.觀察紀錄=answers
+  const report=()=>JSON.stringify(data,null,2)
   element(panel,'p','前景 '+r.前景秒數+' 秒　·　'+names[g.at]+'　·　'+data.繪圖,'on')
   element(panel,'p',Object.entries(r.首次到達秒數).map(([k,v])=>k+' '+v+' 秒').join('　')||'尚未到達里程碑。','logline')
   const results=element(panel,'div','','trialResults')
@@ -107,14 +156,25 @@ export function enableField(ui,ren,names,zones,quality,stops,build){
    element(results,'div',row.場景+'　'+row.幀數+' 幀','on')
    element(results,'div',row.FPS+' FPS　P50 '+row.P50毫秒+' ms　P95 '+row.P95毫秒+' ms')
   }
+  if(!device){
+   const section=element(panel,'details','','trialResults')
+   element(section,'summary','試玩後填寫觀察紀錄')
+   for(const [prompt,choices] of questions){
+    const row=element(section,'label',prompt)
+    const picker=element(row,'select','')
+    for(const text of choices)element(picker,'option',text)
+    picker.value=answers[prompt]||choices[0]
+    picker.onchange=()=>{answers[prompt]=picker.value}
+   }
+  }
   const pair=element(panel,'div','','pairs')
   const copy=button(pair,'複製結果',async()=>{
-   try{await navigator.clipboard.writeText(report);copy.textContent='已複製'}
-   catch{const area=element(panel,'textarea','','savebox');area.readOnly=true;area.value=report;area.focus();area.select()}
+   try{await navigator.clipboard.writeText(report());copy.textContent='已複製'}
+   catch{const area=element(panel,'textarea','','savebox');area.readOnly=true;area.value=report();area.focus();area.select()}
   })
   button(pair,'下載 JSON',()=>{
    const a=document.createElement('a')
-   a.href=URL.createObjectURL(new Blob([report],{type:'application/json'}))
+   a.href=URL.createObjectURL(new Blob([report()],{type:'application/json'}))
    a.download='eidolon-'+(device?'device':'trial')+'-'+session+'.json';a.click()
    setTimeout(()=>URL.revokeObjectURL(a.href),15000)
   })
@@ -122,11 +182,7 @@ export function enableField(ui,ren,names,zones,quality,stops,build){
   if(device){
    element(panel,'p',r.首次切換場景秒數===null?'請先連續玩開場 15 分鐘。切換場景後只統計效能。':'已切換場景。初見計時已停止，效能仍會繼續統計。','note')
    const list=element(panel,'div','','pairs')
-   for(const [label,snap] of Object.entries(stops))button(list,label,()=>{
-    run.checkpoint(clock())
-    g.stack=[];g.marks={};g.memories=[];g.visited=snap.visited.slice()
-    g.resetTo(snap);g.intro=0;g.visit(g.at);g.save();ui.close()
-   })
+   for(const [label,snap] of Object.entries(stops))button(list,label,()=>jump(snap))
   }
   panel.scrollTop=0
  }
@@ -134,7 +190,8 @@ export function enableField(ui,ren,names,zones,quality,stops,build){
  g.onFieldMenu=page=>{
   if(!run)return
   run.interrupt()
-  if(page==='guide'||page==='clock')run.event('提示',clock(),names[g.at])
+  if(page==='guide'||page==='clock')run.opened('提示',clock(),names[g.at])
+  if(page==='book')run.opened('圖鑑',clock(),names[g.at])
   if(!device&&page==='pause'){
    // Only a human observer can confirm understanding. Never infer it from a move.
    const controls=element($('menu'),'div','','pairs')
@@ -147,5 +204,5 @@ export function enableField(ui,ren,names,zones,quality,stops,build){
   }
   if(page==='pause'||page==='win')button($('menu'),'本次紀錄',show,'word')
  }
- g.onFieldMap=()=>{run?.interrupt();run?.event('地圖',clock(),names[g.at])}
+ g.onFieldMap=preview=>{run?.interrupt();run?.opened(!preview?'地圖':preview.applied?'回看':'預演',clock(),names[g.at])}
 }

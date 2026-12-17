@@ -4,6 +4,8 @@ import {journal} from './handbook.js'
 import {outcome,stories,lastAction} from './guide.js'
 import {normalize} from './migration.js'
 import {dial} from './overlay.js'
+import {sightView} from './sightView.js'
+import {beginSight,steerSight} from './sighting.js'
 import {v,cam,ren,shadows,clamp,H} from './world.js'
 import {Passage} from './passage.js'
 import {path,sidePath,vessels,measure,names,zones,regions,titles,milestone,clues,flow,area,options,nextStep,demands,ready,initial,search,mod} from './instrument.js'
@@ -215,7 +217,7 @@ function extra(page,{eyebrow,title,para,go}){
   if(devices.length)para('機關　'+devices.join('、'),'logline')
   let rel=relationships(g)
   if(rel.length)para(rel.map(([, ,s,b])=>s+(b?'（連動）':'（分離）')).join('、'),'logline')
-  if(g.memories.length)para('星光回憶　'+g.memories.map(i=>names[i]).join('、'),'on')
+  if(g.memories.length)para('星光回憶　'+g.memories.map(i=>i==='duet'?'雙弦合鳴':names[i]).join('、'),'on')
   const last=lastAction(g)
   if(last)para('上次操作　'+names[last.id]+' · '+options(last.s,last.id)[last.index].label,'note')
   para('待觀察　'+(ob.note||observation(g.s)),'note')
@@ -292,9 +294,16 @@ function el(tag,txt='',cls='',parent=$('menu')){
 }
 function button(txt,fn,cls='',where){let b=el('button',txt,cls,where);b.onclick=fn;return b}
 function command(i){if(!paused){cancelPress();if(g.observe)observe(false);g.command(i);changed=''}}
+function toggleSight(){
+ if(paused||g.anim||g.ending||g.pending)return
+ release()
+ if(g.sight)g.sight=null
+ else beginSight(g)
+ changed=''
+}
 function refresh(){
  let id=g.at,z=g.s.final?5:zones[id],a=g.anim
- let k=[id,g.count,!!a,g.survey,g.route.at(-1),g.memories.length,g.prefs.mode,g.prefs.guide].join('/')
+ let k=[id,g.count,!!a,!!g.sight,g.survey,g.route.at(-1),g.memories.length,g.prefs.mode,g.prefs.guide].join('/')
  if(changed===k&&lastState===g.s)return
  changed=k;lastState=g.s
  $('number').textContent=['I','II','III','IV','V','VI'][z]+'  ·  '+titles[z]
@@ -303,7 +312,10 @@ function refresh(){
  $('overview').classList.toggle('selected',g.survey);$('hud').classList.toggle('survey',g.survey)
  let dock=$('dock');dock.replaceChildren();readout=[]
  let acts=options(g.s,id)
- if(a){
+ $('hud').classList.toggle('sighting',!!g.sight)
+ if(g.sight){
+  button('退出對景',toggleSight,'',dock)
+ }else if(a){
   if(a.kind!=='final'&&a.kind!=='hinge')el('div','·   ✧   ·','dockmotion',dock)
  }else if(g.route.length)button('停下 · '+names[g.route.at(-1)],()=>{g.route=[];g.pending=null},'',dock)
  else if(acts.length){
@@ -317,6 +329,11 @@ function refresh(){
    b.setAttribute('aria-label',a.label+'。'+b.title)
    readout.push({label:a.label,index:i,short:effect.short,blocked:a.blocked,key:acts.length===1?'E':['Q','E','F','V'][i]})
   })
+  if(id==='g'){
+   const b=button('對景接橋',toggleSight,'',dock)
+   b.setAttribute('aria-label','對景接橋，拖曳或按左右鍵對準河岸')
+   readout.push({label:'對景接橋',short:'轉動視角',key:'F'})
+  }
  }else button('俯瞰',survey,'',dock)
 }
 let tags={}
@@ -327,7 +344,7 @@ export function paint(){
  let acts=g.anim?[]:readout.length?readout:Array.from(dock.children,b=>({label:b.textContent}))
  const title=goal(g).title
  if($('track').title!==title){$('track').title=title;$('track').setAttribute('aria-label','任務　'+title)}
- let {svg,boxes}=dial(g,innerWidth,innerHeight,small(),status(),g.time<=stamp?$('caption').textContent:'',acts,labels,press,margin)
+ let {svg,boxes}=g.sight?sightView(g,innerWidth,innerHeight,small(),margin):dial(g,innerWidth,innerHeight,small(),status(),g.time<=stamp?$('caption').textContent:'',acts,labels,press,margin)
  if(lastSvg!==svg||dock.previous!==dock.firstChild){
   dock.previous=dock.firstChild
   $('glass').innerHTML=lastSvg=svg
@@ -351,9 +368,9 @@ function pins(){
  let order=Object.keys(names).sort((a,b)=>Number(reach.has(b))-Number(reach.has(a)))
  for(let id of order){
   let tag=tags[id];tag.hidden=true
-  if(g.anim||g.ending||g.route.length)continue
-  if(!all&&(!open.includes(id)||g.speed>.35))continue
-  if(!all&&g.prefs.track&&intro(g)&&goal(g).stage<5&&goal(g).id!==id)continue
+  if(g.anim||g.ending||g.route.length||g.sight)continue
+  if(!all&&(!open.includes(id)||g.speed>.35&&g.at!=='w'))continue
+  if(!all&&g.at!=='w'&&g.prefs.track&&intro(g)&&goal(g).stage<5&&goal(g).id!==id)continue
   if(g.survey&&!g.observe&&!open.includes(id))continue
   if(all&&!reach.has(id)&&!g.visited.includes(id)&&!relationships(g).some(([a,b])=>a===id||b===id))continue
   if(g.prefs.mode===2&&!all)continue
@@ -381,7 +398,7 @@ function pins(){
   tag.mx=x;tag.my=y
  }
 }
-function release(){tabDown=false;cancelPress();if(g.observe)observe(false);g.keys={};g.stick=[0,0];$('stick').firstChild.style.transform=''}
+function release(){pointers.clear();tap=null;tabDown=false;cancelPress();if(g.observe)observe(false);g.keys={};g.stick=[0,0];$('stick').firstChild.style.transform=''}
 function close(){paused=false;$('menu').hidden=true;last=performance.now();sound.pause(false);changed='';if(document.activeElement?.tagName==='BUTTON')document.activeElement.blur()}
 function survey(){
  if(!g.live||paused||g.ending||g.anim)return
@@ -392,6 +409,7 @@ function survey(){
 function menu(page='pause'){
  if(!g.live)return
  if(sheet)closeMap()
+ g.sight=null
  paused=true;release();hidden=false;$('hud').hidden=false
  let pane=$('menu');pane.hidden=false;pane.replaceChildren();pane.scrollTop=0
  if(page!=='win')sound.pause(true)
@@ -402,8 +420,8 @@ function menu(page='pause'){
   eyebrow('E I D O L O N   ·   I I I . 2')
   title('日出，從橋下升起')
   para('最初，他們造了一座橋，讓城裡的人能看見星星。後來，橋的另一面也有人點起了燈。')
-  if(g.memories.length)para(g.memories.length===2?'這一次，兩座花園都聽見了回音。':'遠方傳來一聲鐘響。')
-  para(g.count+' 次操作　·　'+g.memories.length+' / 2 處星光回憶','note')
+  if(g.memories.length)para(g.memories.includes('duet')?'雙弦橋的兩聲鐘響，一路跟到日出。':g.memories.length===2?'這一次，兩座花園都聽見了回音。':'遠方傳來一聲鐘響。')
+  para(g.count+' 次操作　·　'+g.memories.length+' / 3 處星光回憶','note')
   go('停留在晨光裡');button('回到終演前',()=>{g.undo();close()});button('回到標題',()=>location.reload());return
  }
  if(page==='timing'){
@@ -452,7 +470,7 @@ function menu(page='pause'){
     if(!search(cur.s,cur.at,(u,a)=>u.final&&a.has('end')).list)throw Error()
     const stack=(copy.stack||[]).slice(-72).map(restore),marks={}
     for(let i=0;i<regions.length;i++)if(copy.marks?.[i])marks[i]=restore(copy.marks[i])
-    g.saved={...cur,stack,marks,mem:['chime','z'].filter(i=>copy.mem?.includes(i)),visited:Object.keys(names).filter(i=>copy.visited?.includes(i)),won:!!copy.won}
+    g.saved={...cur,stack,marks,mem:['chime','z','duet'].filter(i=>copy.mem?.includes(i)),visited:Object.keys(names).filter(i=>copy.visited?.includes(i)),won:!!copy.won}
     start()
    }catch{warning.textContent='無法讀入。請檢查紀錄是否完整。'}
   })
@@ -484,6 +502,7 @@ function menu(page='pause'){
    for(let [what,ok] of demands(s))el('div',(ok?'✦　':'◇　')+what,ok?'on':'off',box)
   }else if(!s.final)para(status(),'on')
   if(g.visited.includes('u'))para('雙星鐘樓 '+(g.memories.includes('chime')?'✦':'◇')+'　棲星庭 '+(g.memories.includes('z')?'✦':'◇'),'note')
+  if(s.link)para('雙弦合鳴 '+(g.memories.includes('duet')?'✦':'◇　走過下弦門與離合臺之間的雙弦橋。'),'note')
   if(s.gate&&!g.memories.includes('z'))para('花園舊銘文　逆齒牽起西庭。底閘開後，讓水指向北方，讓石槽停在南岸。','note')
   if(g.s.water===2&&(sidePath.includes(g.at)||g.at==='y'))button('浮鐘謎題',()=>menu('clock'));if(!g.anim)button('羅盤提示',()=>menu('guide'));go('繼續');return
  }
@@ -537,6 +556,11 @@ addEventListener('keydown',e=>{
  }
  if(e.target===$('chapter')&&k==='Enter'){menu('journal');return}
  if(!g.live){if(['Enter','Space'].includes(k)&&e.target.tagName!=='BUTTON'){e.preventDefault();start()}return}
+ if(!paused&&g.sight){
+  if(k==='Escape'||k==='KeyF')toggleSight()
+  else if(['ArrowLeft','ArrowRight','KeyA','KeyD'].includes(k)){e.preventDefault();g.keys[k]=true}
+  return
+ }
  if(k==='Escape'){if(g.preview)cancelPress();else if(g.observe)observe(false);else paused?close():menu();return}
  if(paused)return
  if(k==='Space'){e.preventDefault();survey();return}
@@ -554,31 +578,49 @@ addEventListener('keydown',e=>{
  if(k==='KeyZ')return g.undo()
  if(k==='KeyR'){g.centre();g.survey=false;return}
  if(k==='KeyQ'||k==='KeyE')return command(k==='KeyQ'?0:1)
+ if(k==='KeyF'&&g.at==='g')return toggleSight()
  if(k==='KeyF'||k==='KeyV'){let i=k==='KeyF'?2:3;if(options(g.s,g.at)[i])command(i);return}
  g.keys[k]=true
 })
 addEventListener('keyup',e=>{if(e.code==='Tab'&&tabDown){tabDown=false;if(!g.prefs.toggle)observe(false)}g.keys[e.code]=false})
-addEventListener('blur',release)
+addEventListener('blur',()=>{g.sight=null;release()})
 document.addEventListener('visibilitychange',()=>{if(document.hidden&&g.live&&!paused)menu()})
 let pointers=new Map(),tap=null,spread=0
 const distance=()=>{let [a,b]=pointers.values();return Math.hypot(a.x-b.x,a.y-b.y)}
 let canvas=$('view')
 canvas.onpointerdown=e=>{
  if(!g.live||paused)return
+ if(g.sight){
+  if(!g.sight.drag){
+   canvas.setPointerCapture(e.pointerId);g.sight.held=true;g.sight.drag={id:e.pointerId,x:e.clientX}
+  }
+  return
+ }
  cancelPress();let p={x:e.clientX,y:e.clientY,id:e.pointerId,len:0};pointers.set(p.id,p);canvas.setPointerCapture(p.id)
  tap=pointers.size===1?p:null
  if(!tap)spread=distance()
 }
 canvas.onpointermove=e=>{
  if(paused)return
+ if(g.sight){
+  const drag=g.sight.drag
+  if(drag?.id===e.pointerId){
+   steerSight(g.sight,(drag.x-e.clientX)*.004)
+   drag.x=e.clientX
+  }
+  return
+ }
  let p=pointers.get(e.pointerId);if(!p)return
  let dx=e.clientX-p.x,dy=e.clientY-p.y;p.x=e.clientX;p.y=e.clientY;p.len+=Math.hypot(dx,dy)
  if(pointers.size>1){let d=distance();g.zoom=clamp(g.zoom*Math.max(1,spread)/Math.max(1,d),6.2,33);spread=d;g.survey=false}
  else if(tap&&p.len>5){g.manual=true;g.yaw-=.006*dx;g.pitch=clamp(g.pitch+.005*dy,.09,1.39)}
 }
-canvas.onpointerup=e=>{if(tap?.id===e.pointerId&&tap.len<7&&!paused)g.click(e.clientX,e.clientY)}
-canvas.onlostpointercapture=e=>{pointers.delete(e.pointerId);if(tap?.id===e.pointerId)tap=null}
-canvas.onwheel=e=>{if(paused)return;g.manual=true;g.survey=false;g.zoom=clamp(g.zoom+e.deltaY*.015,6.2,33)}
+canvas.onpointercancel=e=>{if(g.sight?.drag?.id===e.pointerId)toggleSight()}
+canvas.onpointerup=e=>{
+ if(g.sight?.drag?.id===e.pointerId){g.sight.held=false;g.sight.drag=null;return}
+ if(tap?.id===e.pointerId&&tap.len<7&&!paused)g.click(e.clientX,e.clientY)}
+canvas.onlostpointercapture=e=>{canvas.onpointercancel(e);pointers.delete(e.pointerId);if(tap?.id===e.pointerId)tap=null}
+canvas.onwheel=e=>{if(paused||g.sight)return;g.manual=true;g.survey=false;g.zoom=clamp(g.zoom+e.deltaY*.015,6.2,33)}
 let stick=$('stick')
 stick.onpointerdown=e=>{stick.setPointerCapture(e.pointerId);steer(e)}
 function steer(e){

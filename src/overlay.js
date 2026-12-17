@@ -17,7 +17,7 @@ export function bearing(g,id){
  if(center.distanceTo(g.pos)>2.6&&center.distanceTo(g.pos)+dest.distanceTo(g.pos)>center.distanceTo(dest)+.35)next=g.at
  const local=point(next).sub(g.pos).applyQuaternion(g.frame().invert()).applyAxisAngle(v(0,1,0),-g.cy)
  const d=Math.hypot(local.x,local.z)
- return {next,x:local.x/(d||1),y:local.z/(d||1),arrived:next===id&&d<=2.6}
+ return {next,x:local.x/(d||1),y:local.z/(d||1),arrived:next===id&&d*d<=(g.ground?.[id]?.rr??2.6**2)+1e-6}
 }
 // Keep both quarter-turn scales fixed. A hollow dot marks the previous stop.
 function wheelPanel(x,y,width,s,change){
@@ -36,7 +36,7 @@ function wheelPanel(x,y,width,s,change){
  svg+=txt(x+51,y+20,'月舟 '+boat,13,gold,'start')
  svg+=txt(x+width-51,y+20,'水斗 '+bucket,13,ice,'end')
  if(s.gear)svg+=line([mid-14,y+15],[mid+14,y+15],gold,2,'2 5')
- const status=s.water===1?'滿斗過重，不能過頂':s.water===2?'已供水':s.orbit===1&&s.flip&&!s.wheel?'兩端已接通':'東側正面接底部'
+ const status=s.water===1?'滿斗過重，不能過頂':s.water===2?'已供水':s.orbit===1&&s.flip&&!s.wheel?'月舟已接水斗輪':'東側正面接底部'
  return svg+txt(mid,y+43,coupling+'　·　'+status,13,cream)
 }
 export function dial(g,W,H,mobile,status,caption,actions,labels,press,margin=[0,0,0,0]){
@@ -48,8 +48,8 @@ export function dial(g,W,H,mobile,status,caption,actions,labels,press,margin=[0,
  const put=([x,y,z])=>{const d=v(x,y,z).project(cam);return [(1+d.x)*W/2,(1-d.y)*H/2,d.z]}
  const loc=(id,h=.21)=>put(face(g.p[id],0,h,0))
  const visible=([x,y,d])=>Math.abs(d)<1&&x>=-100&&x<W+100&&y>0&&y<H
- const guided=g.prefs.track&&m!==2,aim=guided&&!g.anim&&!g.ending?bearing(g,ob.id):null
- const showWheels=guided&&!watch&&!g.survey&&!g.anim&&!g.ending&&['n','l','u','p','j','d'].includes(at)
+ const guided=g.prefs.track&&m!==2,aim=guided&&!g.anim&&!g.ending?bearing(g,ob.nearby||ob.id):null
+ const showWheels=guided&&!ob.stage&&!watch&&!g.survey&&!g.anim&&!g.ending&&['n','l','u','p','j','d'].includes(at)
  const recent=!pr&&!watch&&!g.anim&&!g.ending&&g.result&&g.time-g.result.started<7?g.result:null
  const reach=area(g.edges,g.at)
  const V=put(vec(g.pos)),reduced=g.prefs.reduce
@@ -197,7 +197,8 @@ export function dial(g,W,H,mobile,status,caption,actions,labels,press,margin=[0,
   const cy=y+50,h=low?45:51,bw=68,w=min(p?310:326,right-left-bw-6-(!p&&recent?98:0))
   let content=guided?ob.title:'查看任務',size=min(low||p?15:17,Math.floor((w-48)/content.length))
   const name=ob.stage?'新手任務 '+ob.stage+' / 7':g.rehearsal&&g.s.duet&&!g.memories.includes('duet')?'雙弦合鳴':showWheels?'長期目標':'目前任務'
-  const info=!guided?'旅人手記':!aim?name+' · 尚未接通':name+(aim.arrived?' · 已抵達':' · '+names[aim.next])
+  const info=!guided?'旅人手記':ob.nearby&&aim?'可走到 · '+names[ob.nearby]:ob.cue||
+   (!aim?name+' · 尚未接通':name+(aim.arrived?' · 已抵達':' · '+names[aim.next]))
   o+=box(left,cy,w,h,12,ink,.92,gold,.48)
   const x=left+22,Y=cy+h/2
   o+=ring(x,Y,14,gold,1)

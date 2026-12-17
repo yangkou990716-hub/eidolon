@@ -17,7 +17,33 @@ export function preferences(){
 }
 export function keep(o){try{localStorage.setItem(cfg,JSON.stringify(o))}catch{}}
 export const tools=manual
-export const intro=g=>g.prefs?.guide!==false&&g.prefs?.mode!==2&&!g.visited?.includes('n')&&!g.s.link&&!g.s.final&&!g.s.water&&zones[g.at]===0
+export const intro=g=>g.prefs?.guide!==false&&g.prefs?.mode!==2&&!g.visited?.includes('n')&&!g.s.link&&!g.s.final&&!g.s.water&&(zones[g.at]===0||!!g.boarding)
+// A nearby landmark is a walkable connection, never a predicted action.
+// Keep the long-term destination for the map and the four hint levels.
+function landmark({at,s,edges},id){
+ if(!edges||s.link||!['p','j','r'].includes(id)||!s.claw)return {}
+ const open=to=>has(edges,at,to)
+ if(at===id||open(id))return {}
+ if(at==='n'){
+  if(!s.water&&s.gear)return open('l')?{nearby:'l'}:{cue:'離合臺在西側倒面'}
+  if(s.water<2){
+   if(open('u'))return {nearby:'u'}
+   if(open('l')&&!s.wheel)return {cue:'西岸可直達東側正面'}
+   return {cue:'水斗輪接東側正面'}
+  }
+  if(!s.lift)return open('t')?{nearby:'t'}:{cue:'螺旋塔在北側正面'}
+ }
+ if(at==='l'&&open('n'))return s.gear?{cue:'離合臺控制兩輪連動'}:{nearby:'n'}
+ if((at==='j'||at==='p')&&open('u'))return {nearby:'u'}
+ if(at==='u'){
+  if(s.water===2)return open('n')?{nearby:'n'}:{cue:'月舟在水斗輪底部'}
+  return {cue:s.water?'滿斗可從底部繞行':'轉動水斗輪換岸'}
+ }
+ if(at==='t'&&s.water<2&&open('n'))return {nearby:'n'}
+ if(at==='t'&&s.water===2&&s.lift<2)return {cue:'花園在螺旋塔頂層'}
+ if(at==='v'&&open('n'))return {nearby:'n'}
+ return {}
+}
 export function goal(g){
  const {s,at}=g
  let make=(id,title,note='',stage=0)=>({id,title,note,stage,region:regions[s.final?5:zones[id]]})
@@ -39,9 +65,11 @@ export function goal(g){
  }
  if(vessels.includes(at)&&s.water===2&&(s.v8!==4||s.v5!==4))return make('y','支線 · 把八刻水平分','離開三壺即可回到主線。')
  if(!s.claw&&!s.link)return make('c','找到牽引栓，按「掛鉤」')
- if(!s.water)return make('p','到取水口取水',zones[at]===1?wheelClue(s,at):'')
- if(s.water===1)return make('j','把水送進空心軸',wheelClue(s,at))
- if(!s.tank)return make('r','把水引到西渠，存進蓄水池')
+ if(!s.water)return {...make('p','到取水口取水',zones[at]===1?wheelClue(s,at):''),...landmark(g,'p')}
+ if(s.water===1)return {...make('j','把水送進空心軸',wheelClue(s,at)),...landmark(g,'j')}
+ if(!s.tank&&s.valve&&['g','m','r','f','s','e'].includes(at))
+  return make('g','在分水盤把水引向西渠',s.slide?'水和渡槽都在北側。':'渡槽已接到蓄水池，水還流向北渠。')
+ if(!s.tank)return {...make('r','把水引到西渠，存進蓄水池'),...landmark(g,'r')}
  if(!s.gate)return make('x','打開花園下方的底閘',observation(s))
  if(!s.link&&!flow(s).power&&zones[at]<=2)return make('e','讓北渠通水，帶動水車')
  if(!s.hook&&!s.shutter)return make('key','找到壁上曲柄，接好繩索')

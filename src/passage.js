@@ -43,7 +43,7 @@ export class Passage{
   this.intro=d||this.prefs.reduce?0:1.85;this.save();this.say(d?'已回到上次停留的地方。':'',2.4)
  }
  resetTo(d){
-  this.result=null;this.crossing=null;this.sight=null
+  this.result=null;this.crossing=null;this.sight=null;this.boarding=false
   this.offer=false;this.lastMove=this.time;this.cooldown=0;this.mistakes=0;this.trail=[];this.preview=null;this.inspect=null;this.observe=false
   this.pending=null;this.aimExit=null;this.watch=0;this.odometer=0;this.at=d.at;this.s=d.s;if(!this.s.final)this.won=false;this.count=d.count||0;this.anim=null;this.route=[];this.ending=0;this.done=false
   this.p=poses(this.s);this.edges=bridges(this.s);this.ground=ground(this.p,this.edges,this.city.nodes,this.s);this.pos=pt(this.p[this.at]);this.face=0;this.speed=0
@@ -56,7 +56,10 @@ export class Passage{
   if(!this.visited.includes(i)){
    this.progress()
    this.visited.push(i)
-   if(!intro(this)&&tools[i]&&this.prefs.mode!==2)this.say(tools[i],4.6)
+   if(!intro(this)&&tools[i]&&this.prefs.mode!==2){
+    const dry=i==='g'&&!this.s.tank&&!this.s.slide&&this.s.valve
+    this.say(dry?'渡槽已接到蓄水池，水還流向北渠。只需改變水流。':tools[i],4.6)
+   }
    if(['chime','z'].includes(i)&&!this.memories.includes(i)){
     this.memories.push(i);sound.memory(i==='chime'?0:3);this.say(i==='chime'?'雙星鐘樓  ·  旅人舉起手，天上的星也舉起了手。':'棲星庭  ·  原來每一盞星光，都有人在等。',8)
    }
@@ -148,7 +151,11 @@ export class Passage{
   if(!a){this.say('沿金線走到帶星紋的機關。',2.7);return false}
   if(!a.next){this.note('miss');this.say(a.blocked,3);sound.bell(82.41,0,.036);return false}
   let {next,kind}=a;this.preview=null;this.offer=false;this.inspect=null
-  if(this.pos.distanceTo(pt(this.p[i]))>.026){this.route=[i];this.pending={i,index};this.say('正在走回機關中央。',1.6);return true}
+  if(this.pos.distanceTo(pt(this.p[i]))>.026){
+   this.route=[i];this.pending={i,index,held:this.input().normalize()}
+   this.say('正在靠近'+names[i]+'，準備'+a.label+'。',1.6)
+   return true
+  }
   let time=kind==='hinge'&&i==='o'&&!this.count?6.3:duration[kind]
   if(i==='l'&&index===1)time=3.52
   // Shorten retries on this mechanism only. The first bridge, new
@@ -218,17 +225,48 @@ export class Passage{
   let d=Math.atan2(change.x,change.z)
   this.cy+=d;this.yaw+=d;this.face+=d
   if(id==='b'&&this.s.link&&!this.manual)this.yaw=0
-  this.visit(id)
+  // The first half of the gangway still belongs to the lesson. Do not
+  // complete it, unlock the boat manual or save a landing in mid-air.
+  this.boarding=id==='n'&&!this.visited.includes('n')&&!this.s.link
+  if(!this.boarding)this.visit(id)
   if(intro(this)&&!this.route.length)this.say('',0)
  }
  // Never query a departed floor while the traveller is pinned to a carriage.
  locate(q){
   if(!this.anim)return locate(this.ground,this.at,q)
  }
- walk(dt){
+ input(){
   let k=this.keys,h=+(!!(k.KeyD||k.ArrowRight))-(!!(k.KeyA||k.ArrowLeft))+this.stick[0]
   let f=+(!!(k.KeyS||k.ArrowDown))-(!!(k.KeyW||k.ArrowUp))+this.stick[1]
-  let dir=v(h,0,f),speed=clamp(dir.length()),base=this.frame(),auto=this.route.length>0
+  return v(h,0,f)
+ }
+ // At the round elbow, a full push into the rim can put the traveller
+ // outside the narrower deck. Slide toward the mouth of the requested
+ // exit, only while steering into it. Still test every step on the floor.
+ corner(dir,d){
+  const floor=this.ground.w,offset=this.pos.clone().sub(pt(floor.p))
+  if(offset.lengthSq()>floor.rr+.0001)return
+  for(const {a,b} of floor.lanes){
+   const lane=pt(a.id==='w'?b:a).sub(pt(floor.p)).normalize()
+   if(lane.dot(dir)<.84)continue
+   const inward=lane.clone().multiplyScalar(lane.dot(offset)).sub(offset)
+   if(inward.lengthSq()<d*d)continue
+   // A post beside the mouth may need a purely lateral step first.
+   inward.normalize()
+   const slide=inward.clone().addScaledVector(lane,.5).normalize()
+   return this.locate(this.pos.clone().addScaledVector(slide,d))||
+    this.locate(this.pos.clone().addScaledVector(inward,d))
+  }
+ }
+ walk(dt){
+  let dir=this.input(),speed=clamp(dir.length()),base=this.frame(),auto=this.route.length>0
+  // Holding the same stick or key across a tap is one gesture. A fresh
+  // push or a change of direction can still interrupt the approach.
+  if(auto&&this.pending){
+   if(speed<=.09)this.pending.held=null
+   else if(this.pending.held?.dot(dir.clone().normalize())>.75)speed=0
+   else this.say('已停止靠近，機關未啟動。',2)
+  }
   if(speed>.09){this.pending=null;this.route=[];auto=false;dir.normalize().applyAxisAngle(Y,this.cy).applyQuaternion(base)}
   else if(auto){
    let goal=pt(this.p[this.route[0]]);dir.copy(goal).sub(this.pos)
@@ -249,8 +287,12 @@ export class Passage{
    let lane=pt(this.p[j]).sub(pt(this.p[this.at])).normalize(),w=lane.dot(dir)
    if(Math.abs(w)>.38){r=this.locate(this.pos.clone().addScaledVector(lane,d*w));if(r)break}
   }
+  if(!r&&!auto&&this.at==='w'&&!this.s.final)r=this.corner(dir,d)
   if(r){
    this.odometer+=this.pos.distanceTo(r[0]);this.pos.copy(r[0]);this.cross(r[1])
+   if(this.boarding&&this.pos.distanceToSquared(pt(this.p.n))<=this.ground.n.rr){
+    this.boarding=false;this.visit('n')
+   }
    if(!auto)this.checkCrossing()
    else this.crossing=null
   }else if(auto){this.route=[];this.say('請靠近機關中央。',2)}else this.speed=0
@@ -262,7 +304,10 @@ export class Passage{
    else if(this.sight)aimSight(this,dt)
    else if(!this.ending){
     const n=Math.max(1,Math.ceil(dt/.019))
-    for(let j=0;j<n;j++)this.walk(dt/n)
+    for(let j=0;j<n;j++){
+     this.walk(dt/n)
+     if(this.pending&&!this.route.length)break
+    }
     if(this.pending&&!this.route.length){
      let {i,index,sight}=this.pending;this.pending=null
      if(i===this.at&&this.pos.distanceTo(pt(this.p[i]))<.026&&this.command(index)&&sight)

@@ -25,7 +25,7 @@ document.createElement=tag=>{
 $('third').click()
 tick(performance.now())
 g.onFieldMap(null);g.onFieldMap({applied:true});g.onFieldMap({applied:false})
-g.onFieldMenu('guide')
+g.onFieldMenu('guide');g.onFieldMenu('guide');g.onFieldMenu('guide')
 g.onFieldMenu('pause')
 tap('記錄理解連動')
 g.at='l';g.s.gear=0;tick(performance.now())
@@ -52,3 +52,18 @@ for(const label of ['分離輪軸','月舟','成功取水','理解連動','提�
  assert.equal(summarize([record]).find(r=>r.里程碑===label).完成,1,label)
 }
 console.log('Trial menu, observer marker, questionnaire, JSON download and summary passed')
+
+g.onFieldRestart()
+g.at='a';g.s={...initial};g.odometer=0
+tick(performance.now())
+g.onFieldMenu('guide');g.onFieldClose();g.onFieldMenu('guide')
+$('menu').replaceChildren();g.onFieldMenu('pause');tap('本次紀錄')
+const timer2=mock.method(globalThis,'setTimeout',()=>{})
+try{tap('下載 JSON')}finally{timer2.mock.restore()}
+assert.equal(link.download,'eidolon-trial-2.json')
+const next=JSON.parse(await resolveObjectURL(link.href).text())
+URL.revokeObjectURL(link.href)
+assert.equal(next.主動查看次數.提示,2)
+assert.equal(next.主動查看次數.地圖,0)
+assert.deepEqual(next.觀察紀錄,{})
+assert.deepEqual(Object.keys(next.首次到達秒數),['提示'])

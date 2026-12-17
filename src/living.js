@@ -1,4 +1,5 @@
 import {flow} from './instrument.js'
+import {doorway,drumPortals} from './portals.js'
 // Regional masonry, suspended orchards, a barrel organ, glass vaults and the dawn sail.
 // All positions are in the same coordinate system as the docking model.
 import {T,v,group,Batch,halo,PI,H,TAU,clamp,sin,cos,smooth,mix,ivory,pearl,old,slate,ink,teal,brass,gold,light} from './world.js'
@@ -197,7 +198,9 @@ export function living({root,nodes,events,drum,sail,hframe}){
  // Two nested choirs. The inner lights travel with the outer frame.
  const glass=[0x49d6d0,0x576cd2,0xd74680,0x7741a8,0xffbd5b,0xf78a58,0x56a8e9]
  for(let i=0;i<4;i++){
-  let b=new Batch()
+  // Bake the rotation before clipping so the frame and stained glass
+  // share the same local sockets as the carriage turns.
+  let b=new Batch().save(0,0,0,0,0,i*H+PI/4)
   for(let j=0;j<3;j++){
    let z=j*9+3
    b.save(0,11.74,z,-H,H)
@@ -205,7 +208,9 @@ export function living({root,nodes,events,drum,sail,hframe}){
    b.box(plum,4.8,11.7,z,1.43,.92,9.26)
    b.box(gold,4.8,11.2,z,.15,.27,9.26)
   }
-  let a=place(b,0,0,0,drum);a.rotation.z=i*H+PI/4
+  b.restore()
+  if(i===3)drumPortals(b)
+  place(b,0,0,0,drum)
  }
  for(let d of sides){
   for(let j=0;j<5;j++){
@@ -213,6 +218,9 @@ export function living({root,nodes,events,drum,sail,hframe}){
    lancet(b,0,0,0,10.4,24,glass)
    b.box(plum,5.83,8,0,1.62,47,3.3).box(brass,5.71,8,1.69,.36,47,.4)
    for(let k of [-6,0,15,20,24])b.box(plum,5.84,k,0,2.54,.79,3.7)
+   // East lancet: local +X runs along world +Z. The inverted bridge
+   // lies at local Y=21; the arch below it needs the same clearance.
+   if(d===1&&j===1)doorway(b,[-.1,18.42,-2.2],[4.1,22.1,2.2])
    let a=place(b,-48+d*21,-7,-112+12*j);a.rotation.y=-d*H
   }
  }
@@ -220,6 +228,7 @@ export function living({root,nodes,events,drum,sail,hframe}){
   let b=new Batch()
   b.save(0,0,0,H);b.rim(plum,0,0,0,22,.93,2.7,42,0,PI)
   b.rim(gold,0,0,0,21.04,.14,2.8,42,0,PI);b.restore()
+  if(j===1)doorway(b,[-1.58,-24,-.6],[2.1,-19,4.6])
   let q=place(b,-48,13,-112+j*12);q.rotation.z=H
  }
  let veil=new Batch()

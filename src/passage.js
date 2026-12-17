@@ -63,8 +63,11 @@ export class Passage{
   }
   if(this.s.link&&!this.s.duet&&this.prefs.mode!==2&&(i==='l'||i==='o')&&!this.s.sun)
    this.say(this.s.gear?'兩輪相連。在初始鉸橋的倒面撥弦。':'兩輪分開。在初始鉸橋的左牆撥弦。',4.8)
-  if(this.s.duet&&i==='v'&&!this.memories.includes('duet')&&this.prefs.mode!==2)
-   this.say('沿青色雙線走到離合臺，聽兩岸的鐘聲合奏。',5)
+  if(this.s.duet&&(i==='v'||i==='l')&&!this.memories.includes('duet')&&this.prefs.mode!==2){
+   // Moving past the midpoint changes the station, but not our destination.
+   const target=(this.crossing??i)==='v'?'離合臺':'下弦門'
+   this.say('沿青色雙線走到'+target+'，聽兩岸的鐘聲合奏。',5)
+  }
   this.save()
  }
  // A station changes at the midpoint. A memory needs both actual landings.

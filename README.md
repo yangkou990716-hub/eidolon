@@ -10,15 +10,17 @@
 
 詳見 [AGENTS.md](AGENTS.md)。
 
-## 第三章獨立試玩版
+## 第三章 · 月舟、雙弦橋與花園
 
-[直接試玩](https://yangkou990716-hub.github.io/eidolon/crossings/?v=f5833d72) · [花園對景](https://yangkou990716-hub.github.io/eidolon/crossings/trial/?mode=device&scene=garden) · [雙弦合鳴](https://yangkou990716-hub.github.io/eidolon/crossings/?v=f5833d72#duet) · [操作、前後對照與驗收狀態](docs/crossings/)
+[正式遊戲](https://yangkou990716-hub.github.io/eidolon/?v=caf83a013) · [月舟練習](https://yangkou990716-hub.github.io/eidolon/wheels/?mode=device&scene=moon) · [花園對景](https://yangkou990716-hub.github.io/eidolon/wheels/?mode=device&scene=garden) · [新手試玩](https://yangkou990716-hub.github.io/eidolon/wheels/) · [畫面與測試紀錄](docs/wheels/)
 
-這版修正掛鉤後橋面缺失。到分水盤選「對景接橋」，拖曳對準另一岸並放開。雙弦橋接通後，從一端完整走到另一端可收集星光回憶。試玩版進度與正式首頁分開。修改原始碼後先執行 `npm run build`，再執行 `npm test`。
+登上月舟後，比較左邊的月舟和右邊的水斗刻度。空心點代表原位，實心點代表現在的位置。在花園分水盤選「對景接橋」，拖曳對準另一岸再放開。雙弦橋接通後，完整走到對岸就能收集「雙弦合鳴」。
+
+正式版延用原存檔。練習與新手試玩只在記憶體記錄，重新整理前可從「暫停 → 本次紀錄」下載結果。保留 [#18 舊試玩版](https://yangkou990716-hub.github.io/eidolon/crossings/?v=f5833d72) 與[原始畫面對照](docs/crossings/)。修改原始碼後執行 `npm run build` 及 `npm test`。
 
 ## 第三章新手任務
 
-[開始第三章](https://yangkou990716-hub.github.io/eidolon/?v=125c7e281) · [畫面與驗收步驟](docs/issue-8/)
+[開始第三章](https://yangkou990716-hub.github.io/eidolon/?v=caf83a013) · [畫面與驗收步驟](docs/issue-8/)
 
 點「進入第三章」。推左下搖桿或按 W，沿著金線走到大圓環下。左上角的箭頭會隨鏡頭轉動。點任務就能看進度、略過教學或開啟羅盤提示。在側廊停下時，鏡頭會維持原本的方向。若一直面朝前方，按 D 或把搖桿推向右邊就能前往牽引栓。
 
@@ -26,7 +28,7 @@
 
 ## 雙弦橋
 
-[開始遊戲](https://yangkou990716-hub.github.io/eidolon/?v=125c7e281) · [直接進入雙弦橋](https://yangkou990716-hub.github.io/eidolon/?v=125c7e281#duet) · [操作、畫面與測試紀錄](docs/issue-5/)
+[開始遊戲](https://yangkou990716-hub.github.io/eidolon/?v=caf83a013) · [直接進入雙弦橋](https://yangkou990716-hub.github.io/eidolon/?v=caf83a013#duet) · [操作、畫面與測試紀錄](docs/issue-5/)
 
 第三章接通歸途迴廊後，可以回到初始鉸橋找出隱藏捷徑。想直接體驗支線，在標題畫面選「試玩雙弦橋」，再選「進入雙弦橋」。試玩進度獨立保存。
 

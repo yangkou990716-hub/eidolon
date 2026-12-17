@@ -23,6 +23,9 @@ assert.deepEqual(d.首次到達秒數,{移動:1,翻橋:2,提示:2.1,牽引栓:3,
 assert.equal(d.場景[0].最慢毫秒,980)
 const stops=checkpoints()
 assert.equal(stops.初始鉸橋.count,0)
+assert.equal(stops.月舟.at,'n')
+assert.equal(stops.月舟.s.gear,1)
+assert.equal(stops.月舟.s.water,0)
 assert.equal(stops.懸河花園.at,'g')
 assert.equal(stops.無聲歸途.at,'hub')
 for(const {at,s} of Object.values(stops))assert(area(bridges(s),at).size>1)
@@ -30,11 +33,11 @@ const t=build()
 for(const js of Object.values(JSON.parse(t.split('const pack=')[1].split(';\nconst links=')[0]))){
  if(js.includes('localStorage.'))assert(js.startsWith('const trialData='))
 }
-console.log('Study timing, pause isolation, percentiles, milestones, three reachable checkpoints and isolated storage passed')
+console.log('Study timing, pause isolation, percentiles, milestones, four reachable checkpoints and isolated storage passed')
 import {summarize} from '../tools/trial-summary.mjs'
 const make=t=>({類型:'試玩',版本:'trial',首次到達秒數:t})
 const agg=summarize([make({移動:18}),make({移動:36,翻橋:96}),make({})])
-assert.deepEqual(agg.map(x=>x.完成),[2,1,0,0])
+assert.deepEqual(agg.slice(0,4).map(x=>x.完成),[2,1,0,0])
 assert.equal(agg[0].時間內,1)
 assert.equal(agg[0].完成者中位秒,27)
 assert.equal(agg[2].完成者中位秒,null)
@@ -68,3 +71,26 @@ assert.equal(result.首次到達秒數.提示,3.4)
 assert.equal(result.場景.length,2)
 assert.deepEqual(observations([{...make({}),觀察紀錄:{首次卡點:'找不到路',首次迷路:'私密備註'}}]),[{項目:'首次卡點',結果:'找不到路',人數:1}])
 console.log('Corner, distinct help/preview/history events, resolution groups, and anonymous observation totals passed')
+
+g.s.gear=0
+step(16000)
+assert(!('理解連動' in r.report(16000).首次到達秒數))
+r.event('理解連動',16500,'月舟')
+r.event('提示',17000,'月舟')
+r.event('找不到路',17500,'離合臺')
+r.event('不懂機關',18000,'水斗輪')
+g.s.water=1
+g.anim={}
+step(19000)
+g.anim=null
+step(20000)
+const observed=r.report(20000)
+assert.deepEqual(observed.事件紀錄.map(e=>e.秒數),[5.5,6,6.5,7])
+assert.equal(observed.首次到達秒數.提示,2.1)
+const rows=summarize([make(observed.首次到達秒數),make({})])
+for(const [name,seconds] of Object.entries({分離輪軸:5,理解連動:5.5,成功取水:9})){
+ const row=rows.find(r=>r.里程碑===name)
+ assert.deepEqual([row.完成,row.完成者中位秒,row.時間內],[1,seconds,null])
+}
+skip.event('提示',2000,'水斗輪')
+assert.deepEqual(skip.report(2100).事件紀錄,[])

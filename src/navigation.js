@@ -1,6 +1,6 @@
 // 所有通路判斷來自同一份插槽定義。catalog 只用來找斷點，絕不交給碰撞或自動行走。
 import {initial,names,zones,regions,options,poses,bridges,path,area,mod,milestone,clues,ready,flow,demands,nextStep,search,vessels,measure} from './instrument.js'
-import {manual,lesson,outcome} from './guide.js'
+import {manual,lesson,outcome,wheelClue} from './guide.js'
 export const ids=Object.keys(names)
 export const dist=(a,b)=>Math.hypot(a.x-b.x,a.y-b.y,a.z-b.z)
 export const upName=r=>['正面','左壁','倒面','右壁'][mod(Math.round(r))]
@@ -39,27 +39,34 @@ export function goal(g){
  }
  if(vessels.includes(at)&&s.water===2&&(s.v8!==4||s.v5!==4))return make('y','支線 · 把八刻水平分','離開三壺即可回到主線。')
  if(!s.claw&&!s.link)return make('c','找到牽引栓，按「掛鉤」')
- if(!s.water)return make('p','把水斗轉到取水口裝水')
- if(s.water===1)return make('j','把水送進空心軸')
+ if(!s.water)return make('p','到取水口取水',zones[at]===1?wheelClue(s,at):'')
+ if(s.water===1)return make('j','把水送進空心軸',wheelClue(s,at))
  if(!s.tank)return make('r','把水引到西渠，存進蓄水池')
- if(!s.gate)return make('x','打開花園下方的底閘')
+ if(!s.gate)return make('x','打開花園下方的底閘',observation(s))
  if(!s.link&&!flow(s).power&&zones[at]<=2)return make('e','讓北渠通水，帶動水車')
  if(!s.hook&&!s.shutter)return make('key','找到壁上曲柄，接好繩索')
  if(!s.shutter)return make('bolt','放下配重，打開東窗')
  if(!s.link)return make('hub','穿過東窗，架起迴廊')
- if(!ready(s))return make('a','把六個機關調到正確位置', '已完成 '+demands(s).filter(x=>x[1]).length+' / 6')
+ if(!ready(s))return make('a','把六個機關調到正確位置', '已完成 '+demands(s).filter(x=>x[1]).length+' / 6。'+observation(s))
  return make('a','回到白石長橋，扣上日銷')
 }
 export function observation(s){
  const m=milestone(s)
- if(m===1&&!s.gear)return '輪軸已分離。留意月舟和水斗各自的位置。'
- if(m===1&&s.water)return '滿斗的重量會影響行進方向。'
- if(m===1&&s.reverse)return '逆齒已接上，月舟和水斗會反向轉動。'
+ if(m===1||m===7){
+  const drive=s.gear?(s.reverse?'逆齒已接上，兩輪反向轉動。':'輪軸相連，月舟和水斗同轉。'):'輪軸已分離，月舟不帶動水斗。'+(s.reverse?'逆齒仍在。':'')
+  return drive+(s.water===1?'滿斗太重，過不了最高點。':'')
+ }
+ if(m===3)return (flow(s).north?'北渠通水。':'北渠沒有水。')+'槽底在'+(s.slide?'北側':'南側')+(s.siphon?'下層。':'上層。')
  return clues[m][1]
 }
 export function hints(g){
  let {s,at}=g,ob=goal(g),step
  if(s.final)return {id:'end',lines:['最後的光在長橋上方。','橋升起後，側廊已經成為天階。','前往日心。','沿著天階走到盡頭。']}
+ // The rehearsal ends at the far dock, even if the main puzzle now
+ // recommends operating a different mechanism. This is a walking hint.
+ if(g.rehearsal&&s.duet&&!s.sun&&!g.memories?.includes('duet')&&['v','l'].includes(ob.id)){
+  return {id:ob.id,lines:['聽聽橋兩端的鐘聲。','雙弦橋把下弦門和離合臺直接連起來。','找青色雙線，不必繞過星弧和迴流臺。','走到'+names[ob.id]+'的圓臺上。']}
+ }
  const jars=vessels.includes(at)&&s.water===2&&(s.v8!==4||s.v5!==4)
  if(jars)step=measure(s)?.[0]
  else if(g.rehearsal&&s.link&&!s.duet&&s.claw&&!s.sun&&area(g.edges,at).has('o')){
@@ -75,9 +82,22 @@ export function hints(g){
  if(!step)return {id:at,lines:Array(4).fill('這個位置沒有可用的操作，試著復原。')}
  const [id,index]=step,a=options(s,id)[index]
  const look=g.rehearsal&&s.link&&!s.duet&&id==='o'?(s.gear?'兩輪連著時，在倒面撥弦。':'兩輪分開時，在左牆撥弦。'):ob.stage?ob.note:jars?'留意三座浮鐘的刻度。':observation(s)
- let relation=tools[id]||'比較上下兩側的齒軌。'
- if(id==='o'&&s.claw&&!s.link)relation='掛鉤後，橋轉向倒面時會牽動倒庭。'
- if(id==='n'&&s.gear)relation=s.reverse?'逆齒讓月舟和水斗反向轉動。':'輪軸還接著，月舟和水斗會一起走。'
+ // Never borrow the manual's button instructions for a relationship hint.
+ const relation={
+  o:'橋面和腳下的重力一起變。掛鉤後，倒面才會牽動倒庭。',
+  c:'銅鏈的另一端連著橋軸。',n:s.water===2?'月舟的方位和正反面決定出口。':wheelClue(s,'n'),
+  l:'西岸的銅鏈決定水斗會不會跟著月舟走。',
+  u:s.water===1?'從底部也能到另一側。':'水斗兩側是取水口和空心軸，底部才接月舟。',
+  p:'泉水就在岸邊，水斗能把它帶走。',j:'空心軸把水壓傳到螺旋塔。',
+  t:'塔的每一層都接向不同的出口。',d:'齒輪方向也影響降塔時的捲輪。',
+  g:'水流和渡槽要在同一側才會通水。',m:'渡槽與下方的槽底共用軌道。',
+  r:'蓄水池能在河道改變後保留水壓。',k:'槽底和渡槽一起平移，底閘在南側下層。',
+  x:'底閘靠蓄水池的水壓開啟。',h:'橋的兩面分別通往水車和倒影廳。',
+  room:'繩索接上時，內外朝向會影響軌道的移動方向。',
+  key:'兩種繞法的移動方向相反。',bolt:'配重和東窗由同一條繩索牽動。',
+  turn:'橋的另一面接向迴流臺。',hub:'塔身的落差能帶動水斗，齒向決定方向。',
+  a:'六項條件都滿足時，日銷才能固定橋軸。'
+ }[id]||(jars?'水會流到來源空或對方滿。':'比較上下兩側的齒軌。')
  return {id,index,lines:[look,relation,(at===id?'觀察腳下的':'前往')+names[id]+'。',(at===id?'在這裡':names[id]+' · ')+'選擇「'+a.label+'」。']}
 }
 const connections=[

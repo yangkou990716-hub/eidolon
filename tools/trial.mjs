@@ -12,11 +12,11 @@ export function checkpoints(){
  for(const [id,k] of search(s,at).list){
   assert(area(bridges(s),at).has(id))
   visits.add(id)
-  const label=({o:'初始鉸橋',g:'懸河花園',hub:'無聲歸途'})[id]
+  const label=({o:'初始鉸橋',n:'月舟',g:'懸河花園',hub:'無聲歸途'})[id]
   if(label&&!result[label])result[label]={s,at:id,count,visited:[...visits]}
   s=options(s,id)[k].next;at=id;count++
  }
- assert.equal(Object.keys(result).length,3)
+ assert.equal(Object.keys(result).length,4)
  return result
 }
 function change(text,a,b){

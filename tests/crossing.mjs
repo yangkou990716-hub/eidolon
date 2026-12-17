@@ -47,3 +47,27 @@ items.find(x=>x.textContent==='讀入並取代進度').click()
 assert(!ui.paused);assert.deepEqual(g.memories,['duet'])
 ui.start(true);assert.deepEqual(g.memories,[])
 console.log('Main plus bridge',shortest,'operations. Reward persists in transfers and resets with a fresh journey.')
+
+// On the return journey the station switches halfway. Compass and caption
+// must still point to the far landing until the player actually gets there.
+const {hints,goal}=await import('../src/navigation.js')
+g.resetTo({at:'l',s,count:33})
+g.intro=0;g.manual=true;g.memories=[];g.rehearsal=true
+const far=v(g.p.v.x,g.p.v.y,g.p.v.z)
+for(let i=0;g.pos.distanceTo(far)>.08;i++){
+ assert(i<600)
+ const dir=far.clone().sub(g.pos).normalize().applyQuaternion(g.frame().invert())
+ g.stick=[dir.x,dir.z]
+ g.step(1/60)
+ if(i===270){
+  assert.equal(g.at,'v')
+  assert.equal(g.crossing,'l')
+  assert.equal(goal(g).id,'v')
+  assert.match(hints(g).lines[3],/下弦門/)
+  assert.match($('caption').textContent,/走到下弦門/)
+  assert.deepEqual(g.memories,[])
+ }
+}
+g.stick=[0,0]
+assert.deepEqual(g.memories,['duet'])
+console.log('Return crossing compass, midpoint and reward passed')

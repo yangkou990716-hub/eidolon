@@ -7,6 +7,21 @@ const water=['空斗','已裝水','塔已供水']
 const tower=['底層','中層','頂層']
 const jars=s=>'八刻壺 '+s.v8+' ／ 五刻壺 '+s.v5+' ／ 三刻壺 '+s.v3
 const moon=s=>compass[s.orbit]+'側、'+(s.flip?'正面':'倒面')
+// These two bearings stay in the same frame even when the player's floor flips.
+export function wheels(s){
+ const coupling=s.gear?(s.reverse?'逆齒反轉':'同向連動'):(s.reverse?'分軸 · 逆齒':'輪軸分離')
+ return {boat:moon(s).replace('側、',''),bucket:bucket[s.wheel],coupling}
+}
+export function wheelClue(s,at){
+ if(s.water===1)return '滿斗過重，過不了最高點。空心軸在另一側。'
+ if(at==='u'||at==='p'||at==='j'){
+  if(s.wheel===1)return '水斗已靠上取水口，岸邊有路。'
+  return '水斗在'+bucket[s.wheel]+'。取水口和空心軸分別在兩側。'
+ }
+ if(s.orbit===1&&s.flip&&!s.wheel)return '東側正面的月舟已接上底部的水斗。'
+ if(s.gear)return (s.reverse?'逆齒讓兩輪反向轉。':'兩輪同轉，間距不變。')+'兩端要在東側正面和底部相接。'
+ return '輪軸已分離。月舟換岸時，水斗會留在'+bucket[s.wheel]+'。'
+}
 const pump=s=>flow(s).power?'水車運轉':'水車停止'
 const room=s=>house[s.house]+'、'+(s.inside?'朝外':'朝內')+'、軌道第 '+(s.rail+1)+' 格'
 const open=(s,a,b)=>bridges(s).some(([i,j])=>i===a&&j===b||i===b&&j===a)
@@ -78,13 +93,21 @@ export function outcome(s,id,a){
  switch(id){
  case 'o':return !n.roll?result('回到正面','橋已接回白石長橋。'):n.roll===1?result('左牆能走',s.roll===0?'剛才的牆能走了。沿亮起的路往側廊走。':'橋接上左牆，現在能走到側廊。'):n.claw?result('接上倒庭','倒庭已移到橋邊。沿金線走向下弦門。'):result('倒面沒路','倒庭還沒接上。轉回左牆，先去掛鉤。')
  case 'c':return result(n.claw?'接上銅鏈':'解開銅鏈',n.claw?'已掛鉤，路還沒通。回橋翻到倒面，倒庭才會移過來。':'已脫鉤。翻橋時，倒庭不會跟著移動。',[['c','o'],['o','b']])
- case 'n':return result('到'+moon(n).replace('、',''),'月舟到了'+moon(n)+'。'+(s.wheel!==n.wheel?'水斗跟著轉到'+bucket[n.wheel]+'。':'水斗位置不變。'),s.wheel!==n.wheel?[['n','u']]:[])
- case 'l':return s.gear!==n.gear?result(n.gear?'兩輪一起轉':'兩輪分開轉',n.gear?'兩輪已接上。移動月舟時，水斗也會轉。':'兩輪已分開。水斗可以單獨轉動。',[['l','n'],['n','u']]):result('月舟靠岸','月舟回到西側倒面，現在能從離合臺上船。')
- case 'u':return result('到'+bucket[n.wheel],'水斗從'+bucket[s.wheel]+'轉到'+bucket[n.wheel]+'。')
+ case 'n':{
+  const before=wheels(s),after=wheels(n)
+  const moved=s.wheel!==n.wheel
+  const why=s.flip!==n.flip&&s.orbit===n.orbit?'只換舟面':after.coupling
+  return result('到'+after.boat,why+'。月舟 '+before.boat+' → '+after.boat+'，水斗'+
+   (moved?' '+before.bucket+' → '+after.bucket:'停在'+after.bucket)+'。',moved?[['n','u']]:[])
+ }
+ case 'l':return s.gear!==n.gear?result(wheels(n).coupling,n.gear?
+  '輪軸已咬合。月舟換岸，水斗跟著'+(n.reverse?'反向':'同向')+'轉。':
+  '輪軸已分離。月舟再換岸，水斗會留在'+bucket[n.wheel]+'。',n.gear?[['l','n'],['n','u']]:[['l','n']]):result('月舟靠岸','月舟回到西側倒面，現在能從離合臺上船。')
+ case 'u':return result('到'+bucket[n.wheel],'水斗從'+bucket[s.wheel]+'轉到'+bucket[n.wheel]+'，月舟留在'+moon(n)+'。')
  case 'p':return result(n.water?'裝滿水斗':'清空水斗',n.water?'水斗已滿。把水送去空心軸，避開最高點。':'水斗空了，現在可以轉過最高點。',[['p','u']])
  case 'j':return result('供水給塔','塔有水壓了，現在可以升降。',[['j','t']])
  case 't':return result('到'+tower[n.lift],'塔到了'+tower[n.lift]+'，'+(n.lift===2?'接上分水盤。':n.lift?'接上逆齒廊。':open(n,'n','t')?'接上月舟。':'等月舟靠岸。'))
- case 'd':return result(n.reverse?'改成反向':'改成同向','輪軸接上時，月舟和水斗會'+(n.reverse?'反向':'同向')+'轉動。',[['d','u']])
+ case 'd':return result(n.reverse?'逆齒已啟動':'已換回順齒',(n.gear?'輪軸相連，':'輪軸仍分離，接回後')+'月舟和水斗會'+(n.reverse?'反向':'同向')+'轉動。',[['d','u']])
  case 'g':if(s.valve!==n.valve)return result(n.valve?'水流向北':'水流向西','水已轉向'+(n.valve?'北渠':'西渠')+'。'+(flow(n).south?'蓄水池可以蓄水。':flow(n).north?pump(n)+'。':'渡槽還沒對準。'),[['g','m'],['m',n.valve?'e':'r']])
  // Moving the aqueduct from the control panel or either floor is one command.
  case 'm':case 'k':

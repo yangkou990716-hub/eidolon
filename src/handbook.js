@@ -61,11 +61,11 @@ export function journal(page,g,{el,button,menu,close,openMap,setPrefs,mobile}){
   tutorial()
  }else if(page==='journal'){
   const hero=add('div','','objective')
-  chip(ob.stage?'新手任務　'+ob.stage+' / '+lessons.length:'目前任務',hero)
+  chip(ob.stage?'新手任務　'+ob.stage+' / '+lessons.length:ob.note?'長期目標':'目前任務',hero)
   add('strong',ob.title,'',hero)
   const route=path(g.edges,at,ob.id)
   const line=route?.length>1?'下一站　'+names[route[1]]:route?'你在'+names[at]:'目標的路還沒接通。先觀察附近的機關。'
-  add('p',ob.note||line,'',hero)
+  add('p',ob.note&&!ob.stage?'附近線索　'+ob.note:ob.note||line,'',hero)
   if(ob.note&&route?.length>1)add('small',line,'',hero)
   if(!busy){
    destination(ob.id,row())
@@ -81,7 +81,7 @@ export function journal(page,g,{el,button,menu,close,openMap,setPrefs,mobile}){
      if(!s.duet)add('p','回初始鉸橋撥弦，兩輪相連時用倒面，分開時用左牆。')
      else{
       add('p','下弦門和離合臺之間有一座青色雙線橋。走到對岸就能聽到合鳴，不用繞過星弧和迴流臺。')
-      destination(at==='v'?'l':'v',row())
+      destination((g.crossing??at)==='v'?'l':'v',row())
      }
     }
    }

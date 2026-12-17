@@ -35,7 +35,7 @@ function paint(){
  const visible=boxes.filter(([,x])=>x>=0)
  for(const [k,x,y,w,h] of visible){
   assert(w>=44&&h>=44&&x+w<=innerWidth&&y>=0&&y+h<=innerHeight,k+' touch target '+[x,y,w,h])
-  if(!['track','guidebook','change'].includes(k))continue
+  if(!['track','guidebook','change','observe'].includes(k))continue
   for(const [other,a,b,c,d] of visible)if(k!==other)assert(a+c<=x||a>=x+w||b+d<=y||b>=y+h,k+' covers '+other+' at '+[innerWidth,innerHeight])
  }
  return svg
@@ -151,3 +151,36 @@ assert.equal(nodes().filter(n=>n.textContent==='✓').length,7)
 click('回到遊戲')
 assert.equal(g.count,3)
 console.log('Guide passed: 7 stages, 3 gravity frames, 28 photos, skip/review, long press, undo/reload and hook links')
+
+// Continue from the actual lesson exit, using the same stick and controls.
+assert.equal(goal(g).id,'p')
+assert.match(paint(),/東側正面接底部/)
+act(2)
+assert.match(g.result.note,/月舟 南倒面 → 西倒面，水斗 取水口 → 底部/)
+async function wheelViews(name){
+ for(const [w,h] of [[320,568],[568,320],[667,375],[844,390],[1366,768],[390,844]]){
+  await snap(name+(w===390?'':'-'+w),w,h)
+  const {boxes,svg}=ui.paint()
+  assert(!svg.includes('…</text>'),name+' truncated at '+[w,h])
+  // The final rectangle holds the status caption over the rendered world.
+  const rect=[...svg.matchAll(/<rect x="([-.0-9]+)" y="([-.0-9]+)" width="([.0-9]+)" height="([.0-9]+)"/g)].at(-1)
+  const [x,y,width,height]=rect.slice(1).map(Number)
+  for(const [id,a,b,c,d] of boxes.filter(([id,x])=>x>=0&&/^(act|change|observe)/.test(id)))
+   assert(a+c<=x||a>=x+width||b+d<=y||b>=y+height,name+' caption covers '+id+' at '+[w,h])
+ }
+}
+await wheelViews('paired')
+walk('l');act(0)
+assert.match(paint(),/輪軸分離/)
+assert(!has(g.result.links,'n','u'))
+await wheelViews('split')
+walk('n');act(3)
+assert.match(paint(),/兩端已接通/)
+assert.match(g.result.note,/水斗停在底部/)
+await wheelViews('across')
+walk('u');act(1);walk('p');act(0)
+assert.match(paint(),/滿斗過重/)
+for(const [w,h] of [[320,568],[844,390],[390,844]]){resize(w,h);paint()}
+g.undo()
+assert(!paint().includes('滿斗過重'))
+console.log('Moon boat, clutch, crossing, intake and undo passed')

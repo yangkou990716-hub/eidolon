@@ -9,17 +9,22 @@ export function summary(times){
 }
 export function recorder(start){
  let prev=null,key='',hiddenAt=null,hidden=0,playing=0,checkpointAt=null
- const mark={},groups=new Map(),buffers=new Set()
+ const mark={},events=[],groups=new Map(),buffers=new Set()
  let lastAt,still=null,firstPause=null,exit=null
  const controls={地圖:0,提示:0,圖鑑:0,預演:0,回看:0}
- function opened(name,now){
+ function opened(name,now,station){
   if(hiddenAt!==null||checkpointAt!==null)return
   if(Object.hasOwn(controls,name))controls[name]++
-  note(name,now)
+  event(name,now,station)
  }
  function seconds(now){return tenth(Math.max(0,(hiddenAt??now)-start-hidden)/1000)}
  function note(name,now){
   if(hiddenAt===null&&checkpointAt===null&&!(name in mark))mark[name]=seconds(now)
+ }
+ function event(name,now,station){
+  if(hiddenAt!==null||checkpointAt!==null)return
+  events.push({事件:name,秒數:seconds(now),站位:station})
+  note(name,now)
  }
  function interrupt(){prev=null}
  function checkpoint(now){checkpointAt??=seconds(now);interrupt()}
@@ -47,6 +52,8 @@ export function recorder(start){
   if(g.s.claw&&!g.anim)note('掛鉤',now)
   if(g.at==='o'&&g.s.claw)note('掛鉤後回橋',now)
   if(g.at==='n')note('月舟',now)
+  if(!g.anim&&g.s.gear===0)note('分離輪軸',now)
+  if(!g.anim&&g.s.water===1)note('成功取水',now)
   if(g.s.duet)note('開啟雙弦橋',now)
   if(g.memories?.includes('duet'))note('走完雙弦橋',now)
   if(g.sight)note('開啟對景',now)
@@ -66,11 +73,11 @@ export function recorder(start){
  }
  function report(now){
   return {首次切換場景秒數:checkpointAt,前景秒數:seconds(now),操作畫面秒數:tenth(playing/1000),首次到達秒數:{...mark},
-   首次側廊停步秒數:firstPause,首次側廊出口:exit,主動查看次數:{...controls},
+   首次側廊停步秒數:firstPause,首次側廊出口:exit,主動查看次數:{...controls},事件紀錄:events.slice(),
    緩衝尺寸:[...buffers],場景:[...groups].filter(([,g])=>g.times.length).map(([name,g])=>
     ({場景:name,尺寸:[...g.sizes],...summary(g.times)}))}
  }
- return {note,opened,frame,visibility,report,interrupt,checkpoint}
+ return {note,opened,event,frame,visibility,report,interrupt,checkpoint}
 }
 export function enableField(ui,ren,names,zones,quality,stops,build){
  const $=id=>document.getElementById(id),g=ui.g
@@ -98,15 +105,20 @@ export function enableField(ui,ren,names,zones,quality,stops,build){
   answers={}
   session++
  }
- const garden=device&&new URLSearchParams(location.search).get('scene')==='garden'
+ const scene=device&&new URLSearchParams(location.search).get('scene')
+ const garden=scene==='garden',moon=scene==='moon'
  function jump(snap){
   run.checkpoint(clock())
   g.stack=[];g.marks={};g.memories=[];g.visited=snap.visited.slice()
   g.resetTo(snap);g.intro=0;g.visit(g.at);g.save();ui.close()
  }
  if(garden)start.textContent='試玩花園對景'
+ if(moon)start.textContent='試玩月舟連動'
+ if(g.rehearsal)start.textContent='試玩雙弦橋'
  start.onclick=()=>{
   ui.start(true);begin()
+  if(g.rehearsal)return
+  if(moon)jump(stops.月舟)
   if(garden){
    jump(stops.懸河花園)
    g.say('選「對景接橋」，左右拖曳，把準星對準另一岸的環。',7)
@@ -128,7 +140,7 @@ export function enableField(ui,ren,names,zones,quality,stops,build){
   element(panel,'div','E I D O L O N   /   '+(device?'實機':'試玩'),'caps')
   element(panel,'h2','本次紀錄')
   const r=run.report(clock())
-  const data={版本:build,類型:device?'實機':'試玩',繪圖:ren.soft?'WASM':'WebGL 2',最後站位:names[g.at],...r}
+  const data={版本:build,類型:device?'實機':g.rehearsal?'雙弦橋':'試玩',繪圖:ren.soft?'WASM':'WebGL 2',最後站位:names[g.at],...r}
   if(device){
    const ua=navigator.userAgent
    data.iOS=ua.match(/OS ([0-9_]+)/)?.[1]?.replaceAll('_','.')||'請手填'
@@ -178,9 +190,19 @@ export function enableField(ui,ren,names,zones,quality,stops,build){
  g.onFieldMenu=page=>{
   if(!run)return
   run.interrupt()
-  if(page==='guide'||page==='clock')run.opened('提示',clock())
-  if(page==='book')run.opened('圖鑑',clock())
+  if(page==='guide'||page==='clock')run.opened('提示',clock(),names[g.at])
+  if(page==='book')run.opened('圖鑑',clock(),names[g.at])
+  if(!device&&page==='pause'){
+   // Only a human observer can confirm understanding. Never infer it from a move.
+   const controls=element($('menu'),'div','','pairs')
+   for(const label of ['理解連動','找不到路','不懂機關','操作不清楚']){
+    button(controls,'記錄'+label,()=>{
+     run.event(label,clock(),names[g.at])
+     ui.close()
+    })
+   }
+  }
   if(page==='pause'||page==='win')button($('menu'),'本次紀錄',show,'word')
  }
- g.onFieldMap=preview=>{run?.interrupt();run?.opened(!preview?'地圖':preview.applied?'回看':'預演',clock())}
+ g.onFieldMap=preview=>{run?.interrupt();run?.opened(!preview?'地圖':preview.applied?'回看':'預演',clock(),names[g.at])}
 }

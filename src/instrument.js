@@ -12,6 +12,12 @@ export const names={
 export const zones=Object.keys(names).reduce((a,id,i)=>(a[id]=i<6?0:i<14?1:i<25?2:i<29?3:i<33?4:id==='end'?5:1,a),{})
 export const initial={roll:0,claw:0,orbit:0,flip:0,gear:1,wheel:1,water:0,lift:0,reverse:0,
  valve:1,slide:0,tank:0,garden:0,gate:0,siphon:0,house:0,inside:0,rail:0,hook:0,shutter:0,return:0,link:0,duet:0,sun:0,final:0,v8:8,v5:0,v3:0}
+// Legacy saves keep their original graph. These fields travel with every
+// new snapshot, including the undo stack, region marks and portable JSON.
+export const workshop={study:1,channel:0,mirror:0,brace:0,small:0,latch:0,lens:0}
+export const journeyStart={...initial,...workshop}
+export const plate=s=>s.roll===2?s.channel:-1
+export const sunriseTrack=s=>s.reverse?s.brace:1-s.brace
 export const mod=q=>(q%4+4)%4
 const H=Math.PI/2, sin=Math.sin,cos=Math.cos
 export function flow(s){
@@ -76,7 +82,7 @@ export function bridges(s,p=poses(s),catalog=false){
  }
  port('a','o',!s.roll&&!s.final)
  port('o','w',s.roll===1&&!s.final);port('w','c',s.roll===1)
- port('o','b',s.roll===2&&s.claw&&!s.final);port('b','v',s.roll===2&&s.claw)
+ port('o','b',s.roll===2&&s.claw&&!s.final&&(!s.study||plate(s)===1));port('b','v',s.roll===2&&s.claw)
  port('v','n',!s.orbit&&!s.flip);port('n','l',s.orbit===3&&!s.flip)
  port('n','u',s.orbit===1&&s.flip&&!s.wheel)
  port('u','p',s.wheel===1);port('u','j',s.wheel===3);port('u','y',s.wheel===2)
@@ -84,12 +90,16 @@ export function bridges(s,p=poses(s),catalog=false){
  port('t','d',s.lift===1);port('t','g',s.lift===2)
  port('g','s',true,'aqua');port('g','f',true,'aqua');port('g','m',!s.slide,'aqua');port('m','r',!s.slide,'aqua')
  port('f','m',s.slide,'aqua');port('m','e',s.slide,'aqua');port('e','r')
- port('e','h',!s.garden);port('h','i',s.garden);port('i','k',s.slide&&F.buffer&&!s.siphon);port('k','x',!s.slide&&!!(s.siphon||s.gate))
+ if(s.study){
+  port('g','e',s.lens===1,'aqua');port('f','r',s.lens===2,'aqua')
+ }
+ port('e','h',!s.garden);port('h','i',s.garden&&!s.mirror)
+ port('i','k',s.slide&&F.buffer&&!s.siphon&&(!s.study||s.brace&&!s.mirror));port('k','x',!s.slide&&!!(s.siphon||s.gate))
  port('r','z',s.gate&&s.valve&&!s.slide&&s.reverse)
- port('i','door',F.power);port('door','room',!s.house&&!s.rail&&!s.inside)
- port('room','key',s.house===1&&!s.rail&&s.inside)
- port('room','bolt',s.shutter&&s.hook===2?s.house===3&&s.rail===2&&s.inside:s.house===2&&s.rail===1&&s.inside)
- port('room','out',s.house===3&&s.inside&&s.rail===2&&s.shutter)
+ port('i','door',F.power&&!s.mirror);port('door','room',!s.small&&!s.house&&!s.rail&&!s.inside)
+ port('room','key',!s.small&&s.house===1&&!s.rail&&s.inside)
+ port('room','bolt',!s.small&&(s.shutter&&s.hook===2?s.house===3&&s.rail===2&&s.inside:s.house===2&&s.rail===1&&s.inside))
+ port('room','out',!s.small&&(!s.study||s.latch)&&s.house===3&&s.inside&&s.rail===2&&s.shutter)
  port('out','turn',!s.return);port('turn','hub',s.return)
  port('hub','l',s.link);port('hub','arc',s.link);port('arc','v',s.link)
  // Unlocked only after the long return route already connects both docks.
@@ -116,7 +126,7 @@ export function path(edges,id,to){
 }
 // Every command is executed from a particular floor. The same transition function
 // drives live input, the optional compass and the exhaustive tests.
-export function options(s,id){
+export function options(s,id,access=''){
  let out=[],F=flow(s)
  const cmd=(label,change,kind,blocked='',dir=1)=>out.push({label,kind,blocked,dir,next:blocked?null:{...s,...change}})
  if(s.final)return out
@@ -132,9 +142,15 @@ export function options(s,id){
  if(s.link)cmd(s.sun?'鬆開日銷':'扣上日銷',{sun:1-s.sun},'screw',ready(s)?'':'六個機關還沒對齊。點合軸進度查看缺哪一項。')
  break
  case 'o':
- if(s.sun){cmd('鬆開日銷',{sun:0},'lift');cmd('轉動初日',{roll:2,final:1},'final');break}
+ if(s.sun){
+  cmd('鬆開日銷',{sun:0},'lift')
+  cmd('轉動初日',{roll:2,final:1},'final',s.study&&s.channel!==sunriseTrack(s)?'配重會錯過日銷。比較倒影與齒向。':'')
+  if(s.study)cmd('切換導軌',{channel:1-s.channel},'switch')
+  break
+ }
  cmd('轉回',{roll:s.roll-1},'hinge',!s.roll?'已在正面。按「翻轉」就能走上左牆。':'',-1)
  cmd('翻轉',{roll:s.roll+1},'hinge',s.roll===2?'已在倒面。按「轉回」回到左牆。':'')
+ if(s.study&&s.claw&&s.roll===1&&!s.link)cmd('切換導軌',{channel:1-s.channel},'switch')
  if(s.link&&s.claw&&!s.duet&&s.roll){
   const aligned=s.gear?s.roll===2:s.roll===1
   cmd(s.roll===1?'撥左弦':'撥倒弦',{duet:1},'duet',aligned?'':s.gear?'兩輪相連。請翻到倒面再撥弦。':'兩輪分開了。請轉回左牆再撥弦。')
@@ -156,7 +172,9 @@ export function options(s,id){
  for(let d of [-1,1]){
   let wheel=mod(s.wheel+d)
   cmd(d<0?'逆轉':'順轉',{wheel},'wheel',s.gear?'先到離合臺按「分離輪軸」。':wheel===2&&s.water===1?'滿水的水斗過不了頂端。試著反向轉。':'',d)
- }break
+ }
+ if(s.study&&s.water===1&&s.wheel===3)cmd('拉開斗底',{water:2},'leaf')
+ break
  case 'p':if(s.water!==2)cmd(s.water?'放水':'裝水',{water:1-s.water},'leaf');break
  case 'j':if(s.water!==2)cmd('灌入空心軸',{water:2},'leaf',s.water?'':'水斗仍是空的。');break
  case 't':
@@ -169,13 +187,28 @@ export function options(s,id){
  if(id==='k'&&s.tank===1)cmd(s.siphon?'回灌升起':'虹吸下沉',{siphon:1-s.siphon},'lift',
    s.siphon||s.slide&&s.valve?'':'虹吸管只在北渠通水時能吸入第一口水。')
  break
- case 'r':if(!s.tank)cmd('封存水壓',{tank:1},'leaf',!F.south?'西渠沒有水。':'');break
+ case 'r':
+ if(!s.tank)cmd('封存水壓',{tank:1},'leaf',!F.south?'西渠沒有水。':'')
+ else if(s.study&&s.tank===1&&F.south)cmd('借壓拉槽',{valve:1,slide:1},'slide')
+ break
+ case 'i':
+ if(s.study&&s.mirror){
+  cmd('浮回水面',{mirror:0},'reflection')
+  cmd('移動支架',{brace:1-s.brace},'switch')
+ }else if(s.study&&!s.gate)cmd('穿過水面',{mirror:1},'reflection',F.north&&s.tank?'':'水紋太亂。蓄壓後讓北渠和渡槽相接。')
+ break
  case 'h':cmd('翻橋',{garden:1-s.garden},'hinge');break
  case 'x':if(!s.gate)cmd('釋放水壓',{gate:1,tank:2,siphon:0},'lift',s.tank!==1?'需要蓄水池的儲壓。':'');break
  case 'room':{
  let dir=(s.inside?-1:1)*(s.hook===2?-1:1),rail=s.rail+(s.hook?dir:0)
  cmd('轉動房屋',{house:mod(s.house+1),rail},'house',!F.power?'北渠已斷流。':rail>2||rail<0?'房屋已到軌道盡頭。翻轉內室就能反向移動。':'')
- cmd('翻轉內室',{inside:1-s.inside},'hinge');break}
+ cmd('翻轉內室',{inside:1-s.inside},'hinge')
+ if(s.study){
+  cmd(s.small?'回到房間':'進入模型',{small:1-s.small},'model')
+  if(s.small&&!s.latch)cmd('抽出窗榫',{latch:1},'switch',
+   !s.shutter?'百葉還壓著窗榫。':s.house!==3||s.rail!==2||!s.inside?'模型橋與東窗的金線還沒對齊。':'')
+ }
+ break}
  case 'key':
  cmd(s.hook?'鬆開曲柄':'直繞',{hook:s.hook?0:1},'screw')
  if(!s.shutter&&s.hook!==2)cmd('交叉繞索',{hook:2},'screw')
@@ -189,6 +222,12 @@ export function options(s,id){
  }
  break
  }
+ // These transitions require an actual alignment or a recorded partner.
+ // They are never enumerated as ordinary levers by the route search.
+ if(s.study&&access==='sight'&&['g','f'].includes(id)&&s.tank===1)
+  cmd('對齊斜橋',{lens:id==='g'?1:2},'slide')
+ if(s.study&&access==='echo'&&id==='turn'&&!s.return&&!s.link)
+  cmd('雙人折橋',{return:1,link:1},'link')
  return out
 }
 export function milestone(s){
@@ -214,7 +253,10 @@ const ids=Object.keys(names),keys=Object.keys(initial).filter(k=>!k.startsWith('
 export function code(s,reach){
  let n=0
  for(let k of keys)n=n*(['orbit','wheel','house','roll','rail','lift','hook','tank','water'].includes(k)?4:2)+s[k]
- return n*64+ids.findIndex(id=>reach.has(id))
+ const base=n*64+ids.findIndex(id=>reach.has(id))
+ if(!s.study)return base
+ // Avoid exceeding Number.MAX_SAFE_INTEGER as independent levers grow.
+ return base+'/'+s.channel+s.mirror+s.brace+s.small+s.latch+s.lens
 }
 export function search(s,at,goal=(u)=>u.final,limit=90000){
  let q=[{s,at}],seen=new Set()

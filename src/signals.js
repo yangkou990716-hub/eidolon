@@ -11,7 +11,7 @@ const cues={
 }
 export function activeSignals(s,at){
  return {
-  court:!!(s.claw&&s.roll===2&&!s.final),pipe:s.water===2,
+  court:!!(s.claw&&s.roll===2&&!s.final&&(!s.study||s.channel)),pipe:s.water===2,
   mill:flow(s).power,window:!!s.shutter,home:!!s.link&&at==='a',dawn:!!s.final
  }
 }

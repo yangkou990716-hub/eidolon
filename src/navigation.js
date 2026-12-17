@@ -34,6 +34,7 @@ export function goal(g){
  const {s,at}=g
  let make=(id,title,note='',stage=0)=>({id,title,note,stage,region:regions[s.final?5:zones[id]]})
  if(s.final)return make('end',g.won?'日心已亮':'沿天階走到日心')
+ if(s.study&&s.sun)return make('o','讓配重扣住日銷','水中左右相反，逆齒會再反一次。')
  if(s.sun)return make('o','到初始鉸橋按「轉動初日」')
  if(intro(g)){
   const task=lesson(g)
@@ -51,7 +52,15 @@ export function goal(g){
  }
  if(vessels.includes(at)&&s.water===2&&(s.v8!==4||s.v5!==4))return make('y','支線 · 把八刻水平分','離開三壺即可回到主線。')
  if(!s.claw&&!s.link)return make('c','找到牽引栓，按「掛鉤」')
+ if(s.study&&at==='o'&&s.claw&&!s.link&&s.roll===1)return make('o','讓配重落在菱形壓板')
+ if(s.study&&at==='o'&&s.claw&&!s.link&&s.roll===2&&!s.channel)
+  return make('o','找能壓住倒庭的凹槽','配重離開壓板後才能改道。')
+ if(s.study&&at==='i'&&!s.gate&&s.tank&&flow(s).north)
+  return make('i',s.mirror?'讓橋影托住缺口':s.brace?'走過浮起的橋':'找水下完整的橋影',s.mirror?'實橋的缺口在哪一端？':'水面下有另一座橋。')
+ if(s.study&&at==='room'&&(s.small||s.shutter&&!s.latch))
+  return make('room',s.latch?'回到東窗前':s.small?'比對東窗和金線':'找出東窗的卡榫','橋和窗要在同一層，模型裡才碰得到窗榫。')
  if(!s.water)return make('p','到取水口取水',zones[at]===1?wheelClue(s,at):'')
+ if(s.study&&s.water===1&&at==='u'&&s.wheel===3)return make('u','讓水落進下方的空心軸')
  if(s.water===1)return make('j','把水送進空心軸',wheelClue(s,at))
  if(!s.tank&&s.valve&&['g','m','r','f','s','e'].includes(at))
   return make('g','在分水盤把水引向西渠',s.slide?'水和渡槽都在北側。':'渡槽已接到蓄水池，水還流向北渠。')
@@ -90,11 +99,22 @@ export function hints(g){
   if(!s.roll)step=['o',1]
   else if(!s.claw&&s.roll===2)step=['o',0]
   else if(!s.claw)step=['c',0]
-  else if(s.roll===1)step=['o',1]
+  else if(s.roll===1)step=['o',s.study&&!s.channel?2:1]
+  else if(s.study&&s.roll===2&&!s.channel)step=['o',0]
  }
  step??=nextStep(s,at).list?.[0]||search(s,at).list?.[0]
  if(!step)return {id:at,lines:Array(4).fill('這個位置沒有可用的操作，試著復原。')}
  const [id,index]=step,a=options(s,id)[index]
+ if(s.study){
+  const cue=({
+   o:s.sun?['水裡的日銷和實物左右相反。','看投影選另一側。逆齒會把落點再反轉一次。']:s.claw&&!s.link?['兩條槽各通向一塊壓板。','讓配重落在刻有倒庭菱紋的壓板。只有左牆能換軌。']:null,
+   i:['哪一端的橋只在水裡看得見？','現世的缺口朝槽底。倒影中的支架托起同一端的實橋。'],
+   room:s.small||s.shutter&&!s.latch?['對照模型東窗與外面金線的方向。','東牆、軌底、朝外時，縮小才能抽出窗榫。']:null,
+   r:s.tank===1?['水已儲存，另一根繩子連著渡槽。','池旁的回水管可以同時推動閘門和渡槽。']:null,
+   u:s.water===1&&s.wheel===3?['空心軸在正下方。','斗底的拉環可以隔空放水。']:null
+  })[id]
+  if(cue)return {id,index,lines:[...cue,'觀察'+names[id]+'的刻線。',names[id]+' · 選擇「'+a.label+'」。']}
+ }
  const look=g.rehearsal&&s.link&&!s.duet&&id==='o'?(s.gear?'兩輪連著時，在倒面撥弦。':'兩輪分開時，在左牆撥弦。'):ob.stage?ob.note:jars?'留意三座浮鐘的刻度。':observation(s)
  // Never borrow the manual's button instructions for a relationship hint.
  const relation={
@@ -154,6 +174,9 @@ export function relationships(g){
 }
 function obstacle(g,a,b){
  const {s,p}=g,edge=[a,b].sort().join('/')
+ if(s.study&&edge==='b/o'&&s.claw&&!s.channel)return '倒庭壓板沒有配重'
+ if(s.study&&edge==='i/k'&&!s.brace)return '水下支架未托起橋面'
+ if(s.study&&edge==='out/room'&&!s.latch)return '東窗的模型卡榫還沒鬆開'
  if(edge==='b/o'&&!s.claw)return '牽引尚未接合'
  if(edge==='door/i'&&!flow(s).power)return '水車缺少動力'
  if(['i/k','k/x'].includes(edge)&&!s.tank)return '下槽缺少水壓'
@@ -212,7 +235,7 @@ export function localModel(g,mode=0,region=zones[g.at]){
 }
 export function deltaOf(s,next){
  const d={}
- for(let k of Object.keys(initial))if(next[k]!==s[k]){
+ for(let k of Object.keys(s))if(next[k]!==s[k]){
   let n=next[k]-s[k]
   if(['orbit','house','wheel'].includes(k)&&Math.abs(n)===3)n=-Math.sign(n)
   d[k]=n
@@ -229,8 +252,8 @@ export function interpolate(s,a,f,u){
  if(a.kind==='balance')p.wheel=s.wheel+a.delta.wheel*ease((f-.16)/.84)
  return p
 }
-export function forecast(s,id,index){
- const a=options(s,id)[index]
+export function forecast(s,id,index,access){
+ const a=options(s,id,access)[index]
  if(!a?.next)return {blocked:a?.blocked||'這裡沒有機關。'}
  const old=poses(s),p=poses(a.next),edges=bridges(a.next,p),prev=bridges(s,old),delta=deltaOf(s,a.next)
  const moving=ids.filter(i=>['x','y','z','a','r'].some(k=>p[i][k]!==old[i][k]))

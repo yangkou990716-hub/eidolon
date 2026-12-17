@@ -80,9 +80,11 @@ export function lesson(g){
  }
  if(s.roll===1){
   if(approachingCorner)return task(5,'w','回到側廊的圓臺再轉彎','到了圓臺，朝金色雙環走回初始鉸橋。')
-  if(at==='c'||at==='w')return task(5,'o',at==='c'?'穿過側廊，回初始鉸橋':'沿金線回初始鉸橋','已掛鉤。回到橋上再翻一次，倒庭才會移過來。')
+  if(at==='c'||at==='w')return task(5,'o',at==='c'?'穿過側廊，回初始鉸橋':'沿金線回初始鉸橋',s.study?'銅鏈掛好了。回橋觀察兩條導軌和壓板。':'已掛鉤。回到橋上再翻一次，倒庭才會移過來。')
+  if(s.study)return task(6,'o','讓配重落在菱形壓板','配重沿凹槽滑落，菱形壓板連到倒庭。')
   return task(6,'o','再按「翻轉」接上倒庭','倒庭會移到橋邊，左牆的路會斷開。',1)
  }
+ if(s.study&&!s.channel)return task(6,'o','觀察配重的落點','圓板沒有接橋。回到左牆才能調整導軌。')
  return task(7,'n',at==='o'?'走過新接上的倒庭':at==='b'?'穿過下弦門':'走上月舟','沿金線走，穿過倒庭和下弦門。')
 }
 // Explain actual state deltas, including remote mechanisms that don't move yet.
@@ -90,6 +92,22 @@ export function outcome(s,id,a){
  const n=a.next
  if(!n)return {short:'條件未滿',note:a.blocked,links:[]}
  const result=(short,note,links=[])=>({short,note,links})
+ if(s.study){
+  if(id==='c'&&n.claw)return result('接上銅鏈','倒庭已連到菱形壓板。回橋觀察配重會掉在哪裡。',[['c','o'],['o','b']])
+  if(a.label==='切換導軌')return result(n.channel?'轉向菱槽':'轉向圓槽','導軌已對準'+(n.channel?'菱形':'圓形')+'凹槽。翻橋時配重會順著它滑下。')
+  if(id==='o'&&n.roll===2&&n.claw&&!n.channel&&!n.final)return result('落在圓板','配重落在圓板，倒庭仍有缺口。回到左牆可以換軌。')
+  if(id==='bolt')return result('拉開百葉','東窗露出金線。比較模型和外景的方向。')
+  if(id==='u'&&n.water!==s.water)return result('就地供塔','水從斗底直落空心軸，螺旋塔有動力了。',[['u','j'],['j','t']])
+  if(id==='r'&&s.tank===1)return result('水、槽向北','水流帶著渡槽轉往北渠。可直接從水車走向花園鉸橋。',[['r','g'],['g','m']])
+  if(id==='i'){
+   if(n.brace!==s.brace)return n.brace?result('托起東橋','水下有人也抬起了手。通往槽底的橋升起了。',[['i','k']]):result('托起西橋','支架滑到天窗下，通往槽底的橋落回水裡。')
+   return n.mirror?result('進入倒影','倒影裡的支架，會托起水面上的實橋。'):result('回到實橋',n.brace?'橋已接上槽底。':'槽底前仍有缺口。')
+  }
+  if(n.small!==s.small)return n.small?result('縮小看窗榫','你在模型裡。窗榫只在這裡搆得到。'):result('返回原屋','模型的方向和窗榫都留在原位。')
+  if(s.latch!==n.latch)return result('鬆開東窗','小小的窗榫抽出來了。回到原屋看東窗。')
+  if(a.label==='對齊斜橋')return result('固定斜橋','三枚星環重疊，斜橋扣牢了。離開眺望點也能走。')
+  if(id==='turn'&&n.link!==s.link)return result('同時接橋','殘影折橋，你壓住另一端。迴廊一起接通了。',[['turn','hub'],['hub','l']])
+ }
  if(a.kind==='final')return result('升起天階','橋已升起。沿著階梯走到日心。')
  if(a.kind==='duet')return result('開啟捷徑','雙弦橋已接通。從下弦門走到離合臺，收集「雙弦合鳴」。')
  if(s.sun!==n.sun)return n.sun?result('鎖定主軸','已扣上日銷。回初始鉸橋就能轉動初日。',[['a','o']]):result('解除鎖定','日銷已鬆開，鉸橋又可以翻面了。',[['a','o']])
@@ -136,8 +154,9 @@ export function outcome(s,id,a){
 export function lastAction(g){
  const old=g.stack.at(-1)
  if(!old)return
- const index=options(old.s,old.at).findIndex(a=>a.next&&Object.keys(a.next).every(k=>a.next[k]===g.s[k]))
- if(index!==-1)return {s:old.s,id:old.at,index}
+ const access=old.at==='turn'?'echo':'sight'
+ const index=options(old.s,old.at,access).findIndex(a=>a.next&&Object.keys(a.next).every(k=>a.next[k]===g.s[k]))
+ if(index!==-1)return {s:old.s,id:old.at,index,access}
 }
 
 export const stories={

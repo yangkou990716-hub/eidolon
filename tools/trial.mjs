@@ -4,7 +4,7 @@ import {readFileSync,writeFileSync} from 'node:fs'
 import {resolve} from 'node:path'
 import {createHash} from 'node:crypto'
 import assert from 'node:assert/strict'
-import {initial,search,options,area,bridges} from '../src/instrument.js'
+import {journeyStart as initial,search,options,area,bridges} from '../src/instrument.js'
 
 export function checkpoints(){
  const result={},visits=new Set(['a'])

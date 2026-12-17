@@ -1,0 +1,103 @@
+import {Batch,group,v,H,PI,brass,ink,ivory,gold,light,teal,smooth,clamp} from './world.js'
+const water=0x60e7ed
+
+// A channel constrains the ball perpendicular to the walking lane. The
+// tilt sweeps gravity from -Y through +X to +Y in the stationary frame.
+export function weight(roll,channel){
+ const angle=roll*H
+ return {x:(channel*2-1)*.93-1.25*(1-smooth(roll)),
+  y:1.36*clamp(-Math.cos(angle))**2-1.36*clamp(Math.cos(angle))**2,
+  gravity:[Math.sin(angle),-Math.cos(angle)]}
+}
+
+export function buildWorkshop(root,nodes){
+ const rack=group(root,-3.2,2.62,-5.4)
+ rack.scale.setScalar(.76)
+ const bed=new Batch().box(ink,0,0,0,3.2,4,.22)
+ for(const d of [-1,1]){
+  for(const k of [-1,1])bed.box(brass,.93*d+.28*k,0,.18,.07,3.3,.09)
+  bed.box(d>0?water:gold,d*.93,1.63,.25,.73,.14,.33)
+ }
+ bed.hoop(gold,-.93,1.22,.24,.33,.058,0)
+ bed.box(water,.93,1.22,.24,.5,.5,.08,0,PI/4)
+ bed.bake(rack)
+ const ball=new Batch().ball(light,0,0,0,.31).hoop(brass,0,0,0,.315,.045,0).bake(rack)
+ const bridge=group(nodes.i)
+ // A broken upper deck, a continuous reflection below and one movable pier.
+ // The small span is outside the footprint of the walkable socket.
+ const pool=new Batch().box(teal,0,.1,0,4.5,.08,1.4)
+ for(let j=0;j<9;j++)pool.box(water,0,.16,.14*(j-4),4.28-j%3*.24,.023,.024)
+ for(const d of [-1,1]){
+  pool.box(ivory,d*1.6,.84,0,1.15,.18,.75)
+  pool.box(water,d*1.6,-.55,0,1.15,.12,.75)
+  pool.box(gold,d*2,.5,0,.14,.91,.82)
+ }
+ pool.box(water,0,-.55,0,2.08,.12,.75).bake(bridge)
+ const pier=new Batch().box(brass,0,0,0,.28,1.33,.48).box(light,0,.58,0,.6,.11,.68).bake(bridge)
+ const span=new Batch().box(ivory,0,0,0,2.07,.2,.76).box(gold,0,.112,0,2.07,.04,.13).bake(bridge)
+ bridge.position.set(0,1.1,3.7)
+ // The model is one small assembly, never another copy of the world.
+ const model=group(nodes.room,-2.85,1.13,-2.85)
+ const base=new Batch().cyl(teal,0,-.22,0,1.06,.38).rim(gold,0,-.024,0,1.07,.042,.06)
+ for(let j=0;j<4;j++){
+  base.save(0,0,0,0,j*H)
+  base.box(j===3?gold:ivory,0,.22,-.94,.53,.44,.1)
+  base.box(ink,0,.16,-.87,.22,.33,.058)
+  if(!j)base.ball(water,0,.5,-.94,.22,.18,.22)
+  if(j===3)base.box(light,0,.54,-.94,.17,.17,.1,0,PI/4)
+  base.restore()
+ }
+ base.bake(model)
+ const arm=new Batch().box(brass,0,0,-.47,.25,.06,.91).box(light,0,.04,-.47,.03,.018,.84).bake(model)
+ const pin=new Batch().box(gold,0,0,0,.088,.09,.48).bake(model)
+ const wheel=new Batch().hoop(gold,0,0,0,.56,.027,0)
+ for(let i=0;i<6;i++)wheel.box(water,0,0,0,.04,1.09,.04,0,i*PI/6)
+ wheel.bake(bridge,1.8,.84,-.35)
+ function update(s,id){
+  rack.visible=!!s.study&&id==='o'&&!s.final
+  bridge.visible=!!s.study&&id==='i'
+  model.visible=!!s.study&&id==='room'
+  if(rack.visible){
+   const p=weight(s.roll,s.channel)
+   ball.position.set(p.x,p.y,.58)
+  }
+  if(bridge.visible){
+   pier.position.set(1.12-1.8*s.brace,.14,-.05)
+   span.position.y=.21+.63*s.brace
+   bridge.rotation.z=s.mirror*PI
+  }
+  if(model.visible){
+   arm.rotation.y=s.house*H;arm.position.y=.015+.064*(2-s.rail)
+   pin.position.set(.82,.22,.44*s.latch)
+  }
+ }
+ // Move the figure and viewpoint into the physical miniature. The room's
+ // centre remains the sole return anchor, even if its rail moves meanwhile.
+ function focus(g,cam,s,up){
+  const tiny=s.small||0,reflection=s.mirror||0
+  g.pilot.root.scale.setScalar(1-.84*tiny)
+  if(!tiny&&!reflection)return
+  const frame=g.frame(),point=(x,y,z)=>v(x,y,z).applyQuaternion(frame).add(g.pos)
+  if(tiny)g.pilot.root.position.lerp(point(-2.85,1.17,-2.85),tiny)
+  const target=tiny?point(-2.85,1.23,-2.85):point(0,1.15,3.7)
+  const delta=tiny?v(1.22,1.85,1.81):v(0,4.5,6.3)
+  if(cam.aspect<1)delta.multiplyScalar(Math.min(1.65,.69/cam.aspect))
+  const amount=g.prefs.reduce?+(tiny+reflection>.5):smooth(tiny+reflection)
+  const look=cam.getWorldDirection(v()).multiplyScalar(cam.position.distanceTo(target)).add(cam.position)
+  cam.position.lerp(target.clone().add(delta.applyQuaternion(frame)),amount)
+  cam.up.copy(up);cam.lookAt(look.lerp(target,amount));cam.updateMatrixWorld()
+ }
+ for(const part of [rack,bridge,model])part.traverse(o=>{o.userData.instrument=true})
+ const ghost=new Batch().cyl(water,0,.69,0,.45,1,12,.21)
+  .ball(water,0,1.42,0,.3).hoop(light,0,1.42,0,.4,.034,0)
+  .hoop(ivory,0,.18,0,.47,.038).bake(root)
+ const plate=new Batch().hoop(water,0,.14,0,1.07,.056)
+  .hoop(light,0,.15,0,.73,.046).bake(nodes.turn,0,0,-1.42)
+ const partner=g=>{
+  const p=g.partner
+  plate.visible=!!p
+  ghost.visible=!!(p?.mode==='play'&&p.ghost)
+  if(ghost.visible){ghost.position.copy(p.ghost);ghost.rotation.z=3*H}
+ }
+ return {update,focus,model,ball,partner}
+}

@@ -231,6 +231,7 @@ export function mapView(g,state,W,H,safe=[0,0,0,0]){
   buttonList.push([id,x,y,w,h,name,/^mode|^(pan|floor)$/.test(id)?on:null])
   const icon=icons[id],compact=icon&&w<70,tone=on||primary?ink:icon?gold:cream
   body+=box(x,y,w,h,12,primary||on?gold:'#112d40',on?1:.87,on||primary?gold:'#86afbf',.24)
+  if(on)body+=line([x+w*.32,y+h-5],[x+w*.68,y+h-5],ink,2.25)
   if(icon)body+=glyph(id,x+(compact?w/2:18),y+h/2,tone,compact?23:19)
   if(!compact)body+=txt(x+w/2+(icon?12:0),y+h/2+5,label,Math.min(15,Math.floor((w-(icon?33:5))/label.length)),tone)
  }

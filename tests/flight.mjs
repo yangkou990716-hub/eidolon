@@ -125,7 +125,7 @@ let toGarden=search(end(toBell),'chime',(s,a)=>a.has('z')).list,side=toBell.conc
 scripts.push(side.concat(finish))
 let stages=[]
 for(let [j,seq] of scripts.entries()){
- ui.start(true);g.intro=0
+ ui.start(true,initial);g.intro=0 // Full regression of both existing save routes.
  for(let [i,k] of seq){
   act(i,k)
   if(!j)stages.push({at:g.at,s:g.s,visited:g.visited.slice(),count:g.count})

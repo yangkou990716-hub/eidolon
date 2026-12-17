@@ -1,3 +1,4 @@
+import {markFold,tickPartner,cancelPartner} from './partner.js'
 import {ground,locate,tread} from './support.js'
 import {preferences,intro,deltaOf,interpolate,tools,forecast} from './navigation.js'
 import {knownSignals,respond} from './signals.js'
@@ -6,7 +7,7 @@ import {lastAction,discovery,purpose} from './guide.js'
 import {aimSight,sightCamera} from './sighting.js'
 import {exposure} from './light.js'
 import {T,cam,scene,v,PI,H,clamp,smooth,mix,render,ren,group,halo} from './world.js'
-import {names,zones,initial,regions,flow,poses,bridges,area,options,milestone,mod} from './instrument.js'
+import {names,zones,initial,journeyStart,regions,flow,poses,bridges,area,options,milestone,mod} from './instrument.js'
 import {build} from './cosmos.js'
 import {traveler} from './pilgrim.js'
 import * as sound from './echo.js'
@@ -14,7 +15,7 @@ const key=location.hash==='#duet'?'eidolon.duet.rehearsal':'eidolon.infinite.3',
 const quat=(axis,a)=>new T.Quaternion().setFromAxisAngle(axis,a)
 const pt=p=>v(p.x,p.y,p.z)
 const angle=(a,b)=>Math.atan2(Math.sin(b-a),Math.cos(b-a))
-const duration={balance:4.35,swing:5.04,vault:5.52,pour:2.39,screw:2.22,hinge:3.24,slide:1.89,leaf:1.73,wheel:2.13,house:3.16,orbit:2.62,lift:2.31,link:4.58,duet:5.2,final:13}
+const duration={switch:1.2,reflection:1.6,model:1.45,balance:4.35,swing:5.04,vault:5.52,pour:2.39,screw:2.22,hinge:3.24,slide:1.89,leaf:1.73,wheel:2.13,house:3.16,orbit:2.62,lift:2.31,link:4.58,duet:5.2,final:13}
 const scale=[.145,.28,.11,.57,.48,.14]
 function read(){try{let data=JSON.parse(localStorage.getItem(key));normalize(data)
  if(names[data.at]&&Object.keys(initial).every(k=>Number.isInteger(data.s[k])))return data}catch{}}
@@ -29,17 +30,18 @@ export class Passage{
  }
  snapshot(){return {s:this.s,at:this.at,count:this.count}}
  save(){
-  if(!this.live)return
+  if(!this.live||this.partner)return
   const d={...this.snapshot(),stack:this.stack.slice(-72),mem:this.memories,signals:this.signals.slice(),marks:this.marks,won:this.won,visited:this.visited}
   try{localStorage.setItem(key,JSON.stringify(d));this.persisted=true}catch{this.persisted=false}
   this.savedAt=this.time
   this.saved=d
  }
- start(fresh=false){
+ start(fresh=false,origin=journeyStart){
+  this.partner=null
   const d=fresh?null:this.saved
   this.signals=knownSignals(d)
   this.live=true;this.won=!!d?.won;this.done=false;this.stack=d?.stack||[];this.marks=d?.marks||{};this.memories=d?.mem||[];this.visited=d?.visited||['a']
-  this.resetTo(d||{s:initial,at:'a',count:0});this.visit(this.at)
+  this.resetTo(d||{s:origin,at:'a',count:0});this.visit(this.at)
   const prior=d&&lastAction(this)
   if(prior?.id==='c'&&this.at==='c')this.result={...forecast(prior.s,'c',prior.index),applied:true,started:this.time}
   this.intro=d||this.prefs.reduce?0:1.85;this.save();this.say(d?'已回到上次停留的地方。':'',2.4)
@@ -59,6 +61,7 @@ export class Passage{
   return response.text
  }
  visit(i){
+  if(this.partner)return
   let z=zones[i]
   if(!this.marks[z])this.marks[z]=this.snapshot()
   this.note('walk:'+i)
@@ -111,7 +114,7 @@ export class Passage{
  }
  helpCheck(){
   let level=this.prefs.mode===0?2:this.prefs.assist
-  if(!level||this.prefs.mode===2||this.won||this.anim||this.route.length||this.ending||this.observe||this.preview||this.speed>.16||this.time<this.cooldown){this.offer=false;return}
+  if(this.partner||!level||this.prefs.mode===2||this.won||this.anim||this.route.length||this.ending||this.observe||this.preview||this.speed>.16||this.time<this.cooldown){this.offer=false;return}
   let elapsed=this.time-this.lastMove
   if(elapsed>(level===2?42:110)||this.mistakes>=(level===2?2:3)&&elapsed>9)this.offer=true
  }
@@ -127,11 +130,13 @@ export class Passage{
   if(instant){this.cy=this.yaw;this.cp=this.pitch;this.cz=this.zoom}
  }
  undo(){
+  if(this.partner)return cancelPartner(this)
   if(this.anim||this.ending)return
   let old=this.stack.pop()
   if(old){this.resetTo(old);this.save();sound.bell(261.63);this.say('已回到上一次操作前。',2)}else this.say('這裡是旅程的起點。',2)
  }
  rewind(){
+  if(this.partner)cancelPartner(this)
   let z=zones[this.at],d=this.marks[z]
   if(!d)return
   this.stack.push(this.snapshot());this.resetTo(d);this.save();this.say('已還原初次抵達這一區時的整座星儀。',4)
@@ -157,17 +162,22 @@ export class Passage{
    else this.say(names[id]+' · '+(tools[id]||'沿著金線行走。'),3)
   }else this.note('miss')
  }
- command(index){
+ command(index,access){
   if(!this.live||this.anim||this.ending||this.sight)return false
-  let s=this.s,i=this.at,acts=options(s,i),a=acts[index]||acts[0]
+  if(this.partner&&(this.partner.mode!=='record'||this.at!=='turn')){
+   this.say('殘影正在掌管折橋。可先停止合作。',2);return false
+  }
+  let s=this.s,i=this.at,acts=options(s,i,access),a=acts[index]
+  if(!a&&acts.length===1&&index===1&&!access)a=acts[0]
   if(!a){this.say('沿金線走到帶星紋的機關。',2.7);return false}
   if(!a.next){this.note('miss');this.say(a.blocked,3);sound.bell(82.41,0,.036);return false}
   let {next,kind}=a;this.preview=null;this.offer=false;this.inspect=null
   if(this.pos.distanceTo(pt(this.p[i]))>.026){
-   this.route=[i];this.pending={i,index,held:this.input().normalize()}
+   this.route=[i];this.pending={i,index,access,held:this.input().normalize()}
    this.say('正在靠近'+names[i]+'，準備'+a.label+'。',1.6)
    return true
   }
+  if(this.partner){markFold(this);return true}
   let time=kind==='hinge'&&i==='o'&&!this.count?6.3:duration[kind]
   if(i==='l'&&index===1)time=3.52
   // Shorten retries on this mechanism only. The first bridge, new
@@ -188,7 +198,7 @@ export class Passage{
   let delta=deltaOf(s,next)
   this.manual=false
   this.result=null
-  this.anim={index:acts.indexOf(a),label:a.label,age:0,duration:time,kind,delta,next,old:this.p,newp:poses(next),e0:this.edges,e1:bridges(next),ease:0,fraction:0,start:this.pos.clone(),sy:this.yaw,sp:this.pitch,sz:this.zoom}
+  this.anim={access,index:acts.indexOf(a),label:a.label,age:0,duration:time,kind,delta,next,old:this.p,newp:poses(next),e0:this.edges,e1:bridges(next),ease:0,fraction:0,start:this.pos.clone(),sy:this.yaw,sp:this.pitch,sz:this.zoom}
   if(kind==='hinge'||kind==='final'||kind==='vault'){this.survey=false;this.yaw=0}
   sound.motion(Math.min(time,7.5),time>3)
   sound.coupling(({vault:'orbit',swing:'slide',balance:'lift',hinge:'wheel',final:'screw',link:'slide',duet:'slide',house:'orbit',pour:'leaf'})[kind]||kind,this.pos.x/50,time)
@@ -217,7 +227,7 @@ export class Passage{
    if(!this.manual&&this.aimExit&&this.prefs.mode!==2)this.faceTo(this.aimExit)
    const answer=this.replyToLamp()
    this.save();sound.bell([392,293.66,329.63,246.94,440,523.25][zones[this.at]],0,.054)
-   const change=forecast(s,this.at,a.index)
+   const change=forecast(s,this.at,a.index,a.access)
    this.result={...change,applied:true,started:this.time}
    if(a.kind==='duet')sound.bell(659.25,.15)
    this.say(answer?(this.at==='j'?'螺旋塔已供水。':'')+answer:change.note,6)
@@ -275,6 +285,7 @@ export class Passage{
   }
  }
  walk(dt){
+  if(this.s.mirror||this.s.small||this.partner?.mode==='ready'){this.route=[];this.speed=0;return}
   let dir=this.input(),speed=clamp(dir.length()),base=this.frame(),auto=this.route.length>0
   // Holding the same stick or key across a tap is one gesture. A fresh
   // push or a change of direction can still interrupt the approach.
@@ -325,10 +336,11 @@ export class Passage{
      if(this.pending&&!this.route.length)break
     }
     if(this.pending&&!this.route.length){
-     let {i,index,sight}=this.pending;this.pending=null
-     if(i===this.at&&this.pos.distanceTo(pt(this.p[i]))<.026&&this.command(index)&&sight)
+     let {i,index,sight,access}=this.pending;this.pending=null
+     if(i===this.at&&this.pos.distanceTo(pt(this.p[i]))<.026&&this.command(index,access)&&sight)
       this.anim.sight=sight
     }
+    tickPartner(this,dt)
     if(s.final&&this.pos.z< -31.15&&!this.route.length&&!this.won){this.ending=.01;this.route=[];sound.memory(4)}
    }
    if(this.ending){
@@ -375,6 +387,8 @@ export class Passage{
    return
   }
   const revealFocus=this.camera(dt,q,up)
+  this.city.workshop.partner(this)
+  this.city.workshop.focus(this,cam,s,up)
   this.city.trim(revealFocus||this.foot,this.at,this.wide,this.time,a?null:this.destination,!this.live||this.intro>0||a?.kind==='final'||!!revealFocus||this.ending>0,!!revealFocus)
  }
  camera(dt,q,up){
@@ -407,6 +421,19 @@ export class Passage{
   if(a)this.focus.copy(aim)
   let focus=this.focus.clone()
   let eye=v(Math.sin(y)*Math.cos(h),Math.sin(h),Math.cos(y)*Math.cos(h)).multiplyScalar(d).applyQuaternion(q).add(focus)
+  // Keep the hood and the hem in the frame at minimum zoom. A fast
+  // reversal can leave the smoothed look-ahead behind the traveller.
+  if(!a&&this.live&&!this.intro&&!ending){
+   const subject=this.foot.clone().addScaledVector(up,.93)
+   const gap=eye.distanceTo(subject)
+   if(gap<5.4)eye.addScaledVector(eye.clone().sub(focus).normalize(),5.4-gap)
+   const offset=subject.clone().sub(focus)
+   const view=focus.clone().sub(eye).normalize()
+   const depth=offset.dot(view)+eye.distanceTo(focus)
+   offset.addScaledVector(view,-offset.dot(view))
+   const radius=Math.max(.1,depth*.31-1.05)
+   if(offset.length()>radius)focus.addScaledVector(offset,1-radius/offset.length())
+  }
   let revealFocus,pan=0
   if(framed&&a.kind==='duet'){
    // Pan to the two distant docks only. The local gravity and player stay put.

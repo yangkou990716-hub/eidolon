@@ -62,7 +62,7 @@ export function journal(page,g,{el,button,menu,close,openMap,setPrefs,mobile,bac
    const state=i+1<now?'complete':i+1===now?'now':'later'
    const item=add('li','',state,list)
    add('b',state==='complete'?'✓':String(i+1),'',item)
-   add('div',text,'',item)
+   add('div',s.study&&i===5?'選導軌，讓配重落在菱形壓板':text,'',item)
   }
   if(!done&&prefs.mode!==2)btn(prefs.guide?'略過新手任務':'重新開啟新手任務',()=>{
    prefs.guide=!prefs.guide
@@ -106,6 +106,18 @@ export function journal(page,g,{el,button,menu,close,openMap,setPrefs,mobile,bac
     }
    }
   }
+  const mechanism={
+   o:'導軌在左牆時可調整。菱形壓板連接倒庭。日銷的倒影左右相反，逆齒會再反轉一次。',
+   n:'在兩輪刻度上左右拖曳，放開轉一格。移出刻度可取消。離合臺能切換傳動。',
+   u:'滿斗到空心軸上方時，可以拉開斗底，也可以走上岸灌水。',
+   r:'蓄壓後可留在這裡借水壓拉槽，也能走回分水盤分開調節。',
+   g:'蓄壓後，分水盤和北渠各有一個眺望點。從不同高度觀察三環，鎖定的斜橋能走。',
+   f:'高處和低處的近環位置不同。對不齊時回分水盤從低處看。',
+   i:'水上和水下共用一根支架。返回時，托住的一端會留在上方。',
+   room:'屋頂的藍穹和東窗的金線是兩個地標。模型和外牆一起轉，只有縮小才能抽窗榫。',
+   out:'選玩殘影。由東壁出發，十秒內走到歸途鉸橋，稍等再折橋。回放時提早站上雙環，能一起接上迴廊。'
+  }[at]
+  if(s.study&&mechanism)fact('觀察',mechanism)
   if(seen.includes(at))btn('認識這裡的'+names[at],()=>menu('entry/'+at),'accent')
   btn('機關關係',()=>menu('links'),'minor')
   btn('操作紀錄',()=>menu('history'),'minor')
@@ -143,10 +155,10 @@ export function journal(page,g,{el,button,menu,close,openMap,setPrefs,mobile,bac
   }
  }else if(page==='stars'&&s.link&&!s.final){
   sub('合軸 '+count+' / 6')
-  add('p',s.sun?'日銷已扣上。回初始鉸橋，轉動初日。':count===6?'六星已亮。回白石長橋，扣上日銷。':'點選機關名稱，在地圖上查看位置。')
+  add('p',s.sun&&s.study?'日銷已扣上。回初始鉸橋，比對水中日銷和齒向。':s.sun?'日銷已扣上。回初始鉸橋，轉動初日。':count===6?'六星已亮。回白石長橋，扣上日銷。':'點選機關名稱，在地圖上查看位置。')
   const last=lastAction(g)
   if(last){
-   const f=forecast(last.s,last.id,last.index)
+   const f=forecast(last.s,last.id,last.index,last.access)
    if(f.changes.length)fact('上次',f.label+' · '+f.changes.map(c=>c.detail).join('。'))
   }
   if(prefs.mode!==2&&prefs.preview)for(const [index,a] of options(s,at).entries()){
@@ -176,7 +188,7 @@ export function journal(page,g,{el,button,menu,close,openMap,setPrefs,mobile,bac
  }else if(page==='history'){
   const last=lastAction(g)
   if(last){
-   const f=forecast(last.s,last.id,last.index),desc=book[last.id]
+   const f=forecast(last.s,last.id,last.index,last.access),desc=book[last.id]
    sub(names[last.id]+' · '+f.label)
    if(desc)fact('前後',desc[2](last.s)+' → '+desc[2](s))
    fact('結果',f.note)
@@ -213,7 +225,7 @@ export function journal(page,g,{el,button,menu,close,openMap,setPrefs,mobile,bac
   const [use,why,read]=book[id],banner=add('div','','banner')
   photo(id,banner)
   chip(regions[zones[id]]+'　／　'+names[id],banner)
-  add('p',purpose[id]);fact('現在',read(s));fact('操作',use);fact('影響',why)
+  add('p',purpose[id]);fact('現在',read(s));fact('操作',use);fact('影響',s.study&&['o','c'].includes(id)?'掛鉤後，配重要落在菱形壓板上，倒庭才會接橋。回到左牆可以換軌。':why)
   if(!busy)destination(id,row())
   if(id===at)btn('看這裡的操作和結果',()=>menu('history'),'minor')
   if(stories[id]){

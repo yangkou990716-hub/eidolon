@@ -2,7 +2,7 @@ import {profile,widthOf,steps,pierRadius} from './support.js'
 import {doorway} from './portals.js'
 import {tools,intro} from './navigation.js'
 import {area,options} from './instrument.js'
-import {living} from './living.js'
+import {living,lanterns} from './living.js'
 // Sculpture and motion. Transformations are sampled from the same parametric
 // model as the walk graph, including the nested moon, rail, cabin and hinge.
 import {thirdLighting,mat,cutaway,T,scene,cam,ren,v,group,Batch,halo,PI,H,TAU,clamp,sin,cos,abs,smooth,mix,ivory,pearl,old,slate,ink,teal,brass,gold,light,red} from './world.js'
@@ -100,10 +100,12 @@ function tile(id,parent){
  let a=id==='hub'?PI/6:id==='v'?-PI/4:['c','out'].includes(id)?PI/4:['p','j','d','s','z'].includes(id)?H:0
  b.save(0,0,0,0,a)
  for(let side of sides){
+  solid(g,side*2.43*cos(a),-side*2.43*sin(a),.30)
+  if(id==='end'&&side===-1)continue // same footprint as the keeper
   b.cyl(pearl,side*2.43,.48,0,.297,.86,8,.188)
   b.cyl(brass,side*2.43,.95,0,.245,.122,8)
+  if((id==='a'||id==='end'||id==='out')&&side===1)continue
   b.ball(light,side*2.43,1.2,0,.116,.246,.116,8)
-  solid(g,side*2.43*cos(a),-side*2.43*sin(a),.30)
   halo(g,side*2.43*cos(a),1.24,-side*2.43*sin(a),2.36)
  }
  b.restore()
@@ -629,8 +631,10 @@ export function build(){
   let glow=i%3===0?halo(chain,.55,0,2.14,1.67,0xffbb4a,.66):null
   linksOn.push({m,glow})
  }
+ const replyLights=lanterns(nodes)
  let shown,priorAt,lit=0
  function guide(g,dt){
+  replyLights(g)
   paving.visible=!g.s.roll&&!g.s.final&&!g.anim
   if(!g.live)return
   for(const arch of resonators){

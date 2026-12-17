@@ -1,7 +1,7 @@
-import {zones,names,regions,options,area,path} from './instrument.js'
-import {goal,tools,relationships,upName,intro,localModel} from './navigation.js'
+import {zones,names,regions,options,area,path,demands} from './instrument.js'
+import {goal,directions,tools,relationships,upName,intro,localModel} from './navigation.js'
 import {txt,ring,box,line,poly,symbol,card,head,face,vec,ribbon,pt,ice,gold,cream,amber,ink,dim,glyph} from './chart.js'
-import {wheels} from './guide.js'
+import {wheels,opening} from './guide.js'
 import {cam,v,clamp} from './world.js'
 
 const {min,max,round,sin,cos,PI}=Math
@@ -48,8 +48,10 @@ export function dial(g,W,H,mobile,status,caption,actions,labels,press,margin=[0,
  const put=([x,y,z])=>{const d=v(x,y,z).project(cam);return [(1+d.x)*W/2,(1-d.y)*H/2,d.z]}
  const loc=(id,h=.21)=>put(face(g.p[id],0,h,0))
  const visible=([x,y,d])=>Math.abs(d)<1&&x>=-100&&x<W+100&&y>0&&y<H
- const guided=g.prefs.track&&m!==2,aim=guided&&!g.anim&&!g.ending?bearing(g,ob.nearby||ob.id):null
+ const guided=g.prefs.track&&m!==2,leg=guided&&!g.anim&&!g.ending?directions(g):null
+ const aim=leg?bearing(g,leg.target):null
  const showWheels=guided&&!ob.stage&&!watch&&!g.survey&&!g.anim&&!g.ending&&['n','l','u','p','j','d'].includes(at)
+ const align=!!g.s.link&&!g.s.final&&!g.anim&&!g.ending
  const recent=!pr&&!watch&&!g.anim&&!g.ending&&g.result&&g.time-g.result.started<7?g.result:null
  const reach=area(g.edges,g.at)
  const V=put(vec(g.pos)),reduced=g.prefs.reduce
@@ -197,7 +199,7 @@ export function dial(g,W,H,mobile,status,caption,actions,labels,press,margin=[0,
   const cy=y+50,h=low?45:51,bw=68,w=min(p?310:326,right-left-bw-6-(!p&&recent?98:0))
   let content=guided?ob.title:'查看任務',size=min(low||p?15:17,Math.floor((w-48)/content.length))
   const name=ob.stage?'新手任務 '+ob.stage+' / 7':g.rehearsal&&g.s.duet&&!g.memories.includes('duet')?'雙弦合鳴':showWheels?'長期目標':'目前任務'
-  const info=!guided?'旅人手記':ob.nearby&&aim?'可走到 · '+names[ob.nearby]:ob.cue||
+  const info=!guided?'旅人手記':!ob.stage&&leg?leg.cue:
    (!aim?name+' · 尚未接通':name+(aim.arrived?' · 已抵達':' · '+names[aim.next]))
   o+=box(left,cy,w,h,12,ink,.92,gold,.48)
   const x=left+22,Y=cy+h/2
@@ -206,14 +208,20 @@ export function dial(g,W,H,mobile,status,caption,actions,labels,press,margin=[0,
    const a=[x-aim.x*8,Y-aim.y*8],b=[x+aim.x*10,Y+aim.y*10]
    o+=line(a,b,gold,2.4)+head(a,b,gold,10)
   }else o+=symbol(x,Y,aim?ice:gold,7)
-  o+=txt(left+44,cy+(low?16:19),info,13,ice,'start')+txt(left+44,cy+h-7,content,size,cream,'start')
+  o+=txt(left+44,cy+(low?16:19),info,min(13,Math.floor((w-48)/info.length)),ice,'start')+txt(left+44,cy+h-7,content,size,cream,'start')
   safe('track',left,cy,w,h)
   const bx=left+w+6
   o+=box(bx,cy,bw,h,12,ink,.92,ice,.45)+glyph('journal',bx+17,Y,ice,20)+txt(bx+44,Y+5,'圖鑑',15,cream)
   safe('guidebook',bx,cy,bw,h)
+  if(align){
+   const n=demands(g.s).filter(([,on])=>on).length
+   const ax=left,ay=cy+h+5
+   o+=box(ax,ay,144,44,12,ink,.96,gold,.68)+txt(ax+72,ay+27,'✦ 合軸 '+n+' / 6  ›',16,gold)
+   safe('align',ax,ay,144,44)
+  }
   if(showWheels){
-   o+=wheelPanel(left,cy+h+5,min(326,right-left),pr?.next||g.s,pr||recent)
-  }else if(!low&&!pr&&(watch||!ob.stage&&m!==2&&(zones[at]>0||m===0))){
+   o+=wheelPanel(left,cy+h+5+(align?48:0),min(326,right-left),pr?.next||g.s,pr||recent)
+  }else if(!align&&!low&&!pr&&(watch||!ob.stage&&m!==2&&(zones[at]>0||m===0))){
    const info=watch?(tools[g.inspect||at]||'金線可走，青菱可操作，灰線尚未接通。'):status.split('\n')[0]
    o+=txt(left,y+122,cut(info,Math.floor((right-left)/14)),14,watch?ice:cream,'start')
   }
@@ -226,7 +234,7 @@ export function dial(g,W,H,mobile,status,caption,actions,labels,press,margin=[0,
  // On a short portrait screen a two-row dock leaves no room below the
  // traveller. Show the wheel result immediately under the scales instead.
  const underScales=showWheels&&p&&H<690&&count>=3
- const capY=underScales?y+210:bottom-(p?rows*(height+7)+78:low?75:87)
+ const capY=underScales?y+210+(align?48:0):bottom-(p?rows*(height+7)+78:low?75:87)
  if(!g.anim&&!g.ending){
   o+=box(obsX,obsY,76,45,22,watch?'#185965':ink,.9,ice,.8)+ring(obsX+19,obsY+21,7,ice,1.45)+ring(obsX+19,obsY+21,2,'none',0,ice)+txt(obsX+49,obsY+27,'觀察',14,ice)
   safe('observe',obsX,obsY,76,45)
@@ -248,9 +256,12 @@ export function dial(g,W,H,mobile,status,caption,actions,labels,press,margin=[0,
  let text=pr?pr.blocked||'預演 · '+pr.note+'　／　'+upName(pr.p[at].r):watch&&g.inspect?names[g.inspect]+' · '+(tools[g.inspect]||'這裡是通行平台。'):g.offer?'需要一點方向嗎？':caption
  if(!text&&!watch&&!g.survey&&!g.anim&&!g.route.length&&guided&&intro(g))text=ob.stage===1?(mobile?'推左下搖桿走路，拖曳空白處轉頭。':'用 WASD 走路，拖曳畫面轉頭。')+(low?'':'沿金線走到大圓環下。'):ob.note
  if(!text&&!watch&&!g.survey&&!g.anim&&!g.route.length&&guided&&ob.note&&(m===0||showWheels&&g.s.water<2))text=ob.note
- const beside=low&&!p&&showWheels&&H<380&&!g.offer
+ const beside=low&&!p&&showWheels&&(H<380||align)&&!g.offer
  // The scales already show coupling. Keep both destinations in a narrow caption.
  if(beside&&recent?.id==='n'&&text===recent.note)text=text.slice(text.indexOf('。')+1)
+ if(!caption&&!g.survey&&!g.route.length&&!g.count&&!g.s.roll&&!g.anim&&!watch&&!pr&&!g.offer&&!g.rehearsal&&['a','o'].includes(at)&&!g.visited.includes('w')){
+  text=opening+(at==='a'&&guided?(mobile?'推左下搖桿走路。':'用 WASD 走路。'):'')
+ }
  let occupied=[[V[0],V[1]-27,p?41:45,58]]
  for(let [id,x,Y,label,cls] of labels){
   const isGoal=id===aim?.next,ghost=cls.includes('ghost'),here=cls.includes('here'),device=!!options(g.s,id).length
@@ -264,7 +275,8 @@ export function dial(g,W,H,mobile,status,caption,actions,labels,press,margin=[0,
   for(let dx of offsets)for(let shift of [0,-47,47,-94,94]){
    if(valid)break
    let a=x+dx,b=clamp(Y+shift,y+(low?117:144),maxY)
-   if(showWheels&&b<y+(underScales&&text?253:188)&&a-w/2<left+334)continue
+   if(align&&b<y+178&&a-w/2<left+152)continue
+   if(showWheels&&b<y+(align?48:0)+(underScales&&text?253:188)&&a-w/2<left+334)continue
    if(b<y+(low?116:135)||a-w/2<left||a+w/2>right||occupied.some(([u,v,r,t])=>Math.abs(u-a)<r+w/2+5&&Math.abs(v-b)<t+23))continue
    x=a;Y=b;valid=true
   }

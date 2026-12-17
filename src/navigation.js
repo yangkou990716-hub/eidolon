@@ -1,6 +1,7 @@
 // 所有通路判斷來自同一份插槽定義。catalog 只用來找斷點，絕不交給碰撞或自動行走。
 import {initial,names,zones,regions,options,poses,bridges,path,area,mod,milestone,clues,ready,flow,demands,nextStep,search,vessels,measure} from './instrument.js'
 import {manual,lesson,outcome,wheelClue} from './guide.js'
+import {shifts} from './alignment.js'
 export const ids=Object.keys(names)
 export const dist=(a,b)=>Math.hypot(a.x-b.x,a.y-b.y,a.z-b.z)
 export const upName=r=>['正面','左壁','倒面','右壁'][mod(Math.round(r))]
@@ -18,31 +19,16 @@ export function preferences(){
 export function keep(o){try{localStorage.setItem(cfg,JSON.stringify(o))}catch{}}
 export const tools=manual
 export const intro=g=>g.prefs?.guide!==false&&g.prefs?.mode!==2&&!g.visited?.includes('n')&&!g.s.link&&!g.s.final&&!g.s.water&&(zones[g.at]===0||!!g.boarding)
-// A nearby landmark is a walkable connection, never a predicted action.
-// Keep the long-term destination for the map and the four hint levels.
-function landmark({at,s,edges},id){
- if(!edges||s.link||!['p','j','r'].includes(id)||!s.claw)return {}
- const open=to=>has(edges,at,to)
- if(at===id||open(id))return {}
+// Location clues describe the mechanism without prescribing a button.
+function dockCue(s,at){
+ if(s.link)return
  if(at==='n'){
-  if(!s.water&&s.gear)return open('l')?{nearby:'l'}:{cue:'離合臺在西側倒面'}
-  if(s.water<2){
-   if(open('u'))return {nearby:'u'}
-   if(open('l')&&!s.wheel)return {cue:'西岸可直達東側正面'}
-   return {cue:'水斗輪接東側正面'}
-  }
-  if(!s.lift)return open('t')?{nearby:'t'}:{cue:'螺旋塔在北側正面'}
+  if(!s.water&&s.gear)return '離合臺在西側倒面'
+  if(s.water<2)return s.orbit===3&&!s.flip&&!s.wheel?'西岸可直達東側正面':'水斗輪接東側正面'
+  if(!s.lift)return '螺旋塔在北側正面'
  }
- if(at==='l'&&open('n'))return s.gear?{cue:'離合臺控制兩輪連動'}:{nearby:'n'}
- if((at==='j'||at==='p')&&open('u'))return {nearby:'u'}
- if(at==='u'){
-  if(s.water===2)return open('n')?{nearby:'n'}:{cue:'月舟在水斗輪底部'}
-  return {cue:s.water?'滿斗可從底部繞行':'轉動水斗輪換岸'}
- }
- if(at==='t'&&s.water<2&&open('n'))return {nearby:'n'}
- if(at==='t'&&s.water===2&&s.lift<2)return {cue:'花園在螺旋塔頂層'}
- if(at==='v'&&open('n'))return {nearby:'n'}
- return {}
+ if(at==='u')return s.water===2?'月舟在水斗輪底部':s.water?'滿斗可從底部繞行':'轉動水斗輪換岸'
+ if(at==='t'&&s.water===2&&s.lift<2)return '花園在螺旋塔頂層'
 }
 export function goal(g){
  const {s,at}=g
@@ -65,11 +51,11 @@ export function goal(g){
  }
  if(vessels.includes(at)&&s.water===2&&(s.v8!==4||s.v5!==4))return make('y','支線 · 把八刻水平分','離開三壺即可回到主線。')
  if(!s.claw&&!s.link)return make('c','找到牽引栓，按「掛鉤」')
- if(!s.water)return {...make('p','到取水口取水',zones[at]===1?wheelClue(s,at):''),...landmark(g,'p')}
- if(s.water===1)return {...make('j','把水送進空心軸',wheelClue(s,at)),...landmark(g,'j')}
+ if(!s.water)return make('p','到取水口取水',zones[at]===1?wheelClue(s,at):'')
+ if(s.water===1)return make('j','把水送進空心軸',wheelClue(s,at))
  if(!s.tank&&s.valve&&['g','m','r','f','s','e'].includes(at))
   return make('g','在分水盤把水引向西渠',s.slide?'水和渡槽都在北側。':'渡槽已接到蓄水池，水還流向北渠。')
- if(!s.tank)return {...make('r','把水引到西渠，存進蓄水池'),...landmark(g,'r')}
+ if(!s.tank)return make('r','把水引到西渠，存進蓄水池')
  if(!s.gate)return make('x','打開花園下方的底閘',observation(s))
  if(!s.link&&!flow(s).power&&zones[at]<=2)return make('e','讓北渠通水，帶動水車')
  if(!s.hook&&!s.shutter)return make('key','找到壁上曲柄，接好繩索')
@@ -128,8 +114,34 @@ export function hints(g){
  }[id]||(jars?'水會流到來源空或對方滿。':'比較上下兩側的齒軌。')
  return {id,index,lines:[look,relation,(at===id?'觀察腳下的':'前往')+names[id]+'。',(at===id?'在這裡':names[id]+' · ')+'選擇「'+a.label+'」。']}
 }
+// One walkable leg, ending at the compass action. The puzzle search is
+// memoized per immutable game state, never run in the per-frame draw loop.
+const legs=new WeakMap()
+export function directions(g){
+ const {s,at,edges}=g,ob=goal(g)
+ const cached=legs.get(g)
+ if(cached?.s===s&&cached.edges===edges&&cached.at===at&&cached.title===ob.title&&cached.note===ob.note&&cached.stage===ob.stage&&cached.id===ob.id)return cached.leg
+ const hint=hints(g)
+ // Keep the tutorial's intermediate landings (including boarding), even
+ // when the next puzzle operation would be several platforms farther on.
+ const station=ob.stage?ob.id:hint.id
+ const route=path(edges,at,station)||[at]
+ const next=route[1],target=route.at(-1)
+ const line=route.map(i=>names[i]).join(' → ')
+ const local={
+  g:s.tank?'比較水流與渡槽的方向':'對照水流與西渠',
+  k:s.gate?'把槽底帶回北側':s.siphon?'找南側下層的水門':s.slide?'讓槽底降到水門高度':'先找能取水的河道',
+  h:s.garden?'找回上層的水車':'找通往橋下的路',
+  room:s.hook?'留意繩索的移動方向':'找牆上的另一個出口',
+  x:'用儲存的水壓開閘',hub:s.link?(s.lift===2&&!s.gear?'比較降塔的兩種結果':'觀察螺旋塔的高度'):'找接回長橋的路'
+ }
+ const cue=next?'可走到 · '+names[next]:dockCue(s,at)||local[at]||'觀察 · '+names[at]
+ const leg={route,next,target,line,cue,hint}
+ legs.set(g,{s,at,edges,title:ob.title,note:ob.note,id:ob.id,stage:ob.stage,leg})
+ return leg
+}
 const connections=[
- ['c','o','牽引栓控制橋軸','c'],['o','b','橋軸牽動倒庭','c'],['n','u','月舟與水斗輪','n'],['l','n','離合臺控制輪軸','l'],['j','t','中軸供應塔身水壓','j'],['d','u','逆齒改變輪向','d'],['g','m','分水盤調度渡槽','g'],['m','r','西渠供水給蓄池','r'],['m','e','北渠帶動水車','e'],['m','k','上下槽一同移動','k'],['r','x','蓄池供壓給底閘','x'],['e','room','水車驅動雙穹室','room'],['key','room','曲柄牽動軌座','key'],['bolt','room','配重牽動百葉窗','bolt'],['hub','arc','迴流臺架起星弧','hub'],['hub','t','傳動鏈連往螺旋塔','hub'],['y','tower8','壺水托起浮鐘','y'],['cup5','tower5','壺水托起浮鐘','cup5'],['cup3','tower3','壺水托起浮鐘','cup3']
+ ['c','o','牽引栓控制橋軸','c'],['o','b','橋軸牽動倒庭','c'],['n','u','月舟與水斗輪','n'],['l','n','離合臺控制輪軸','l'],['j','t','空心軸供應塔身水壓','j'],['d','u','逆齒改變輪向','d'],['g','m','分水盤調度渡槽','g'],['m','r','西渠供水給蓄池','r'],['m','e','北渠帶動水車','e'],['m','k','上下槽一同移動','k'],['r','x','蓄池供壓給底閘','x'],['e','room','水車驅動雙穹室','room'],['key','room','曲柄牽動軌座','key'],['bolt','room','配重牽動百葉窗','bolt'],['hub','arc','迴流臺架起星弧','hub'],['hub','t','傳動鏈連往螺旋塔','hub'],...vessels.map((id,i)=>{const bell=['tower8','tower5','tower3'][i];return [id,bell,names[id]+'托起'+names[bell],id]})
 ]
 export function relationships(g){
  const s=g.s,f=flow(s),active=[s.claw,s.claw,s.gear,s.gear,s.water===2,s.reverse,1,f.south,f.power,1,s.gate||s.tank,f.power,s.hook,s.shutter,s.link,s.link,1,1,1]
@@ -146,7 +158,7 @@ function obstacle(g,a,b){
  if(edge==='door/i'&&!flow(s).power)return '水車缺少動力'
  if(['i/k','k/x'].includes(edge)&&!s.tank)return '下槽缺少水壓'
  if(edge==='room/out'&&!s.shutter)return '東窗尚未開啟'
- if(edge==='cup5/y'&&s.water!==2)return '中軸沒有水壓'
+ if(edge==='cup5/y'&&s.water!==2)return '空心軸沒有水壓'
  if(edge==='arc/v'&&!s.link)return '迴廊尚未架起'
  let u=p[a],v=p[b]
  if(mod(u.r-v.r))return '兩面的重力方向不同'
@@ -226,5 +238,8 @@ export function forecast(s,id,index){
  const effect=outcome(s,id,a)
  const affected=[...new Set([id,...moving,...effect.links.flat(),...removed.flatMap(e=>e.slice(0,2)),...added.flatMap(e=>e.slice(0,2))])]
  const track=Array.from({length:17},(_,i)=>poses(interpolate(s,{...a,delta},i/16,i/16)))
- return {...a,...effect,id,old,p,edges,delta,affected,added,removed,track,moving}
+ const changes=shifts(s,a.next)
+ const lost=changes.filter(item=>item.lost).map(item=>item.label)
+ const note=lost.length?'合軸 · '+lost.join('、')+'。'+effect.note:effect.note
+ return {...a,...effect,note,changes,id,old,p,edges,delta,affected,added,removed,track,moving}
 }

@@ -55,6 +55,7 @@ export function build(){
  .iii #menu .trialResults{font:14px/1.7 "PingFang TC",sans-serif;text-align:left;color:#ffedd3;max-width:94vw}
  .iii #menu .trialResults .on{margin-top:7px}
  .iii #menu .trialResults label{display:flex;justify-content:space-between;align-items:center;gap:10px;min-height:50px}
+ .iii #menu .trialResults textarea{width:66%;height:76px}
  .iii #menu .trialResults select{max-width:54%;font:inherit;background:#183443;color:#fff6df;border:1px solid #82a8bb88;border-radius:9px;min-height:44px;padding:6px}
  .iii #menu .pairs button{justify-content:center;background:#0a2535;border-radius:12px}
  </style>`)

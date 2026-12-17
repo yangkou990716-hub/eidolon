@@ -97,7 +97,7 @@ export function enableField(ui,ren,names,zones,quality,stops,build){
  const questions=[
   ['首次卡點',['未觀察','無卡點','操作不清楚','找不到路','知道目標但解不出謎']],
   ['首次迷路',['未觀察','未迷路','白石長橋','初始鉸橋','側廊','牽引栓','倒庭','其他']],
-  ...['能分辨通路與裝飾','能指出翻橋後的新路','能解釋掛鉤的影響','能用圖鑑說明機關','提示有幫助','能說出捷徑兩端','能比較對景與按鍵操作'].map(q=>[q,['未觀察','能','不能']])
+  ...['能預測月舟換岸與翻面','能預測水流和渡槽的差別','能預測虹吸下沉','能分辨通路與裝飾','能指出翻橋後的新路','能解釋掛鉤的影響','能用圖鑑說明機關','提示有幫助','能說出捷徑兩端','能比較對景與按鍵操作'].map(q=>[q,['未觀察','能','不能']])
  ]
  $('part').hidden=$('begin').hidden=true
  start.textContent=device?'開始實機測試':'開始試玩'
@@ -162,6 +162,13 @@ export function enableField(ui,ren,names,zones,quality,stops,build){
   if(!device){
    const section=element(panel,'details','','trialResults')
    element(section,'summary','試玩後填寫觀察紀錄')
+   element(section,'p','請匿名記下玩家對「你在找什麼？為什麼要往前走？」的原話。可留白，請勿填姓名或聯絡資訊。')
+   for(const stage of ['首次翻橋後','懸河花園']){
+    const prompt=stage+'原話',label=element(section,'label',stage)
+    const input=element(label,'textarea','','savebox')
+    input.maxLength=240;input.value=answers[prompt]||''
+    input.oninput=()=>{answers[prompt]=input.value.slice(0,240)}
+   }
    for(const [prompt,choices] of questions){
     const row=element(section,'label',prompt)
     const picker=element(row,'select','')

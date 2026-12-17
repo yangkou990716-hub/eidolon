@@ -129,7 +129,7 @@ export function options(s,id){
  }
  switch(id){
  case 'a':
- if(s.link)cmd(s.sun?'鬆開日銷':'扣上日銷',{sun:1-s.sun},'screw',ready(s)?'':'六個機關還沒對齊。到手記查看缺哪一項。')
+ if(s.link)cmd(s.sun?'鬆開日銷':'扣上日銷',{sun:1-s.sun},'screw',ready(s)?'':'六個機關還沒對齊。點合軸進度查看缺哪一項。')
  break
  case 'o':
  if(s.sun){cmd('鬆開日銷',{sun:0},'lift');cmd('轉動初日',{roll:2,final:1},'final');break}
@@ -142,12 +142,12 @@ export function options(s,id){
  break
  case 'c':cmd(s.claw?'脫鉤':'掛鉤',{claw:1-s.claw},'slide');break
  case 'n':
- cmd('順行',{orbit:mod(s.orbit+1),wheel:mod(s.wheel+s.gear*(s.reverse?-1:1))},'orbit')
- cmd('翻舟',{flip:1-s.flip},'hinge')
- cmd('逆行',{orbit:mod(s.orbit-1),wheel:mod(s.wheel-s.gear*(s.reverse?-1:1))},'orbit','',-1)
+ cmd('順行換岸',{orbit:mod(s.orbit+1),wheel:mod(s.wheel+s.gear*(s.reverse?-1:1))},'orbit')
+ cmd('翻舟換面',{flip:1-s.flip},'hinge')
+ cmd('逆行換岸',{orbit:mod(s.orbit-1),wheel:mod(s.wheel-s.gear*(s.reverse?-1:1))},'orbit','',-1)
  // The freed yoke has two equal arms. Crossing the zenith rolls both seats.
  if(!s.gear&&(s.orbit===3&&!s.flip||s.orbit===1&&s.flip))
-  cmd('越軸',{flip:1-s.flip,orbit:4-s.orbit},'vault',s.wheel?'水斗還沒到底部，不能越軸。':'')
+  cmd('越軸換岸',{flip:1-s.flip,orbit:4-s.orbit},'vault',s.wheel?'水斗還沒到底部，不能越軸。':'')
  break
  case 'l':cmd(s.gear?'分離輪軸':'咬合輪軸',{gear:1-s.gear},'wheel')
  if(s.link)cmd('引回月舟',{orbit:3,flip:0},'orbit',s.gear?'先按「分離輪軸」。':s.orbit!==2||!s.flip?'只能從北岸牽引朝上的月舟。':s.lift?'塔身尚未降回下層。':'')
@@ -158,15 +158,15 @@ export function options(s,id){
   cmd(d<0?'逆轉':'順轉',{wheel},'wheel',s.gear?'先到離合臺按「分離輪軸」。':wheel===2&&s.water===1?'滿水的水斗過不了頂端。試著反向轉。':'',d)
  }break
  case 'p':if(s.water!==2)cmd(s.water?'放水':'裝水',{water:1-s.water},'leaf');break
- case 'j':if(s.water!==2)cmd('灌入中軸',{water:2},'leaf',s.water?'':'水斗仍是空的。');break
+ case 'j':if(s.water!==2)cmd('灌入空心軸',{water:2},'leaf',s.water?'':'水斗仍是空的。');break
  case 't':
- for(let d of [-1,1])cmd(d<0?'下降':'上升',{lift:s.lift+d},'screw',s.water!==2?'先把水送到空心軸，按「灌入中軸」。':s.lift+d<0||s.lift+d>2?'已經到塔的盡頭。試試另一個方向。':'',d)
+ for(let d of [-1,1])cmd(d<0?'下降':'上升',{lift:s.lift+d},'screw',s.water!==2?'先把水送到空心軸，按「灌入空心軸」。':s.lift+d<0||s.lift+d>2?'已經到塔的盡頭。試試另一個方向。':'',d)
  break
  case 'd':cmd(s.reverse?'順齒':'逆齒',{reverse:1-s.reverse},'wheel');break
- case 'g':cmd(s.valve?'導向西渠':'導向北渠',{valve:1-s.valve},'leaf')
+ case 'g':cmd(s.valve?'水流轉向西渠':'水流轉向北渠',{valve:1-s.valve},'leaf')
  case 'm':case 'k':
- cmd(s.slide?'向南':'向北',{slide:1-s.slide},'slide',id!=='k'&&s.tank===1&&!s.valve&&!s.slide?'西渠還有水。先在分水盤把水引向北渠。':'')
- if(id==='k'&&s.tank===1)cmd(s.siphon?'回灌':'虹吸',{siphon:1-s.siphon},'lift',
+ cmd(s.slide?'渡槽往南移':'渡槽往北移',{slide:1-s.slide},'slide',id!=='k'&&s.tank===1&&!s.valve&&!s.slide?'西渠還有水。先在分水盤把水引向北渠。':'')
+ if(id==='k'&&s.tank===1)cmd(s.siphon?'回灌升起':'虹吸下沉',{siphon:1-s.siphon},'lift',
    s.siphon||s.slide&&s.valve?'':'虹吸管只在北渠通水時能吸入第一口水。')
  break
  case 'r':if(!s.tank)cmd('封存水壓',{tank:1},'leaf',!F.south?'西渠沒有水。':'');break

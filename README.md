@@ -10,6 +10,12 @@
 
 詳見 [AGENTS.md](AGENTS.md)。
 
+## 第三章 · 對岸的燈
+
+昨夜對岸的燈沒亮。去看看守燈人是否平安。點任務可預覽下一站的地標，打開地圖可看目前走得通的路。歸途接通後，點「合軸」或按 L 查看六項條件。
+
+[場景前後對照、操作步驟與測試紀錄](docs/lantern/)
+
 ## 第三章 · 新手操作複驗
 
 [新版試玩](https://yangkou990716-hub.github.io/eidolon/wheels/?v=dde010ca7fcc) · [操作步驟與畫面對照](docs/novice/) · [前版試玩](https://yangkou990716-hub.github.io/eidolon/wheels-906c77041134/)

@@ -1,3 +1,4 @@
+import {flow} from './instrument.js'
 // Regional masonry, suspended orchards, a barrel organ, glass vaults and the dawn sail.
 // All positions are in the same coordinate system as the docking model.
 import {T,v,group,Batch,halo,PI,H,TAU,clamp,sin,cos,smooth,mix,ivory,pearl,old,slate,ink,teal,brass,gold,light} from './world.js'
@@ -281,5 +282,94 @@ export function living({root,nodes,events,drum,sail,hframe}){
   }
   let a=place(b,d*6,1,-47)
   events.push((s,t)=>{a.visible=s.final>.01;a.scale.y=.04+.96*smooth(s.final);a.rotation.z=d*(PI+(1-s.final)*1.6)})
+ }
+}
+
+// Twin-wick lanterns share a silhouette. Keep them on the rail posts, off
+// the walking lanes. A quiet or muted journey retains every static cue.
+export function lanterns(nodes){
+ const flame=0xffab39,wick=light
+ function lamp(parent,x,y,z){
+  const pivot=group(parent,x,y,z)
+  const shell=new Batch()
+  shell.cyl(ink,0,0,0,.39,.17,8,.31)
+   .cyl(brass,0,.12,0,.34,.08,8)
+   .cyl(ink,0,.86,0,.48,.21,8,.19)
+   .cyl(gold,0,.98,0,.16,.11,8,.08)
+   .hoop(brass,0,1.14,0,.145,.031,0,0,12)
+  const fire=new Batch()
+  for(const d of sides){
+   shell.box(brass,d*.32,.48,0,.038,.72,.062)
+   fire.ball(flame,d*.151,.43,0,.143,.335,.15,10)
+    .ball(wick,d*.151,.44,.064,.1,.245,.122,10)
+  }
+  shell.bake(pivot)
+  const lens=fire.bake(pivot)
+  const glow=halo(lens,0,.45,.14,3.5,flame,.83)
+  return {pivot,lens,glow}
+ }
+ const home=lamp(nodes.a,2.43,1.045,0),east=lamp(nodes.out,1.72,1.045,-1.72)
+ const echo=lamp(nodes.bolt,-2.6,1.9,-2.75)
+ new Batch().cyl(brass,0,2.85,0,.035,3.15,8).cyl(gold,0,1.26,0,.076,.14,8).bake(echo.pivot)
+ const dawn=lamp(nodes.end,2.43,1.045,0)
+ // The keeper takes the left baluster's place. The pivot is the
+ // shoulder. Keep the handle beneath the hand as the lantern is lifted.
+ const keeper=group(nodes.end,-2.43,.11,0)
+ keeper.rotation.y=.36
+ const mantle=new Batch().cyl(ink,0,.55,0,.52,1,14,.27)
+  .cyl(teal,0,.76,0,.49,.93,14,.27).cyl(gold,0,.3,0,.51,.047,12)
+  .ball(teal,0,1.46,0,.36,.41,.34,14)
+  .ball(ink,0,1.43,.195,.27,.284,.19,14)
+  .cyl(flame,0,1.18,0,.34,.12,12)
+ for(const d of sides)mantle.ball(wick,d*.081,1.43,.37,.021,.05,.02,8)
+ mantle.bake(keeper)
+ const arm=group(keeper,.23,1.1,0)
+ new Batch().box(teal,.29,0,0,.6,.18,.21)
+  .box(brass,.56,0,0,.09,.21,.23).ball(ink,.68,0,0,.124,.12,.12,8).bake(arm)
+ const dusk=lamp(arm,.68,-.79,0)
+ dusk.pivot.scale.setScalar(.63)
+ const steps=new Batch()
+ for(let i=0;i<6;i++){
+  const d=i%2?1:-1
+  steps.save(.8+d*.21,.139,1.89-i*.75,0,-d*.17)
+   .box(light,0,0,.16,.21,.015,.139)
+   .box(gold,0,0,-.077,.278,.017,.265)
+   .box(light,0,.01,-.124,.268,.01,.132).restore()
+ }
+ const tracks=steps.bake(nodes.b)
+ const firstSteps=steps.bake(nodes.o,0,.018,.15)
+ // Reflected light is broken into ripples on the wet underside and pool.
+ const glints=new Batch()
+ for(let i=0;i<12;i++){
+  const w=.08+.22*Math.sin(i*.27)
+  for(const d of sides)glints.box(i%4?wick:flame,d*.19+.046*sin(i*3),0,(i-5)*.104,w,.016,.075)
+ }
+ const water=new Batch().cyl(0x237c82,0,0,0,.76,.014,32)
+ water.rim(0x8de8d9,0,.01,0,.72,.025,.017,32)
+ const mirror=water.bake(nodes.k,1.05,.143,-.86)
+ glints.bake(mirror,0,.028,0)
+ for(const d of sides)halo(mirror,d*.19,.05,0,1.32,flame,.9)
+ const pool=glints.bake(nodes.e,.73,.246,-.33)
+ const pipe=new Batch().rim(wick,0,0,0,1.64,.096,.04,48)
+  .rim(wick,0,0,0,1.9,.073,.03,48).bake(nodes.j,0,.14,0)
+ const lamps=[home,east,echo,dusk,dawn]
+ return g=>{
+  const s=g.s,lit=g.s.water===2,age=g.reply?g.time-g.reply.at:Infinity
+  const power=flow(s).power
+  const pulse=!g.prefs.reduce&&age>.26&&age<1.28?Math.max(0,sin((age-.26)*TAU/.51)):0
+  firstSteps.visible=tracks.visible=!!(s.roll===2&&s.claw&&!s.final&&!g.anim?.delta?.roll)
+  mirror.visible=pool.visible=power
+  pipe.visible=lit
+  pipe.scale.setScalar(1+(g.reply?.key==='pipe'?pulse*.16:0))
+  pool.position.z=-.33+(g.prefs.reduce?0:.075*sin(g.time*2.5))
+  home.lens.visible=!!s.link
+  echo.pivot.visible=east.lens.visible=!!s.shutter
+  keeper.visible=dusk.lens.visible=dawn.lens.visible=!!s.final
+  const wave=g.ending&&!g.prefs.reduce&&g.ending<3.2?sin(g.ending*PI/1.6)**2:0
+  arm.rotation.z=.34+wave*.86
+  dusk.pivot.rotation.z=-arm.rotation.z
+  dusk.pivot.position.set(.68-.79*sin(arm.rotation.z),-.79*cos(arm.rotation.z),0)
+  dawn.lens.scale.y=1+wave*.25
+  for(const lamp of lamps)lamp.glow.material.opacity=.86+pulse*.4
  }
 }

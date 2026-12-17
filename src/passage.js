@@ -1,7 +1,8 @@
 import {ground,locate,tread} from './support.js'
 import {preferences,intro,deltaOf,interpolate,tools,forecast} from './navigation.js'
+import {knownSignals,respond} from './signals.js'
 import {normalize} from './migration.js'
-import {lastAction} from './guide.js'
+import {lastAction,discovery,purpose} from './guide.js'
 import {aimSight,sightCamera} from './sighting.js'
 import {exposure} from './light.js'
 import {T,cam,scene,v,PI,H,clamp,smooth,mix,render,ren,group,halo} from './world.js'
@@ -29,13 +30,14 @@ export class Passage{
  snapshot(){return {s:this.s,at:this.at,count:this.count}}
  save(){
   if(!this.live)return
-  const d={...this.snapshot(),stack:this.stack.slice(-72),mem:this.memories,marks:this.marks,won:this.won,visited:this.visited}
+  const d={...this.snapshot(),stack:this.stack.slice(-72),mem:this.memories,signals:this.signals.slice(),marks:this.marks,won:this.won,visited:this.visited}
   try{localStorage.setItem(key,JSON.stringify(d));this.persisted=true}catch{this.persisted=false}
   this.savedAt=this.time
   this.saved=d
  }
  start(fresh=false){
   const d=fresh?null:this.saved
+  this.signals=knownSignals(d)
   this.live=true;this.won=!!d?.won;this.done=false;this.stack=d?.stack||[];this.marks=d?.marks||{};this.memories=d?.mem||[];this.visited=d?.visited||['a']
   this.resetTo(d||{s:initial,at:'a',count:0});this.visit(this.at)
   const prior=d&&lastAction(this)
@@ -43,11 +45,18 @@ export class Passage{
   this.intro=d||this.prefs.reduce?0:1.85;this.save();this.say(d?'已回到上次停留的地方。':'',2.4)
  }
  resetTo(d){
-  this.result=null;this.crossing=null;this.sight=null;this.boarding=false
+  this.reply=null;this.result=null;this.crossing=null;this.sight=null;this.boarding=false
   this.offer=false;this.lastMove=this.time;this.cooldown=0;this.mistakes=0;this.trail=[];this.preview=null;this.inspect=null;this.observe=false
   this.pending=null;this.aimExit=null;this.watch=0;this.odometer=0;this.at=d.at;this.s=d.s;if(!this.s.final)this.won=false;this.count=d.count||0;this.anim=null;this.route=[];this.ending=0;this.done=false
   this.p=poses(this.s);this.edges=bridges(this.s);this.ground=ground(this.p,this.edges,this.city.nodes,this.s);this.pos=pt(this.p[this.at]);this.face=0;this.speed=0
   this.wide=0;this.survey=false;this.phase=this.s.final;this.focus.copy(this.pos);this.centre(true)
+ }
+ replyToLamp(){
+  const response=respond(this)
+  if(!response)return
+  sound.bell(response.pitch,.42,.072)
+  sound.bell(response.pitch*1.5,.93,.06)
+  return response.text
  }
  visit(i){
   let z=zones[i]
@@ -57,8 +66,7 @@ export class Passage{
    this.progress()
    this.visited.push(i)
    if(!intro(this)&&tools[i]&&this.prefs.mode!==2){
-    const dry=i==='g'&&!this.s.tank&&!this.s.slide&&this.s.valve
-    this.say(dry?'渡槽已接到蓄水池，水還流向北渠。只需改變水流。':tools[i],4.6)
+    this.say(purpose[i]?names[i]+' · '+purpose[i]:tools[i],4.6)
    }
    if(['chime','z'].includes(i)&&!this.memories.includes(i)){
     this.memories.push(i);sound.memory(i==='chime'?0:3);this.say(i==='chime'?'雙星鐘樓  ·  旅人舉起手，天上的星也舉起了手。':'棲星庭  ·  原來每一盞星光，都有人在等。',8)
@@ -70,6 +78,10 @@ export class Passage{
    // Moving past the midpoint changes the station, but not our destination.
    const target=(this.crossing??i)==='v'?'離合臺':'下弦門'
    this.say('沿青色雙線走到'+target+'，聽兩岸的鐘聲合奏。',5)
+  }
+  if(i==='a'&&this.s.link){
+   const answer=this.replyToLamp()
+   if(answer)this.say(answer,5)
   }
   this.save()
  }
@@ -203,11 +215,12 @@ export class Passage{
    this.note('turn:'+JSON.stringify(this.s))
    if(milestone(s)<milestone(this.s))this.progress()
    if(!this.manual&&this.aimExit&&this.prefs.mode!==2)this.faceTo(this.aimExit)
+   const answer=this.replyToLamp()
    this.save();sound.bell([392,293.66,329.63,246.94,440,523.25][zones[this.at]],0,.054)
    const change=forecast(s,this.at,a.index)
    this.result={...change,applied:true,started:this.time}
    if(a.kind==='duet')sound.bell(659.25,.15)
-   this.say(change.note,6)
+   this.say(answer?(this.at==='j'?'螺旋塔已供水。':'')+answer:change.note,6)
    return this.s
   }
   return p
@@ -228,8 +241,11 @@ export class Passage{
   // The first half of the gangway still belongs to the lesson. Do not
   // complete it, unlock the boat manual or save a landing in mid-air.
   this.boarding=id==='n'&&!this.visited.includes('n')&&!this.s.link
+  const first=!this.visited.includes(id)
   if(!this.boarding)this.visit(id)
   if(intro(this)&&!this.route.length)this.say('',0)
+  if(first&&!this.boarding&&['b','g','door','out'].includes(id))
+   this.say((id==='g'&&!this.s.slide&&this.s.valve?'渡槽已接到蓄水池。':'')+discovery(id),6)
  }
  // Never query a departed floor while the traveller is pinned to a carriage.
  locate(q){
@@ -291,7 +307,7 @@ export class Passage{
   if(r){
    this.odometer+=this.pos.distanceTo(r[0]);this.pos.copy(r[0]);this.cross(r[1])
    if(this.boarding&&this.pos.distanceToSquared(pt(this.p.n))<=this.ground.n.rr){
-    this.boarding=false;this.visit('n')
+    this.boarding=false;this.visit('n');this.say(discovery('n'),6)
    }
    if(!auto)this.checkCrossing()
    else this.crossing=null

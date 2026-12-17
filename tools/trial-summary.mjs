@@ -16,7 +16,29 @@ export function summarize(records){
    完成者中位秒:n?Math.round((values[(n-1)>>1]+values[n>>1])*5)/10:null}
  })
 }
+// Count only choices from the fixed post-session form. Unknown input and
+// private notes never reach the console, even with imported reports.
+export function observations(records){
+ summarize(records)
+ const rows=[]
+ const tally=(name,values,allowed)=>{
+  for(const label of allowed){
+   const n=values.filter(v=>v===label).length
+   if(n)rows.push({項目:name,結果:label,人數:n})
+  }
+ }
+ tally('首次側廊出口',records.map(r=>r.首次側廊出口),['回到鉸橋','往牽引栓','離開側廊'])
+ for(const [name,labels] of Object.entries({
+  首次卡點:['無卡點','操作不清楚','找不到路','知道目標但解不出謎'],
+  首次迷路:['未迷路','白石長橋','初始鉸橋','側廊','牽引栓','倒庭','其他'],
+  能分辨通路與裝飾:['能','不能'],能指出翻橋後的新路:['能','不能'],能解釋掛鉤的影響:['能','不能'],
+  能用圖鑑說明機關:['能','不能'],提示有幫助:['能','不能'],能說出捷徑兩端:['能','不能'],能比較對景與按鍵操作:['能','不能']
+ }))tally(name,records.map(r=>r.觀察紀錄?.[name]),labels)
+ return rows
+}
 if(process.argv[1]&&resolve(process.argv[1])===resolve(import.meta.dirname,'trial-summary.mjs')){
  const files=[...new Set(process.argv.slice(2).map(f=>resolve(f)))]
- console.table(summarize(files.map(f=>JSON.parse(readFileSync(f,'utf8')))))
+ const records=files.map(f=>JSON.parse(readFileSync(f,'utf8')))
+ console.table(summarize(records))
+ console.table(observations(records))
 }

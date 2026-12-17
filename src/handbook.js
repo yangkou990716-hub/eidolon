@@ -74,6 +74,17 @@ export function journal(page,g,{el,button,menu,close,openMap,setPrefs,mobile}){
   if(intro(g))tutorial()
   else{
    btn('重看新手任務',()=>menu('lessons'),'minor')
+   if(s.link){
+    sub('雙弦橋　·　可選探索')
+    if(g.memories.includes('duet'))fact('已收集','雙弦合鳴　兩岸的鐘聲沿著你走過的青銅弦，同時抵達。')
+    if(!s.final&&!s.sun){
+     if(!s.duet)add('p','回初始鉸橋撥弦，兩輪相連時用倒面，分開時用左牆。')
+     else{
+      add('p','下弦門和離合臺之間有一座青色雙線橋。走到對岸就能聽到合鳴，不用繞過星弧和迴流臺。')
+      destination(at==='v'?'l':'v',row())
+     }
+    }
+   }
    if(s.link&&!s.final){
     sub('扣上日銷前，確認這六件事')
     for(const [label,ok] of demands(s))add('p',(ok?'✓　':'○　')+label,ok?'complete':'')

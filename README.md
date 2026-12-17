@@ -10,6 +10,12 @@
 
 詳見 [AGENTS.md](AGENTS.md)。
 
+## 第三章獨立試玩版
+
+[直接試玩](https://yangkou990716-hub.github.io/eidolon/crossings/?v=f5833d72) · [花園對景](https://yangkou990716-hub.github.io/eidolon/crossings/trial/?mode=device&scene=garden) · [雙弦合鳴](https://yangkou990716-hub.github.io/eidolon/crossings/?v=f5833d72#duet) · [操作、前後對照與驗收狀態](docs/crossings/)
+
+這版修正掛鉤後橋面缺失。到分水盤選「對景接橋」，拖曳對準另一岸並放開。雙弦橋接通後，從一端完整走到另一端可收集星光回憶。試玩版進度與正式首頁分開。修改原始碼後先執行 `npm run build`，再執行 `npm test`。
+
 ## 第三章新手任務
 
 [開始第三章](https://yangkou990716-hub.github.io/eidolon/?v=125c7e281) · [畫面與驗收步驟](docs/issue-8/)

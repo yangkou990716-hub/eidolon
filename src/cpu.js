@@ -101,7 +101,11 @@ export async function engine(canvas){
    let r=core*(1-.32*t),a=(u*u+v*v)/(r*r)
    let reach=D+t*(E-D)-1/z,front=(D-1/z)/D
    let center=((x-X)*(x-X)+(y-Y)*(y-Y))/(core*core)
-   let alpha=Math.min(1,Math.max(0,Math.min(1,(reach-1.37)*.92)*(1.87-a*.72), (front-.515)*3.77,Math.min(1,(D-1/z-1.03)*1.4)*(2.14-center*.61)))
+   // Clamp depth and radius independently. Two negative factors must
+   // never cut a hole in a distant storey outside the corridor.
+   let alpha=Math.min(1,Math.max(0,Math.min(1,(reach-1.37)*.92)*Math.max(0,1.87-a*.72),
+    (front-.515)*3.77,Math.min(1,(D-1/z-1.03)*1.4)*Math.max(0,2.14-center*.61)))
+   alpha=alpha*alpha*(3-2*alpha)
    if(alpha<=0)continue
    if(alpha>.62)depth[i]=underZ[i]
    if(alpha>=.995){pixels[i]=under[i];continue}

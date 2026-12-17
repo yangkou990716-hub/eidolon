@@ -102,6 +102,37 @@ console.log('12/30/60 Hz, hook/undo/reload/flip, supported frame checks',frames)
 // Cast from the traveller's head towards the ground. The ray does not use the
 // collision profile, so a stale short render mesh is detected even when the
 // logical graph still says that the route is walkable.
+// A detached short span used to enter the distant LOD cache while walking
+// back to the long bridge. That cache later overwrote the extended deck.
+for(const hz of [12,30,60]){
+ ui.start(true)
+ const advance=(seconds,button)=>{
+  if(button)key(button,true)
+  for(let i=0;i<Math.round(seconds*hz);i++){
+   g.step(1/hz)
+   if(i%5===0)g.city.detail(true,g.foot)
+  }
+  if(button)key(button,false)
+ }
+ advance(3.4,'W');advance(.3)
+ const act=k=>{key(k,true);key(k,false);for(let i=0;g.anim||g.pending;i++){assert(i<9*hz);advance(1/hz)}}
+ act('E');assert.equal(g.at,'o')
+ g.undo();advance(3.4,'S');assert.equal(g.at,'a');assert(!deck().visible)
+ advance(3.5,'W');act('E')
+ advance(3.2,'W');advance(2.7,'D');assert.equal(g.at,'c')
+ act('E')
+ for(const low of [true,false,true]){
+  g.city.detail(low,g.foot)
+  const geometry=deck().children[0].geometry
+  geometry.computeBoundingBox()
+  assert(Math.abs(geometry.boundingBox.max.z-13.72)<.001,'stale LOD span after hook')
+ }
+ key('A',true)
+ for(let i=0;i<4*hz;i++){g.step(1/hz);supported()}
+ key('A',false);assert.equal(g.at,'w')
+}
+console.log('Hidden deck after undo, return, hook and walk under changing detail levels passed')
+g.city.detail(false,g.foot)
 const seen=new Set()
 function inspect(s){
  place(s,'a')
@@ -120,12 +151,15 @@ function inspect(s){
   const p=atPoint(A),q=atPoint(B),normal=up(A),d=p.distanceTo(q)
   const line=new T.Box3().setFromPoints([p,q]).expandByScalar(2.5)
   const nearby=meshes.filter(([,box])=>line.intersectsBox(box)).map(([m])=>m)
-  for(let j=.04;j<d;j+=.25){
-   const foot=p.clone().lerp(q,j/d)
+  const lateral=normal.clone().cross(q.clone().sub(p)).normalize()
+  for(const offset of [0,-1.09,1.09])for(let j=.04;j<d;j+=.25){
+   const foot=p.clone().lerp(q,j/d).addScaledVector(lateral,offset)
    if(kind==='stair'){
     const t=Math.max(0,Math.min(1,(-foot.z-16.64)/6.72))
     foot.y=22-6*t
    }
+   // Fixed beacons and lamps block a few samples at the very ends.
+   if(offset&&!locate(g.ground,j<d/2?a:b,foot.clone()))continue
    const hit=new T.Raycaster(foot.clone().addScaledVector(normal,2.25),normal.clone().negate(),0,2.47)
    const matches=hit.intersectObjects(nearby,false)
    const label=a+'-'+b+' @ '+j.toFixed(2)

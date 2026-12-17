@@ -10,6 +10,12 @@
 
 詳見 [AGENTS.md](AGENTS.md)。
 
+## 第三章獨立試玩版
+
+[直接試玩](https://yangkou990716-hub.github.io/eidolon/crossings/?v=f5833d72) · [花園對景](https://yangkou990716-hub.github.io/eidolon/crossings/trial/?mode=device&scene=garden) · [雙弦合鳴](https://yangkou990716-hub.github.io/eidolon/crossings/?v=f5833d72#duet) · [操作、前後對照與驗收狀態](docs/crossings/)
+
+這版修正掛鉤後橋面缺失。到分水盤選「對景接橋」，拖曳對準另一岸並放開。雙弦橋接通後，從一端完整走到另一端可收集星光回憶。試玩版進度與正式首頁分開。修改原始碼後先執行 `npm run build`，再執行 `npm test`。
+
 ## 側廊與截圖回歸
 
 [正式首頁](https://yangkou990716-hub.github.io/eidolon/?v=125c7e281) 對應單檔 Git blob `125c7e28160d159d4d3b468f01d85817064149ec`。#10 自動測試在側廊分別停 0、0.2、0.5 和 1 秒，預設鏡頭維持 0°，四組都能按 D 走到牽引栓。另測試觸控搖桿、手動拖曳、R 回正與掛鉤後原路返回。#11 的第 16 個場景以搖桿輸入完成，已納入 `npm test`。用 [III.1 基準](https://github.com/yangkou990716-hub/eidolon/tree/fdc8cfe43581d7d49c19a80a84339067b28d26b4/src) 產生[同機位對照](docs/issue-8/16-receding.jpg)，左為 III.1，右為本版。

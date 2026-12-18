@@ -279,6 +279,7 @@ body:not(.iii) #guidebook,body:not(.iii) #change{display:none}
 .iii #menu .starRow strong{color:#ffdb9a}
 .iii #menu .starRow strong.complete{color:#8fe7da}
 .iii #menu .fieldbook .starRow p{line-height:1.45}
+.iii #menu .fieldbook .starRow p.missing{color:#ffb39a}
 body:not(.iii) #align{display:none}
 
 /* The chapter shares one brass rim, dark enamel and a tactile selection mark. */

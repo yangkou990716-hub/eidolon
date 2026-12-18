@@ -3,14 +3,31 @@ import {flow,names,bridges,ready,vessels,capacities,options} from './instrument.
 const compass=['南','東','北','西'],bucket=['底部','取水口','最高點','空心軸']
 const side=['正面','左牆','倒面'],house=['屋頂','西牆','地底','東牆']
 const ropes=['已鬆開','直繞','交叉繞索']
-const water=['空斗','已裝水','塔已供水']
+const water=['空斗','已裝水','空心軸已充水']
 const tower=['底層','中層','頂層']
 const jars=s=>'八刻壺 '+s.v8+' ／ 五刻壺 '+s.v5+' ／ 三刻壺 '+s.v3
 const moon=s=>compass[s.orbit]+'側、'+(s.flip?'正面':'倒面')
 // These two bearings stay in the same frame even when the player's floor flips.
 export function wheels(s){
- const coupling=s.gear?(s.reverse?'逆齒反轉':'同向連動'):(s.reverse?'分軸 · 逆齒':'輪軸分離')
- return {boat:moon(s).replace('側、',''),bucket:bucket[s.wheel],coupling}
+ return {boat:moon(s).replace('側、',''),bucket:bucket[s.wheel],coupling:coupling(s)}
+}
+// One vocabulary for the clutch, its buttons ("分離輪軸" / "咬合輪軸") and
+// every readout: meter, wheel panel, forecasts and the star chart (#24).
+export const coupling=s=>s.gear?(s.reverse?'輪軸咬合 · 逆齒反向':'輪軸咬合 · 同向'):(s.reverse?'輪軸分離 · 逆齒':'輪軸分離')
+const garden=s=>{
+ const f=flow(s)
+ return ['水流向'+(s.valve?'北渠':'西渠'),'渡槽在'+(s.slide?'北':'南'),f.south||f.north?'通水':'斷流']
+}
+// Meter lines for the bronze chamber and the garden. They use the same
+// names as the buttons that change each part.
+export function readings(s){
+ const f=flow(s)
+ return {
+  moon:'月舟 '+wheels(s).boat+'   ·   '+coupling(s)+'\n水斗在'+bucket[s.wheel]+'   ·   '+water[s.water]+'   ·   螺旋塔'+tower[s.lift],
+  bridge:'初始鉸橋'+side[s.roll]+'   ·   '+(s.claw?'已掛鉤':'未掛鉤')+(s.sun?'   ·   日銷已扣上':''),
+  house:room(s)+'\n'+(s.hook===2?'交叉繞索 · 向外進給':s.hook?'直繞 · 向內進給':'曲柄已鬆開')+'   ·   '+(s.shutter?'東窗開啟':'東窗關閉'),
+  garden:garden(s).join('   ·   ')+'\n'+['蓄水池空','蓄水池已封存水壓','底閘已開'][s.tank]+'   ·   水車'+(f.power?'運轉':'停止')+'   ·   槽底'+(s.siphon?'下層':'上層')
+ }
 }
 export function wheelClue(s,at){
  if(at==='p'&&s.water===1)return '水已裝好。回到水斗輪，把水轉到另一岸。'
@@ -40,7 +57,7 @@ export const book={
  b:['從初始鉸橋的倒面走過來。','接上後就能從這裡走到下弦門。',s=>open(s,'o','b')?'接通初始鉸橋':'未接通初始鉸橋'],
  v:['沿倒庭的金線走到門口。','月舟停在南側倒面時可以上船。',s=>s.duet?'雙弦橋已開':open(s,'v','n')?'月舟已靠岸':'月舟不在岸邊'],
  n:['「順行換岸」和「逆行換岸」去相鄰岸。「翻舟換面」只換正反面。','兩輪連動時，換岸會帶動水斗。到西側倒面的離合臺能分開兩輪。分開後，水斗在底部時可從西側倒面或東側正面「越軸換岸」。',moon],
- l:['按「分離輪軸」或「咬合輪軸」。','分開後可單獨轉水斗輪。接上後移動月舟，水斗也會移動。',s=>s.gear?'兩輪連動':'兩輪分開'],
+ l:['按「分離輪軸」或「咬合輪軸」。','分開後可單獨轉水斗輪。接上後移動月舟，水斗也會移動。',s=>coupling(s)],
  u:['分離輪軸後，站上水斗按「順轉」或「逆轉」。','每次轉一格，能把水從取水口送到空心軸。滿斗不能越過最高點。',s=>bucket[s.wheel]+' · '+water[s.water]],
  p:['讓水斗停在取水口，走到岸上按「裝水」。','水會留在水斗裡。再按「放水」能清空水斗。',s=>water[s.water]],
  j:['帶滿水的水斗來，走到岸上按「灌入空心軸」。','供水後，螺旋塔就能升降。',s=>water[s.water]],
@@ -133,7 +150,7 @@ export function outcome(s,id,a){
  case 'p':return result(n.water?'裝滿水斗':'清空水斗',n.water?'水斗已滿。把水送去空心軸，避開最高點。':'水斗空了，現在可以轉過最高點。',[['p','u']])
  case 'j':return result('供水給塔','塔有水壓了，現在可以升降。',[['j','t']])
  case 't':return result('到'+tower[n.lift],'塔到了'+tower[n.lift]+'，'+(n.lift===2?'接上分水盤。':n.lift?'接上逆齒廊。':open(n,'n','t')?'接上月舟。':'等月舟靠岸。'))
- case 'd':return result(n.reverse?'逆齒已啟動':'已換回順齒',(n.gear?'輪軸相連，':'輪軸仍分離，接回後')+'月舟和水斗會'+(n.reverse?'反向':'同向')+'轉動。',[['d','u']])
+ case 'd':return result(n.reverse?'逆齒已啟動':'已換回順齒',(n.gear?'輪軸咬合，':'輪軸仍分離，接回後')+'月舟和水斗會'+(n.reverse?'反向':'同向')+'轉動。',[['d','u']])
  case 'g':if(s.valve!==n.valve)return result('渡槽不動','水已轉向'+(n.valve?'北渠':'西渠')+'，渡槽不動。'+(flow(n).south?'蓄水池可以蓄水。':flow(n).north?pump(n)+'。':'渡槽還沒對準。'),[['g','m'],['m',n.valve?'e':'r']])
  // Moving the aqueduct from the control panel or either floor is one command.
  case 'm':case 'k':

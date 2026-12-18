@@ -1,5 +1,5 @@
-import {zones,names,regions,options,area,path,demands} from './instrument.js'
-import {goal,directions,tools,relationships,upName,intro,localModel} from './navigation.js'
+import {zones,names,regions,options,area,path,demands,sidePath} from './instrument.js'
+import {goal,directions,tools,relationships,upName,intro,localModel,compactHUD,atLanding,focusCue,skylightReason,narrowHUD} from './navigation.js'
 import {txt,ring,box,line,poly,symbol,card,head,face,vec,ribbon,pt,ice,gold,cream,amber,ink,dim,glyph} from './chart.js'
 import {readout} from './workshopView.js'
 import {wheels,opening} from './guide.js'
@@ -47,21 +47,42 @@ function wheelPanel(x,y,width,s,change,id,drag){
  const detail=drag?action:status+(action?'  '+action:'')
  return svg+txt(mid,y+42,coupling+'  '+detail,min(13,(width-92)/(coupling.length+detail.length-(drag?1:action?2:0)+1)),cream)
 }
-export function dial(g,W,H,mobile,status,caption,actions,labels,press,margin=[0,0,0,0]){
- const low=H<510,p=W<625&&!(low&&W>=540),m=g.prefs.mode,ob=goal(g),watch=g.observe,pr=g.preview
+function seal([x,y]){
+ return ring(x,y,11,ice,1.5,ink)+ring(x,y,6,ice,1)+ring(x,y,2,ice,1,ice)
+}
+function drive(A,B,gap,reduced,t){
+ const at=f=>[A[0]+(B[0]-A[0])*f,A[1]+(B[1]-A[1])*f]
+ const color=gap?dim:ice
+ let svg='<g data-drive="mill" data-linked="'+(!gap)+'">'
+ svg+=line(A,at(.43),color,2,'3 6')+line(at(.57),B,color,2,'3 6')
+ if(gap){
+  const [x,y]=at(.5)
+  svg+=ring(x,y,10,amber,1,ink)+line([x-5,y-5],[x+5,y+5],amber,2)+line([x+5,y-5],[x-5,y+5],amber,2)
+ }else svg+=line(at(.43),at(.57),ice,2,'3 6')+ring(...at(reduced?.5:(t*.64)%1),5,cream,1.7,ice)
+ return svg+seal(A)+seal(B)+'</g>'
+}
+export function dial(g,W,H,mobile,status,caption,actions,labels,press,margin=[0,0,0,0],blocked=false){
+ const simple=compactHUD(g)
+ const low=H<510,p=narrowHUD(W,H),m=g.prefs.mode,ob=goal(g),watch=g.observe,pr=g.preview
  const left=max(p?14:low?16:28,margin[3]+6),right=W-max(p?11:low?16:28,margin[1]+6)
- const y=max(low?7:p?16:22,margin[0]+5),bottom=H-max(p?23:low?12:23,margin[2]+5)
+ const y=max(low?7:p?16:22,margin[0]+5),bottom=H-max(p?23:low?12:simple?15:23,margin[2]+5)
  const boxes=[],z=g.s.final?5:zones[g.at],at=g.at
  const safe=(k,x,y,w,h)=>boxes.push([k,round(x),round(y),round(w),round(h)])
  const put=([x,y,z])=>{const d=v(x,y,z).project(cam);return [(1+d.x)*W/2,(1-d.y)*H/2,d.z]}
  const loc=(id,h=.21)=>put(face(g.p[id],0,h,0))
  const visible=([x,y,d])=>Math.abs(d)<1&&x>=-100&&x<W+100&&y>0&&y<H
  const guided=g.prefs.track&&m!==2,leg=guided&&!g.anim&&!g.ending?directions(g):null
- const aim=leg?bearing(g,leg.target):null
- const showWheels=guided&&!ob.stage&&!watch&&!g.survey&&!g.anim&&!g.ending&&['n','l','u','p','j','d'].includes(at)
- const instrument=g.s.study&&!g.anim&&!g.ending&&!g.survey&&!watch&&readout(pr?.next||g.s,at,left,y+(low?99:106),min(320,right-left))
+ const near=!simple||atLanding(g)
+ // Explicit blocking reasons replace the ordinary cue. Keep instructions
+ // following the first sentence for the optional detailed view.
+ const cue=simple?(blocked&&caption?{kind:'blocked',label:caption.split('。')[0]}:focusCue(g,leg,near)):null
+ const aim=leg&&!watch&&(!cue||cue.kind==='walk')?bearing(g,cue?.target||leg.target):null
+ const inspectMill=watch&&(['e','door'].includes(g.inspect||at)||(g.inspect||at)==='i'&&(!g.s.study||g.s.gate))
+ const millGap=inspectMill&&skylightReason(g.s,'i','door')
+ const showWheels=near&&guided&&!ob.stage&&!watch&&!g.survey&&!g.anim&&!g.ending&&['n','l','u','p','j','d'].includes(at)
+ const instrument=near&&(!simple||guided)&&g.s.study&&!g.anim&&!g.ending&&!g.survey&&!watch&&readout(pr?.next||g.s,at,left,y+(low?99:106),min(320,right-left))
  const align=!!g.s.link&&!g.s.final&&!g.anim&&!g.ending
- const recent=!pr&&!watch&&!g.anim&&!g.ending&&g.result&&g.time-g.result.started<7?g.result:null
+ const recent=(!simple||near&&g.result?.id===at)&&!pr&&!watch&&!g.anim&&!g.ending&&g.result&&g.time-g.result.started<7?g.result:null
  const reach=area(g.edges,g.at)
  const V=put(vec(g.pos)),reduced=g.prefs.reduce
  const t=reduced?0:g.time,beat=round((sin(t*3.3)+1)*2)/4
@@ -102,7 +123,14 @@ export function dial(g,W,H,mobile,status,caption,actions,labels,press,margin=[0,
   }
   if(watch){
    for(let [i,j] of g.edges)if(reach.has(i)&&visible(loc(i))&&visible(loc(j)))o+=trail(loc(i),loc(j),gold,5)
-   for(let [a,b,,active] of relationships(g))if(visible(loc(a))&&visible(loc(b))&&(reach.has(a)||reach.has(b)))o+=ribbon(loc(a),loc(b),active?ice:dim,active,!reduced)
+   if(inspectMill){
+    // A pair of ripple seals and a travelling pulse, distinct from a gold
+    // walking line. Show the break even without colour or animation.
+    const A=loc('e',.65),B=loc('door',.65)
+    if(visible(A)&&visible(B))o+=drive(A,B,millGap,reduced,t)
+    else if(visible(A))o+=seal(A)
+    else if(visible(B))o+=seal(B)
+   }else for(let [a,b,,active] of relationships(g))if(visible(loc(a))&&visible(loc(b))&&(reach.has(a)||reach.has(b)))o+=ribbon(loc(a),loc(b),active?ice:dim,active,!reduced)
    for(let i of reach){
     const av=options(g.s,i)
     if(!visible(loc(i)))continue
@@ -114,7 +142,7 @@ export function dial(g,W,H,mobile,status,caption,actions,labels,press,margin=[0,
   if(!pr&&aim&&!aim.arrived)o+=loop(aim.next,2+beat*.28,at==='w'&&aim.next==='c'?ice:gold)
   // A paired diamond identifies a usable dock among the brass wheels.
   // Only mark a platform when it is physically connected to the boat.
-  if(showWheels&&at==='n'&&!pr){
+  if(!simple&&showWheels&&at==='n'&&!pr){
    for(const [a,b] of exits){
     const dock=a===at?b:a
     if(!options(g.s,dock).some(action=>action.next))continue
@@ -122,7 +150,7 @@ export function dial(g,W,H,mobile,status,caption,actions,labels,press,margin=[0,
     if(visible(point))o+=symbol(point[0],point[1],ice,9)+symbol(point[0],point[1],ink,4)
    }
   }
-  if(at==='w'&&!g.s.final&&m!==2&&!pr&&!g.survey&&!watch){
+  if(!simple&&at==='w'&&!g.s.final&&m!==2&&!pr&&!g.survey&&!watch){
    for(const [id,c] of [['o',gold],['c',ice]]){
     const origin=loc(at),p=loc(id)
     if(!visible(origin)||Math.abs(p[2])>=1)continue
@@ -185,7 +213,11 @@ export function dial(g,W,H,mobile,status,caption,actions,labels,press,margin=[0,
  o+='</g>'
  if(g.survey&&!pr&&!watch&&!g.anim&&!g.ending)o+=ring(V[0],V[1],15,ink,4)+ring(V[0],V[1],15,ice,2)
  o+=box(0,0,W,low?121:p?169:184,0,'url(#haze)')
- const buttons=p?['map','help','pause']:['undo','overview','map','help','pause'],gap=p?48:53
+ const clock=g.s.water===2&&(sidePath.includes(at)||at==='y')
+ const buttons=p?['map']:['undo','overview','map'],gap=p?48:53
+ if(!simple||clock)buttons.push('help')
+ else safe('help',-120,-80,44,44)
+ buttons.push('pause')
  const edge=right-(buttons.length-1)*gap-44
  const title=regions[z]+'  ·  '+names[at]
  const fs=min(low?16:p?17:21,Math.floor((edge-left-4)/title.length))
@@ -206,29 +238,54 @@ export function dial(g,W,H,mobile,status,caption,actions,labels,press,margin=[0,
  }
  if(p)for(let key of ['undo','overview'])safe(key,-120,-80,44,44)
  if(!g.anim&&!g.ending){
-  const cy=y+50,h=low?45:51,bw=68,w=min(p?310:326,right-left-bw-6-(!p&&recent?98:0))
+  const cy=y+50,h=low?45:51,bw=68,w=simple?min(340,right-left-(!p&&recent?99:0)):min(p?310:326,right-left-bw-6-(!p&&recent?98:0))
   let content=guided?ob.title:'查看任務',size=min(low||p?15:17,Math.floor((w-48)/content.length))
   const concise=guided&&!ob.stage&&leg&&!g.survey
   const name=ob.stage?'新手任務 '+ob.stage+' / 7':g.rehearsal&&g.s.duet&&!g.memories.includes('duet')?'雙弦合鳴':showWheels?'長期目標':'目前任務'
   const info=!guided?'旅人手記':!ob.stage&&leg?leg.cue:
    (!aim?name+' · 尚未接通':name+(aim.arrived?' · 已抵達':' · '+names[aim.next]))
-  o+=box(left,cy,w,h,9,ink,.94,gold,.64)
-  o+=line([left+9,cy+1],[left+35,cy+1],gold,2.4)
+  const tint=cue?.kind==='blocked'?amber:cue?.kind==='use'?ice:gold
+  o+='<g data-focus="'+(cue?.kind||'detail')+'">'
+  o+=box(left,cy,w,h,9,ink,.94,tint,.64)
+  o+=line([left+9,cy+1],[left+35,cy+1],tint,2.4)
   const x=left+22,Y=cy+h/2
-  o+=ring(x,Y,14,gold,1)+ring(x,Y,17,gold,.65,'none',.48)
-  if(aim&&!aim.arrived)o+=line([x-3,Y],[x+3,Y],gold,1.5)
-  if(aim&&!aim.arrived){
-   const a=[x-aim.x*8,Y-aim.y*8],b=[x+aim.x*10,Y+aim.y*10]
-   o+=line(a,b,gold,2.4)+head(a,b,gold,10)
-  }else o+=symbol(x,Y,aim?ice:gold,7)
-  if(concise){
-   const label=leg.next||showWheels?info:content
-   o+=txt(left+46,Y+5,label,min(16,Math.floor((w-59)/label.length)),cream,'start')+txt(left+w-12,Y+5,'›',17,gold)
-  }else o+=txt(left+44,cy+(low?16:19),info,min(13,Math.floor((w-48)/info.length)),ice,'start')+txt(left+44,cy+h-7,content,size,cream,'start')
+  if(inspectMill){
+   // The camera may not fit both stations. Keep the pair inside the
+   // existing card even when a station is off screen or motion is reduced.
+   o+=txt(left+9,Y+5,'水車',14,ice,'start')+txt(left+w-15,Y+5,'天窗',14,ice,'end')
+   o+=drive([left+56,Y],[left+w-61,Y],millGap,reduced,t)
+  }else{
+   o+=ring(x,Y,14,tint,1)+ring(x,Y,17,tint,.65,'none',.48)
+   if(aim&&!aim.arrived)o+=line([x-3,Y],[x+3,Y],gold,1.5)
+   if(aim&&!aim.arrived){
+    const a=[x-aim.x*8,Y-aim.y*8],b=[x+aim.x*10,Y+aim.y*10]
+    o+=line(a,b,gold,2.4)+head(a,b,gold,10)
+   }else if(cue?.kind==='blocked')o+=line([x-6,Y],[x+6,Y],amber,3)
+   else o+=symbol(x,Y,aim?ice:tint,7)
+   if(cue){
+    const limit=Math.max(7,Math.floor((w-108)/14))
+    const label=cut(cue.label,limit*2)
+    if(label.length<=limit)o+=txt(left+45,Y+5,label,min(16,Math.floor((w-108)/label.length)),cream,'start')
+    else{
+     let split=Math.ceil(label.length/2)
+     while(split<limit&&'，。！？、」） ·'.includes(label[split]))split++
+     o+=txt(left+45,Y-3,label.slice(0,split),14,cream,'start')+txt(left+45,Y+14,label.slice(split),14,cream,'start')
+    }
+    o+=line([left+w-57,Y-10],[left+w-57,Y+10],dim,1)
+    o+=txt(left+w-28,Y+5,'手記 ›',14,tint)
+   }else if(concise){
+    const label=leg.next||showWheels?info:content
+    o+=txt(left+46,Y+5,label,min(16,Math.floor((w-59)/label.length)),cream,'start')+txt(left+w-12,Y+5,'›',17,gold)
+   }else o+=txt(left+44,cy+(low?16:19),info,min(13,Math.floor((w-48)/info.length)),ice,'start')+txt(left+44,cy+h-7,content,size,cream,'start')
+  }
+  o+='</g>'
   safe('track',left,cy,w,h)
   const bx=left+w+6
-  o+=box(bx,cy,bw,h,12,ink,.92,ice,.45)+glyph('journal',bx+17,Y,ice,20)+txt(bx+44,Y+5,'圖鑑',15,cream)
-  safe('guidebook',bx,cy,bw,h)
+  if(simple)safe('guidebook',-140,-80,44,44)
+  else{
+   o+=box(bx,cy,bw,h,12,ink,.92,ice,.45)+glyph('journal',bx+17,Y,ice,20)+txt(bx+44,Y+5,'圖鑑',15,cream)
+   safe('guidebook',bx,cy,bw,h)
+  }
   if(align){
    const n=demands(g.s).filter(([,on])=>on).length
    const ax=left,ay=cy+h+5+(instrument?63:0)
@@ -241,12 +298,13 @@ export function dial(g,W,H,mobile,status,caption,actions,labels,press,margin=[0,
    const top=cy+h+5+(align?48:0),width=min(326,right-left)
    o+=wheelPanel(left,top,width,pr?.next||g.s,pr||recent,at,!!g.dialDrag)
    if(['n','u','l','d'].includes(at)&&!g.route.length)safe('wheelPad',left,top,width,56)
-  }else if(!align&&!low&&!pr&&(watch||!ob.stage&&m!==2&&(zones[at]>0||m===0))){
+  }else if(!simple&&!inspectMill&&!align&&!low&&!pr&&(watch||!ob.stage&&m!==2&&(zones[at]>0||m===0))){
    const info=watch?(tools[g.inspect||at]||'金線可走，青菱可操作，灰線尚未接通。'):status.split('\n')[0]
    o+=txt(left,y+122,cut(info,Math.floor((right-left)/14)),14,watch?ice:cream,'start')
   }
  }else for(const id of ['track','guidebook'])safe(id,-140,-80,44,44)
- let count=actions.length,bar=p?min(W-128,270):mobile?min(right-left-198,520):min(W-240,670)
+ // Four actions must leave the rear exit visible beside the joystick.
+ let count=actions.length,bar=p?min(W-128,270):mobile?min(right-left-198,simple&&count>=4?452:520):min(W-240,670)
  let rows=p&&count>=3?2:1,cols=Math.ceil(count/rows)||1
  let width=min(count===1?192:count>=3?135:161,Math.floor((bar-(cols-1)*7)/cols)),height=p?47:low?44:52
  let start=mobile?right-(width+7)*cols+7:W*.5-((width+7)*cols-7)*.5
@@ -275,7 +333,9 @@ export function dial(g,W,H,mobile,status,caption,actions,labels,press,margin=[0,
  }else safe('change',-140,-80,92,45)
  let text=pr?pr.blocked||'預演 · '+pr.note+'　／　'+upName(pr.p[at].r):watch&&g.inspect?names[g.inspect]+' · '+(tools[g.inspect]||'這裡是通行平台。'):g.offer?'需要一點方向嗎？':caption
  if(!text&&!watch&&!g.survey&&!g.anim&&!g.route.length&&guided&&intro(g))text=ob.stage===1?(mobile?'推左下搖桿走路，拖曳空白處轉頭。':'用 WASD 走路，拖曳畫面轉頭。')+(low?'':'沿金線走到大圓環下。'):ob.note
- if(!text&&!watch&&!g.survey&&!g.anim&&!g.route.length&&guided&&ob.note&&m===0)text=ob.note
+ if(!simple&&!text&&!watch&&!g.survey&&!g.anim&&!g.route.length&&guided&&ob.note&&m===0)text=ob.note
+ if(simple&&blocked)text=''
+ if(inspectMill)text=millGap||'水車轉動，天窗前的橋已接上'
 
  const beside=low&&!p&&showWheels&&(H<380||align)&&!g.offer
  // The scales already show coupling. Keep both destinations in a narrow caption.
@@ -285,6 +345,7 @@ export function dial(g,W,H,mobile,status,caption,actions,labels,press,margin=[0,
  }
  let occupied=[[V[0],V[1]-27,p?41:45,58]]
  for(let [id,x,Y,label,cls] of labels){
+  if(inspectMill&&id!=='e'&&id!=='door'){safe('pin_'+id,-150,-70,68,44);continue}
   const isGoal=id===aim?.next,ghost=cls.includes('ghost'),here=cls.includes('here'),device=!!options(g.s,id).length
   const size=p?14:15,w=label.length*size+(device?37:21)
   const fork=at==='w'&&!g.s.final&&(id==='c'||id==='o')

@@ -1,6 +1,6 @@
 import {canRecord,recordPartner,playPartner,cancelPartner,partnerText} from './partner.js'
 import {mapState,mapView,chartAction,chartClick,glyph} from './chart.js'
-import {intro,keep,goal,directions,relationships,forecast} from './navigation.js'
+import {intro,keep,goal,directions,relationships,forecast,compactHUD,atLanding,narrowHUD} from './navigation.js'
 import {journal} from './handbook.js'
 import {outcome,sunrise,lastAction} from './guide.js'
 import {knownSignals} from './signals.js'
@@ -19,7 +19,9 @@ let last=performance.now(),next=last,frames=0
 const timings=[]
 let lastQuality=0
 try{quality=clamp(parseInt(localStorage.getItem('eidolon.living.quality'))||0,0,2)}catch{}
-function say(text,sec=4){
+let notice=null
+function say(text,sec=4,kind='notice'){
+ notice={s:g.s,at:g.at,kind}
  $('caption').textContent=text;$('caption').style.opacity=text?1:0;stamp=g.time+sec
 }
 const g=new Passage(say)
@@ -255,8 +257,8 @@ function extra(page,{eyebrow,title,para,go}){
   reportKey=key
   const leg=directions(g),h=leg.hint
   eyebrow('羅盤　'+(hint+1)+' / 4　·　'+['觀察','關係','方向','下一步'][hint])
-  title(ob.title)
-  if(leg.next)para('先到'+names[leg.next]+'　·　'+leg.line,'on')
+  title(hint<2?names[g.at]+' · 羅盤':ob.title)
+  if(hint>=2&&leg.next)para('先到'+names[leg.next]+'　·　'+leg.line,'on')
   if(hint>=2&&h.index!=null)para('下一個機關　'+names[h.id],'note')
   para(h.lines[hint],'hint-card')
   const nextHint=()=>menu('guide',returnPage)
@@ -351,7 +353,9 @@ function toggleSight(parallax=false){
 }
 function refresh(){
  let id=g.at,z=g.s.final?5:zones[id],a=g.anim
- let k=[id,g.partner?.mode,g.count,!!a,!!g.ending,!!g.sight,g.survey,g.route.at(-1),g.memories.length,g.prefs.mode,g.prefs.guide].join('/')
+ const simple=compactHUD(g),travelling=simple&&!atLanding(g)
+ const showSurvey=!simple||narrowHUD(innerWidth,innerHeight)
+ let k=[id,travelling,showSurvey,g.partner?.mode,g.count,!!a,!!g.ending,!!g.sight,g.survey,g.route.at(-1),g.memories.length,g.prefs.mode,g.prefs.guide].join('/')
  if(changed===k&&lastState===g.s)return
  changed=k;lastState=g.s
  $('number').textContent=['I','II','III','IV','V','VI'][z]+'  ·  '+titles[z]
@@ -370,6 +374,7 @@ function refresh(){
  }else if(a){
   if(a.kind!=='final'&&a.kind!=='hinge')el('div','·   ✧   ·','dockmotion',dock)
  }else if(g.route.length)button('停下 · '+names[g.route.at(-1)],()=>{g.route=[];g.pending=null;say('已停止靠近。',1.6)},'',dock)
+ else if(travelling)return
  else if(acts.length||g.s.study&&g.s.tank===1&&id==='f'){
   acts.forEach((a,i)=>{
    if(intro(g)&&id==='o'&&!g.s.roll&&i===0)return
@@ -377,6 +382,8 @@ function refresh(){
    arm(b,i)
    el('b',acts.length===1?'E':['Q','E','F','V'][i],'',b);b.append(document.createTextNode(a.label))
    const effect=outcome(g.s,id,a)
+   if(id==='g')effect.short=a.blocked?'西渠還有水':i===0?'改水流 · 橋不動':'移水橋 · 水流不變'
+   if(id==='n'&&a.blocked)effect.short='水斗不在底部'
    b.title=a.blocked||'預計效果　'+effect.short
    b.setAttribute('aria-disabled',String(!!a.blocked))
    b.setAttribute('aria-label',a.label+'。'+b.title)
@@ -391,7 +398,7 @@ function refresh(){
    button('三環斜橋',()=>toggleSight(true),'',dock)
    readout.push({label:'三環斜橋',short:id==='f'?'高處眺望':'低處眺望',key:id==='f'?'F':'V'})
   }
- }else if(!canRecord(g)&&!g.partner)button('俯瞰',survey,'',dock)
+ }else if(showSurvey&&!canRecord(g)&&!g.partner)button('俯瞰',survey,'',dock)
  if(!a&&!g.sight&&!g.route.length&&(canRecord(g)||g.partner)){
   const mode=g.partner?.mode
   const extra=(label,short,key,fn)=>{
@@ -412,9 +419,12 @@ export function paint(){
  for(let [id,t] of Object.entries(tags))if(!t.hidden)labels.push([id,Math.round(parseFloat(t.mx)),Math.round(parseFloat(t.my)),t.textContent,t.className])
  let dock=$('dock')
  let acts=g.anim||g.ending?[]:readout.length?readout:Array.from(dock.children,b=>({label:b.textContent}))
- const title=goal(g).title
+ const simple=compactHUD(g)
+ const title=simple?'手記 · 任務、圖鑑與提示':goal(g).title
  if($('track').title!==title){$('track').title=title;$('track').setAttribute('aria-label','任務　'+title)}
- let {svg,boxes}=g.sight?sightView(g,innerWidth,innerHeight,small(),margin):dial(g,innerWidth,innerHeight,small(),status(),partnerText(g)||(g.time<=stamp?$('caption').textContent:''),acts,labels,press,margin)
+ const fresh=notice?.s===g.s&&notice.at===g.at&&g.time<=stamp&&(notice.kind!=='ambient'||!simple)
+ let {svg,boxes}=g.sight?sightView(g,innerWidth,innerHeight,small(),margin):dial(g,innerWidth,innerHeight,small(),status(),partnerText(g)||(fresh?$('caption').textContent:''),acts,labels,press,margin,fresh&&notice.kind==='blocked')
+ for(const control of ['guidebook','help'])$(control).hidden=!boxes.some(([id,x])=>id===control&&x>=0)
  pad.hidden=!boxes.some(([id,x])=>id==='wheelPad'&&x>=0)
  if(!pad.hidden)pad.setAttribute('aria-label',['l','d'].includes(g.at)?'切換傳動':'左右拖曳一格預演，放開執行，移出取消')
  if(lastSvg!==svg||dock.previous!==dock.firstChild){
@@ -435,12 +445,13 @@ for(let id of Object.keys(names)){
  tag.hidden=true;tags[id]=tag
 }
 function pins(){
+ const simple=compactHUD(g)
  let all=g.survey||g.observe,reach=area(g.edges,g.at),used=[],maxY=innerHeight-(small()?126:104)
  let open=g.edges.flatMap(([a,b])=>a===g.at?[b]:b===g.at?[a]:[])
  let order=Object.keys(names).sort((a,b)=>Number(reach.has(b))-Number(reach.has(a)))
  for(let id of order){
   let tag=tags[id];tag.hidden=true
-  if(g.anim||g.ending||g.route.length||g.sight)continue
+  if(simple||g.anim||g.ending||g.route.length||g.sight)continue
   if(!all&&(!open.includes(id)||g.speed>.35&&g.at!=='w'))continue
   if(!all&&g.at!=='w'&&g.prefs.track&&intro(g)&&goal(g).stage<5&&goal(g).id!==id)continue
   if(g.survey&&!g.observe&&!open.includes(id))continue

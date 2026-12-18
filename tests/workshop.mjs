@@ -298,8 +298,8 @@ console.log('10 s echo, failed and successful sync at 12/30/60 Hz, input ownersh
 // detours remain legal. Use the live walking solver at a fixed 30 Hz and
 // separate time spent moving from time spent waiting for mechanisms.
 hz=30
-function measure(label,steps){
- place(label)
+function measure(label,steps,start){
+ place(label,start)
  let metres=0,walking=0,waiting=0
  for(const [dest,action] of steps){
   const via=path(bridges(g.s),g.at,dest)
@@ -329,3 +329,8 @@ for(const [label,classic,shortcut] of [
  assert.deepEqual(before.s,after.s);assert.equal(before.at,after.at)
  assert(before.metres>after.metres&&before.frames>after.frames)
 }
+assert.equal(measure('裝水',[['p','裝水'],['u']],'u').metres.toFixed(2),'16.00')
+assert.equal(poses(journeyStart).a.z,15) // Preserve the opening approach until the return corridor connects.
+assert.equal(measure('扣上日銷',[['a','扣上日銷'],['o']],'o').metres.toFixed(2),'24.00')
+const gardenTrip=measure('封存水壓',[['r','封存水壓'],['r','借壓拉槽'],['h']],'g')
+assert(gardenTrip.metres<44)

@@ -43,17 +43,17 @@ export const ready=s=>demands(s).every(a=>a[1])
 export function poses(s){
  const p={},put=(id,x,y,z,r=0,a=0)=>p[id]={id,x,y,z,r,a}
  let dx=s.claw*Math.max(0,s.roll-1)*14
- put('a',0,0,15);put('o',0,s.final*22,0,s.roll);let f=s.final
+ put('a',0,0,15-3*s.link);put('o',0,s.final*22,0,s.roll);let f=s.final
  put('w',dx*(1-f),22*f,-14,1+f)
  put('c',0,(12+7*s.claw)*(1-f)+16*f,-14-12*f,1+f)
  put('b',dx-14,0,-14,2);put('v',0,0,-26,2)
  let q=s.orbit*H,k=s.wheel*H
  put('n',12*sin(q),s.vaultY||0,-50+12*cos(q),2-2*s.flip,s.orbit)
  put('l',-24,0,-50,2);put('u',24,10-10*cos(k),-50+10*sin(k))
- put('p',36,10,-40);put('j',36,10,-60);put('y',12,20,-50)
+ put('p',32,10,-40);put('j',36,10,-60);put('y',12,20,-50)
  put('t',0,s.lift*10,-74,0,s.lift);put('d',12,10,-74)
  put('g',0,20,-86,0,s.valve);put('s',12,20,-86);put('f',0,20,-98)
- put('m',-12,20,-86-12*s.slide);put('r',-24,20,-86);put('e',-24,20,-98)
+ put('m',-12,20,-86-12*s.slide);put('r',-21,20,-88);put('e',-24,20,-98)
  let h=s.garden*Math.PI
  put('h',-24-3*sin(h),17+3*cos(h),-110,2*s.garden)
  put('i',-24,14,-98,2);put('k',-12,14-6*s.siphon,-86-12*s.slide,2)

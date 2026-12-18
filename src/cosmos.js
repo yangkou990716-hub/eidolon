@@ -414,7 +414,9 @@ export function build(){
   events.push((s,t,end,mech)=>{o.visible=!!condition(s)&&!(mech>.01&&mech<.99&&d!==12.001);rip.position.z=t*1.73%1.2})
  }
  water(12,-86,-H,12.001,()=>true)
- water(0,-86,-H,24,s=>!s.valve&&!s.slide)
+ const westOpen=s=>!s.valve&&!s.slide
+ water(0,-86,-H,12,westOpen)
+ water(-12,-86,Math.atan2(-9,-2),Math.hypot(9,2),westOpen)
  water(0,-86,PI,12,s=>s.valve)
  water(0,-98,-H,24,s=>s.slide&&s.valve)
  for(let id of ['s','r','e']){

@@ -53,11 +53,14 @@ export class Passage{
   this.p=poses(this.s);this.edges=bridges(this.s);this.ground=ground(this.p,this.edges,this.city.nodes,this.s);this.pos=pt(this.p[this.at]);this.face=0;this.speed=0
   this.wide=0;this.survey=false;this.phase=this.s.final;this.focus.copy(this.pos);this.centre(true)
  }
+ ringPair(pitch){
+  sound.bell(pitch,.42,.072)
+  sound.bell(pitch*1.5,.93,.06)
+ }
  replyToLamp(){
   const response=respond(this)
   if(!response)return
-  sound.bell(response.pitch,.42,.072)
-  sound.bell(response.pitch*1.5,.93,.06)
+  this.ringPair(response.pitch)
   return response.text
  }
  visit(i){
@@ -256,7 +259,7 @@ export class Passage{
   if(!this.boarding)this.visit(id)
   if(intro(this)&&!this.route.length)this.say('',0)
   if(first&&!this.boarding&&['b','g','door','out'].includes(id))
-   this.say(discovery(id),6,'ambient')
+   this.say(discovery(id),6,'story')
  }
  // Never query a departed floor while the traveller is pinned to a carriage.
  locate(q){
@@ -331,7 +334,12 @@ export class Passage{
   if(r){
    this.odometer+=this.pos.distanceTo(r[0]);this.pos.copy(r[0]);this.cross(r[1])
    if(this.boarding&&this.pos.distanceToSquared(pt(this.p.n))<=this.ground.n.rr){
-    this.boarding=false;this.visit('n');this.say(discovery('n'),6,'ambient')
+    this.boarding=false;this.visit('n')
+    // Only a first landing reaches here, never the midpoint or a reload.
+    if(!this.signals.includes('pipe')){
+     this.ringPair(392)
+     this.say(discovery('n'),6,'story')
+    }
    }
    if(!auto)this.checkCrossing()
    else this.crossing=null

@@ -1,4 +1,5 @@
 import {Batch,group,halo,v,H,PI,brass,ink,ivory,gold,light,teal,smooth,clamp} from './world.js'
+import {gardenWater} from './instrument.js'
 const water=0x60e7ed
 
 // A channel constrains the ball perpendicular to the walking lane. The
@@ -43,20 +44,38 @@ export function buildWorkshop(root,nodes){
  const pulse=new Batch().ball(light,0,0,0,.19).bake(relay)
  const spark=halo(pulse,0,0,0,2.5,0x76e9dc,.82)
  relay.traverse(o=>{o.userData.instrument=true})
- const bridge=group(nodes.i)
- // A broken upper deck, a continuous reflection below and one movable pier.
- // The small span is outside the footprint of the walkable socket.
- const pool=new Batch().box(teal,0,.1,0,4.5,.08,1.4)
- for(let j=0;j<9;j++)pool.box(water,0,.16,.14*(j-4),4.28-j%3*.24,.023,.024)
+ // The hall is upside down. Local -X points east, along the real i–k
+ // socket. The bright submerged inlay never supplies collision geometry.
+ const river=group(nodes.i,-6,0,0)
+ const basin=new Batch().box(teal,0,-1.58,0,6.72,.18,4.4)
  for(const d of [-1,1]){
-  pool.box(ivory,d*1.6,.84,0,1.15,.18,.75)
-  pool.box(water,d*1.6,-.55,0,1.15,.12,.75)
-  pool.box(gold,d*2,.5,0,.14,.91,.82)
+  basin.box(brass,0,-1.43,d*2.15,6.72,.16,.11)
+  basin.box(water,0,-1.41,d*1.25,6.72,.06,.09)
  }
- pool.box(water,0,-.55,0,2.08,.12,.75).bake(bridge)
- const pier=new Batch().box(brass,0,0,0,.28,1.33,.48).box(light,0,.58,0,.6,.11,.68).bake(bridge)
- const span=new Batch().box(ivory,0,0,0,2.07,.2,.76).box(gold,0,.112,0,2.07,.04,.13).bake(bridge)
- bridge.position.set(0,1.1,3.7)
+ for(let j=-5;j<=5;j++){
+  basin.box(water,j*.6,-1.45,0,.51,.08,2.28)
+  basin.box(light,j*.6,-1.39,0,.44,.04,.07)
+ }
+ basin.bake(river)
+ const ring=new Batch().hoop(water,0,.17,0,1.48,.056)
+  .hoop(light,0,.18,0,1.22,.031).bake(nodes.i)
+ // East is a diamond, west a circle. Keep the markings above the water
+ // even when the deck drops and the two shores no longer meet.
+ const ends=new Batch().hoop(gold,1.87,.03,1.72,.35,.065,0)
+  .box(light,-1.87,.03,1.72,.51,.51,.09,0,PI/4)
+ for(const d of [-1,1])ends.box(brass,1.87*d,-.83,1.72,.09,1.34,.09)
+ ends.bake(river)
+ const pier=new Batch().box(brass,0,-.87,0,.26,1.24,3.41)
+  .box(light,0,-.21,0,.66,.15,3.54).hoop(water,0,.04,1.79,.55,.048,0).bake(river)
+ const stones=new Batch()
+ for(let j=0;j<6;j++)stones.box(ivory,(j-2.5)*.55,-.11,0,.53,.22,2.96)
+ stones.box(gold,0,.01,0,3.32,.03,.1)
+ const west=stones.bake(river,1.68),east=stones.bake(river,-1.68)
+ const reply=new Batch().cyl(teal,0,.51,0,.37,1,12,.18)
+  .ball(water,0,1.24,0,.24).hoop(light,0,1.24,0,.34,.03,0).bake(river,0,0,-1.81)
+ const hand=new Batch().box(water,0,-.29,0,.13,.62,.14)
+  .ball(light,0,-.65,0,.12).bake(reply,-.19,.91,0)
+ for(const part of [river,ring])part.traverse(o=>{o.userData.instrument=true})
  // The model is one small assembly, never another copy of the world.
  const model=group(nodes.room,-2.85,1.13,-2.85)
  const base=new Batch().cyl(teal,0,-.22,0,1.06,.38).rim(gold,0,-.024,0,1.07,.042,.06)
@@ -89,9 +108,6 @@ export function buildWorkshop(root,nodes){
   .box(light,4.6,0,24,.64,.64,.23,0,PI/4).bake(landmarks)
  const observatory={pivot,arm,outer,landmarks,drum,carriage}
  const pin=new Batch().box(gold,0,0,0,.088,.09,.48).bake(model)
- const wheel=new Batch().hoop(gold,0,0,0,.56,.027,0)
- for(let i=0;i<6;i++)wheel.box(water,0,0,0,.04,1.09,.04,0,i*PI/6)
- wheel.bake(bridge,1.8,.84,-.35)
  function update(s,id,anim){
   const attaching=id==='c'&&anim?.kind==='slide'&&anim.next.claw
   relay.visible=!!(s.study&&s.roll===1&&!s.final&&['c','w','o'].includes(id)&&(attaching||s.claw))
@@ -102,20 +118,26 @@ export function buildWorkshop(root,nodes){
    pulse.position.copy(t<.35?joint:bend).lerp(t<.35?bend:socket,t<.35?t/.35:(t-.35)/.65)
    spark.material.opacity=.8*smooth(anim.fraction/.18)*smooth((1-anim.fraction)/.18)
   }
-  bridge.visible=!!s.study&&id==='i'
+  const waterway=gardenWater(s)
+  ring.visible=!!(s.mirror||waterway.inlet)
+  river.visible=!!(s.study&&!s.gate&&waterway.aligned&&s.tank===1)
   model.visible=!!s.study&&id==='room'
   if(rack.visible){
    const p=weight(s.roll,s.channel)
    ball.position.set(p.x,p.y,.58)
   }
-  // In close-up the miniature is the subject. On foot the same model
-  // can sit directly between the camera and the traveller. Let the usual
-  // corridor cut clear it on approach, without hiding it from other angles.
-  if(bridge.visible){
-   bridge.traverse(o=>{o.userData.instrument=!!s.mirror})
-   pier.position.set(1.12-1.8*s.brace,.14,-.05)
-   span.position.y=.21+.63*s.brace
-   bridge.rotation.z=s.mirror*PI
+  if(river.visible){
+   // Once the player is back, the ordinary locked span owns the deck.
+   west.visible=east.visible=!waterway.crossing
+   const handoff=anim?.kind==='reflection'&&waterway.raised
+   if(handoff)west.visible=east.visible=true
+   pier.position.x=1.87-3.74*s.brace
+   west.position.y=-.68*Math.sin(PI*s.brace)
+   east.position.y=-1.96*(1-smooth((s.brace-.38)/.62))
+   if(handoff)west.position.y=east.position.y=-.045
+   reply.visible=s.mirror>0
+   reply.position.y=-1.41*(1-s.mirror)
+   hand.rotation.z=-2.58*smooth((s.brace-.32)/.68)
   }
   hub.visible=landmarks.visible=!!s.study
   if(s.study){
@@ -131,11 +153,21 @@ export function buildWorkshop(root,nodes){
  function focus(g,cam,s,up){
   const tiny=s.small||0,reflection=s.mirror||0
   g.pilot.root.scale.setScalar(1-.84*tiny)
+  // Frame the gap on arrival without taking steering from a manual camera.
+  // On a narrow screen the bridge runs almost entirely off the left edge.
+  if(g.at==='i'&&!g.manual&&!g.survey&&!g.observe&&!s.brace&&gardenWater(s).inlet){
+   const amount=smooth(1-g.pos.distanceTo(ring.getWorldPosition(v()))/4)
+   const center=river.getWorldPosition(v()).lerp(g.pos,.42)
+   const shift=center.sub(g.pos).multiplyScalar(amount)
+   const aim=cam.getWorldDirection(v()).multiplyScalar(cam.position.distanceTo(g.pos)).add(cam.position).add(shift)
+   cam.position.add(shift).addScaledVector(up,cam.aspect<1?6*amount:0)
+   cam.lookAt(aim);cam.updateMatrixWorld()
+  }
   if(!tiny&&!reflection)return
   const frame=g.frame(),point=(x,y,z)=>v(x,y,z).applyQuaternion(frame).add(g.pos)
   if(tiny)g.pilot.root.position.lerp(point(-2.85,1.17,-2.85),tiny)
-  const target=tiny?point(-2.85,1.23,-2.85):point(0,1.15,3.7)
-  const delta=tiny?v(1.22,1.85,1.81):v(0,4.5,6.3)
+  const target=tiny?point(-2.85,1.23,-2.85):river.getWorldPosition(v())
+  const delta=tiny?v(1.22,1.85,1.81):v(0,6.4,8.3)
   if(cam.aspect<1)delta.multiplyScalar(Math.min(1.65,.69/cam.aspect))
   const amount=g.prefs.reduce?+(tiny+reflection>.5):smooth(tiny+reflection)
   const look=cam.getWorldDirection(v()).multiplyScalar(cam.position.distanceTo(target)).add(cam.position)
@@ -154,5 +186,5 @@ export function buildWorkshop(root,nodes){
   ghost.visible=!!(p?.mode==='play'&&p.ghost)
   if(ghost.visible){ghost.position.copy(p.ghost);ghost.rotation.z=3*H}
  }
- return {update,focus,model,observatory,ball,partner,rack,socket,relay,pulse}
+ return {update,focus,river,ring,pier,east,hand,model,observatory,ball,partner,rack,socket,relay,pulse}
 }

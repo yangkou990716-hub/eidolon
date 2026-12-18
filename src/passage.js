@@ -259,7 +259,7 @@ export class Passage{
   if(!this.boarding)this.visit(id)
   if(intro(this)&&!this.route.length)this.say('',0)
   if(first&&!this.boarding&&['b','g','door','out'].includes(id))
-   this.say(discovery(id),6,'ambient')
+   this.say(discovery(id),6,'story')
  }
  // Never query a departed floor while the traveller is pinned to a carriage.
  locate(q){
@@ -338,7 +338,7 @@ export class Passage{
     // Only a first landing reaches here, never the midpoint or a reload.
     if(!this.signals.includes('pipe')){
      this.ringPair(392)
-     this.say(discovery('n'),6)
+     this.say(discovery('n'),6,'story')
     }
    }
    if(!auto)this.checkCrossing()

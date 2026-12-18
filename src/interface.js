@@ -419,7 +419,7 @@ export function paint(){
  let labels=[]
  for(let [id,t] of Object.entries(tags))if(!t.hidden)labels.push([id,Math.round(parseFloat(t.mx)),Math.round(parseFloat(t.my)),t.textContent,t.className])
  let dock=$('dock')
- let acts=g.anim||g.ending?[]:readout.length?readout:Array.from(dock.children,b=>({label:b.textContent}))
+ let acts=g.anim||g.ending?[]:readout.length?readout:Array.from(dock.children,b=>({label:b.textContent,quiet:b.textContent==='俯瞰'}))
  const simple=compactHUD(g)
  const title=simple?'手記 · 任務、圖鑑與提示':goal(g).title
  if($('track').title!==title){$('track').title=title;$('track').setAttribute('aria-label','任務　'+title)}

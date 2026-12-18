@@ -1,6 +1,6 @@
 // 所有通路判斷來自同一份插槽定義。catalog 只用來找斷點，絕不交給碰撞或自動行走。
 import {initial,names,zones,regions,options,poses,bridges,path,area,mod,milestone,clues,ready,flow,demands,nextStep,search,vessels,measure} from './instrument.js'
-import {manual,lesson,outcome,wheelClue} from './guide.js'
+import {manual,lesson,outcome,wheelClue,purpose} from './guide.js'
 import {shifts} from './alignment.js'
 export const ids=Object.keys(names)
 export const dist=(a,b)=>Math.hypot(a.x-b.x,a.y-b.y,a.z-b.z)
@@ -236,6 +236,12 @@ export function focusCue(g,leg,near){
   return use(flow(s).north?'水流和渡槽都通往北渠':'水流向西渠，渡槽在北')
  }
  if(leg.next)return walk(leg.cue)
+ // At a device with no situational cue, say what it moves instead of
+ // repeating the Observe button. The long bridge's entry is story, not use.
+ if(leg.cue==='觀察 · '+names[at]){
+  const what=at==='a'?(options(s,at).length?'長橋中央的日銷能鎖住主軸':''):purpose[at]?.replace(/。$/,'')
+  if(what)return use(what)
+ }
  return use(leg.cue)
 }
 function obstacle(g,a,b){

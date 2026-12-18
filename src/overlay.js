@@ -373,8 +373,9 @@ export function dial(g,W,H,mobile,status,caption,actions,labels,press,margin=[0,
  for(let [j,a] of actions.entries()){
   let x=start+(width+7)*(j%cols),Y=bottom-(rows-Math.floor(j/cols))*(height+6)+6
   let active=press===j,bright=guided&&!a.blocked&&a.index!==undefined&&a.index===ob.index&&!g.route.length
-  if(!bright&&!a.blocked&&!intro(g)&&actions.filter(a=>!a.blocked).length===1)bright=true
+  if(!bright&&!a.blocked&&!a.quiet&&!intro(g)&&actions.filter(a=>!a.blocked).length===1)bright=true
   let c=bright?ink:a.blocked?'#b7c3ca':cream
+  o+='<g data-primary="'+bright+'">'
   o+=box(x,Y,width,height,12,bright?gold:active?'#296376':ink,.95,a.blocked?dim:gold,a.blocked?.2:.54)
   if(bright)o+=poly([[x+4,Y+12],[x+13,Y+3],[x+4,Y+3]],ink)
   if(a.blocked)o+=line([x+6,Y+12],[x+12,Y+6],dim,2)
@@ -384,6 +385,7 @@ export function dial(g,W,H,mobile,status,caption,actions,labels,press,margin=[0,
   const X=x+width/2+extra
   o+=txt(X,Y+height/2+(a.short?-2:6),a.label,min(p||low?15:17,Math.floor((width-extra*2-5)/a.label.length)),c)
   if(a.short)o+=txt(X,Y+height/2+16,a.short,min(13,Math.floor((width-extra*2-6)/a.short.length)),bright?ink:a.blocked?'#ffb7a5':ice)
+  o+='</g>'
   safe('act'+j,x,Y,width,height)
  }
  if(g.anim){

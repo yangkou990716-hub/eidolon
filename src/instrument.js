@@ -14,7 +14,8 @@ export const initial={roll:0,claw:0,orbit:0,flip:0,gear:1,wheel:1,water:0,lift:0
  valve:1,slide:0,tank:0,garden:0,gate:0,siphon:0,house:0,inside:0,rail:0,hook:0,shutter:0,return:0,link:0,duet:0,sun:0,final:0,v8:8,v5:0,v3:0}
 // Legacy saves keep their original graph. These fields travel with every
 // new snapshot, including the undo stack, region marks and portable JSON.
-export const workshop={study:1,channel:0,mirror:0,brace:0,small:0,latch:0,lens:0}
+export const hubPins={pinLeft:0,pinMiddle:1,pinRight:0}
+export const workshop={...hubPins,study:1,channel:0,mirror:0,brace:0,small:0,latch:0,lens:0}
 export const journeyStart={...initial,...workshop}
 export const plate=s=>s.roll===2?s.channel:-1
 export const sunriseTrack=s=>s.reverse?s.brace:1-s.brace
@@ -226,7 +227,14 @@ export function options(s,id,access=''){
  break
  case 'bolt':if(!s.shutter)cmd('放下配重',s.hook===2?{shutter:1,house:3,rail:2}:{shutter:1},s.hook===2?'swing':'lift');break
  case 'turn':cmd('折回',{return:1-s.return},'hinge');break
- case 'hub':if(!s.link)cmd('架起迴廊',{link:1},'link')
+ case 'hub':if(s.study&&!s.link){
+  // A side rope also moves the centre pin. The last drop releases the deck.
+  for(const [label,left,right] of [['拉左索',1,0],['拉中索',0,0],['拉右索',0,1]]){
+   const pinLeft=s.pinLeft^left,pinMiddle=1-s.pinMiddle,pinRight=s.pinRight^right
+   const link=pinLeft & pinMiddle & pinRight
+   cmd(label,{pinLeft,pinMiddle,pinRight,link},link?'link':'switch')
+  }
+ }else if(!s.link)cmd('架起迴廊',{link:1},'link')
  else if(s.lift){
   cmd('洩壓降塔',{lift:0},'screw')
   cmd('借重捲輪',{lift:0,wheel:mod(s.wheel+(s.reverse?-1:1))},'balance',s.gear?'輪軸連著月舟，無法捲起。':s.lift!==2?'塔要在頂層，降塔時才能帶動水斗。':'')
@@ -267,7 +275,8 @@ export function code(s,reach){
  const base=n*64+ids.findIndex(id=>reach.has(id))
  if(!s.study)return base
  // Avoid exceeding Number.MAX_SAFE_INTEGER as independent levers grow.
- return base+'/'+s.channel+s.mirror+s.brace+s.small+s.latch+s.lens
+ return base+'/'+s.channel+s.mirror+s.brace+s.small+s.latch+s.lens+
+  (s.link?'':s.pinLeft+''+s.pinMiddle+s.pinRight)
 }
 export function search(s,at,goal=(u)=>u.final,limit=90000){
  let q=[{s,at}],seen=new Set()

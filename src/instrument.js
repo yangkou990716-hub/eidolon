@@ -45,7 +45,7 @@ export function poses(s){
  put('p',32,10,-40);put('j',36,10,-60);put('y',12,20,-50)
  put('t',0,s.lift*10,-74,0,s.lift);put('d',12,10,-74)
  put('g',0,20,-86,0,s.valve);put('s',12,20,-86);put('f',0,20,-98)
- put('m',-12,20,-86-12*s.slide);put('r',-24,20,-86);put('e',-24,20,-98)
+ put('m',-12,20,-86-12*s.slide);put('r',-21,20,-88);put('e',-24,20,-98)
  let h=s.garden*Math.PI
  put('h',-24-3*sin(h),17+3*cos(h),-110,2*s.garden)
  put('i',-24,14,-98,2);put('k',-12,14-6*s.siphon,-86-12*s.slide,2)

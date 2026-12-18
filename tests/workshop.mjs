@@ -213,3 +213,5 @@ for(const [label,classic,shortcut] of [
 }
 assert.equal(measure('裝水',[['p','裝水'],['u']],'u').metres.toFixed(2),'16.00')
 assert.equal(measure('扣上日銷',[['a','扣上日銷'],['o']],'o').metres.toFixed(2),'24.00')
+const gardenTrip=measure('封存水壓',[['r','封存水壓'],['r','借壓拉槽'],['h']],'g')
+assert(gardenTrip.metres<44)

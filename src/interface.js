@@ -2,7 +2,7 @@ import {canRecord,recordPartner,playPartner,cancelPartner,partnerText} from './p
 import {mapState,mapView,chartAction,chartClick,glyph} from './chart.js'
 import {intro,keep,goal,directions,relationships,forecast,compactHUD,atLanding,narrowHUD} from './navigation.js'
 import {journal} from './handbook.js'
-import {outcome,sunrise,lastAction} from './guide.js'
+import {outcome,sunrise,lastAction,readings} from './guide.js'
 import {knownSignals} from './signals.js'
 import {normalize} from './migration.js'
 import {dial} from './overlay.js'
@@ -330,13 +330,13 @@ for(let [btn,hash] of [['begin','I'],['part','II']])$(btn).onclick=()=>{location
 for(let id of ['begin','part','third'])$(id).disabled=false
 $('help').ariaLabel='提示 H';$('overview').ariaLabel='俯瞰 Space';$('pause').ariaLabel='暫停 Esc'
 function status(){
- const s=g.s,r=zones[g.at],f=flow(s)
+ const s=g.s,r=zones[g.at]
  if(sidePath.includes(g.at)||g.at==='y')return s.water===2?'八刻壺 '+s.v8+'　五刻壺 '+s.v5+'　三刻壺 '+s.v3+'\n'+(s.v8===4&&s.v5===4?'鐘橋已開':'刻度目標　4   /   4   /   0'):'空心軸尚未充水'
  if(s.final)return '✦　初日'
- if(r===0)return ['正面','側面','倒面'][s.roll]+'   ·   '+(s.claw?'牽引已接合':'牽引已分離')+(s.sun?'   ·   日銷已扣上':'')
- if(r===1)return '月舟 '+['南','東','北','西'][s.orbit]+'／'+(s.flip?'正':'倒')+'   ·   '+(s.gear?(s.reverse?'逆向連動':'同向連動'):'分軸')+'\n水斗 '+['下','泉','頂','軸'][s.wheel]+'   ·   '+['空斗','已裝水','空心軸已充水'][s.water]+'   ·   塔 '+(s.lift+1)+'F'
- if(r===2)return (s.valve?'北渠':'西渠')+'   ·   '+(f.south||f.north?'通水':'斷流')+'   ·   '+['蓄池空置','蓄壓已封存','底閘已開'][s.tank]+'\n水車'+(f.power?'運轉':'靜止')+(s.siphon?'　·　下槽充水':'')
- if(r===3)return ['天頂','西壁','地底','東壁'][s.house]+'   ·   '+(s.inside?'朝外':'朝內')+'   ·   軌位 '+(s.rail+1)+' / 3\n'+(s.hook===2?'交叉索 · 向外進給':s.hook?'直索 · 向內進給':'曲柄已分離')+'   ·   '+(s.shutter?'東窗開啟':'東窗關閉')
+ if(r===0)return readings(s).bridge
+ if(r===1)return readings(s).moon
+ if(r===2)return readings(s).garden
+ if(r===3)return readings(s).house
  return '合軸   '+demands(s).filter(x=>x[1]).length+' / 6'
 }
 function el(tag,txt='',cls='',parent=$('menu')){
@@ -582,7 +582,7 @@ function menu(page='pause',back=null){
   if(!s.final){
    const text=[
     '牽引栓與倒庭共用一條齒軌。橋越過直立時，軌道才會移動。',
-    '同齒時，月舟和水斗同向各走一格。逆齒使兩輪反向。分軸時，西岸與東岸能互換正反面。',
+    '同齒時，月舟和水斗同向各走一格。逆齒使兩輪反向。輪軸分離時，西岸與東岸能互換正反面。',
     '西渠水重壓住上槽。北渠有水時，下槽才能灌滿。離開北渠後，槽裡的水仍在。',
     '直索和交叉索的進給方向相反。看彩窗裡的金線，交叉的那條還繞過天井。',
     '塔身落下兩層可帶走水斗一格，轉向跟著逆齒。接回月舟之後，兩者再次連動。'

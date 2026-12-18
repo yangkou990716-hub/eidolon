@@ -69,7 +69,25 @@ export function buildWorkshop(root,nodes){
   base.restore()
  }
  base.bake(model)
- const arm=new Batch().box(brass,0,0,-.47,.25,.06,.91).box(light,0,.04,-.47,.03,.018,.84).bake(model)
+ // The drum carries the full bridge. Its radial axis is +Y and its
+ // track is +Z. On the tabletop the same axes are -Z and +Y.
+ const carriage=nodes.room.parent,drum=carriage.parent
+ const hub=group(carriage,0,-carriage.position.y,0)
+ hub.rotation.x=H
+ const pivot=group(model)
+ const deck=new Batch().cyl(brass,0,0,0,.16,.115,16)
+ for(let i=0;i<6;i++)deck.box(ivory,0,0,-.13-i*.124,.31,.07,.117)
+ for(const d of [-1,1])deck.box(brass,d*.156,0,-.42,.026,.12,.81)
+ deck.box(light,0,.044,-.43,.052,.018,.77).box(water,0,-.044,-.43,.052,.018,.77)
+ const arm=deck.bake(pivot),outer=arm.clone()
+ // Keep the moving span inside the hollow axis, clear of all walking
+ // sockets. Only the room's existing locked exits provide footing.
+ outer.scale.setScalar(4.8);hub.add(outer)
+ const landmarks=group(root)
+ landmarks.position.copy(drum.position)
+ new Batch().hoop(water,0,4.6,0,.44,.09,0).ball(water,0,4.6,0,.21)
+  .box(light,4.6,0,24,.64,.64,.23,0,PI/4).bake(landmarks)
+ const observatory={pivot,arm,outer,landmarks,drum,carriage}
  const pin=new Batch().box(gold,0,0,0,.088,.09,.48).bake(model)
  const wheel=new Batch().hoop(gold,0,0,0,.56,.027,0)
  for(let i=0;i<6;i++)wheel.box(water,0,0,0,.04,1.09,.04,0,i*PI/6)
@@ -99,9 +117,12 @@ export function buildWorkshop(root,nodes){
    span.position.y=.21+.63*s.brace
    bridge.rotation.z=s.mirror*PI
   }
-  if(model.visible){
-   model.traverse(o=>{o.userData.instrument=!!s.small})
-   arm.rotation.y=s.house*H;arm.position.y=.015+.064*(2-s.rail)
+  hub.visible=landmarks.visible=!!s.study
+  if(s.study){
+   if(model.visible)model.traverse(o=>{o.userData.instrument=!!s.small})
+   pivot.rotation.y=s.house*H
+   pivot.position.y=.12+.16*s.rail
+   arm.rotation.z=outer.rotation.z=PI*s.inside
    pin.position.set(.82,.22,.44*s.latch)
   }
  }
@@ -133,5 +154,5 @@ export function buildWorkshop(root,nodes){
   ghost.visible=!!(p?.mode==='play'&&p.ghost)
   if(ghost.visible){ghost.position.copy(p.ghost);ghost.rotation.z=3*H}
  }
- return {update,focus,model,ball,partner,rack,socket,relay,pulse}
+ return {update,focus,model,observatory,ball,partner,rack,socket,relay,pulse}
 }

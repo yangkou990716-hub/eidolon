@@ -75,6 +75,40 @@ assert(!has(g.edges,'i','h'));act('移動支架')
 await shot('reflection')
 act('浮回水面');assert(has(g.edges,'i','k'));g.undo();assert(g.s.mirror)
 act('移動支架');act('浮回水面');assert(!has(g.edges,'i','k'))
+// Compare world-space bearings independently of the miniature's frame.
+// The actual room runs around the hub at radius 8, one rail every 12 m.
+const {pivot,arm,outer,landmarks}=g.city.workshop.observatory
+function close(a,b){assert(Math.abs(a-b)<1e-6,a+' != '+b)}
+function checkHouse(){
+ const axis=landmarks.getWorldPosition(v()),room=g.city.nodes.room
+ const tip=outer.localToWorld(v(0,0,-1)).sub(axis)
+ const deck=room.getWorldPosition(v()).sub(axis)
+ const a=pivot.rotation.y
+ close(tip.x,-4.8*Math.sin(a));close(tip.y,4.8*Math.cos(a))
+ close(deck.x,tip.x*8/4.8);close(deck.y,tip.y*8/4.8)
+ close(tip.z,deck.z);close((pivot.position.y-.12)/.16,deck.z/12)
+ close(arm.rotation.z,room.rotation.z-Math.PI)
+ close(outer.rotation.z,arm.rotation.z)
+}
+place('轉動房屋')
+for(const label of ['轉動房屋','翻轉內室','交叉繞索','轉動房屋','放下配重']){
+ const dest=label==='交叉繞索'?'key':label==='放下配重'?'bolt':'room'
+ if(dest!==g.at){
+  g.route=path(g.edges,g.at,dest).slice(1);tick(4)
+  assert.equal(g.at,dest)
+ }
+ const index=options(g.s,dest).findIndex(a=>a.label===label)
+ assert(g.command(index))
+ while(g.anim||g.pending){
+  g.step(1/30);checkHouse()
+  if(g.anim)assert(!g.locate(g.pos.clone()))
+ }
+ assert(g.locate(g.pos.clone()))
+}
+assert.equal(g.s.house,3);assert.equal(g.s.rail,2);assert(g.s.shutter)
+transfer();checkHouse();g.undo();tick(.1);checkHouse()
+assert.equal(g.s.house,2);assert.equal(g.s.rail,1);assert.equal(g.s.hook,2)
+console.log('Observatory bridge, cabin, rail, flip, counterweight, reload and undo synchronized')
 place('進入模型');assert(!has(g.edges,'room','out'))
 act('進入模型');transfer();assert(g.s.small&&g.pilot.root.scale.x<.2)
 await shot('inside')

@@ -79,7 +79,9 @@ export function lesson(g){
   return task(4,'c','按「掛鉤」連上倒庭','這裡只接上銅鏈，回橋翻轉才會開路。',0)
  }
  if(s.roll===1){
-  if(approachingCorner)return task(5,'w','回到側廊的圓臺再轉彎','到了圓臺，朝金色雙環走回初始鉸橋。')
+  if(at==='o'&&g.pos&&g.p?.o&&(g.pos.z-g.p.o.z)**2+(g.pos.y-g.p.o.y)**2>(g.ground?.o?.rr??2.6**2)+.0001)
+   return task(5,'o','沿金線回初始鉸橋','走到大圓環下，觀察兩條導軌。')
+  if(approachingCorner)return task(5,'w','回到側廊的圓臺再轉彎','維持方向就能過彎，也可以轉向金色雙環。')
   if(at==='c'||at==='w')return task(5,'o',at==='c'?'穿過側廊，回初始鉸橋':'沿金線回初始鉸橋',s.study?'銅鏈掛好了。回橋觀察兩條導軌和壓板。':'已掛鉤。回到橋上再翻一次，倒庭才會移過來。')
   if(s.study)return task(6,'o','讓配重落在菱形壓板','配重沿凹槽滑落，菱形壓板連到倒庭。')
   return task(6,'o','再按「翻轉」接上倒庭','倒庭會移到橋邊，左牆的路會斷開。',1)

@@ -77,9 +77,14 @@ async function shoot(index,scene){
  }
  console.log(title,w,h)
 }
-if(walkOnly){
+if(process.argv.includes('--return-only'))await returnGallery()
+else if(walkOnly){
  await shoot(0,scenes.find(s=>s[7]==='walk'))
-}else await gallery()
+ await returnGallery()
+}else{
+ await gallery()
+ if(!old)await returnGallery()
+}
 
 async function gallery(){
 if(!old)lens=JSON.parse(fs.readFileSync(dir+'/pairs/lens.json'))
@@ -119,4 +124,58 @@ if(!old){
   await (await compose(svg,430,932)).jpeg({quality:94}).toFile(dir+'/shots/'+(32+j)+'-compass.jpg')
  }
 }
+}
+
+// Reproduce the hook and the forward edge of the hinge after holding S.
+// Baseline: SRC=/path/to/236f7c1/src node tests/gallery.mjs --return-only
+// Current:  node tests/gallery.mjs --return-only (same OUTPUT directory).
+async function returnGallery(){
+ const {journeyStart}=await load('instrument.js')
+ const step=seconds=>{for(let j=0;j<Math.round(seconds*30);j++)g.step(1/30)}
+ async function capture(name,w,h,check){
+  g.photo(true);ui.refresh();ui.pins()
+  const {svg}=ui.paint()
+  assert(svg.includes('<svg')&&!svg.includes('NaN'))
+  if(!old)check(svg)
+  const shot=await (await compose(svg,w,h)).jpeg({quality:90}).toBuffer()
+  assert(shot.length>1000)
+  if(!walkOnly)fs.writeFileSync(dir+'/'+(old?'before':'after')+'/'+name+'.jpg',shot)
+  console.log(name,'render passed')
+ }
+ for(const [w,h] of [[1366,768],[844,390],[390,844]]){
+  resize(w,h);ren.setPixelRatio(1);ren.setSize(w,h,false)
+  g.visited=['a','o','w','c'];g.stack=[];g.time=9
+  g.resetTo({s:{...journeyStart,roll:1},at:'c',count:1})
+  g.intro=0;g.prefs.reduce=false;ui.say('',0);step(3)
+  const start=cam.position.clone(),offset=start.clone().sub(g.pos)
+  assert(g.command(0))
+  step(g.anim.duration*.58)
+  await capture('hook-'+w,w,h,svg=>{
+   const {relay,pulse,socket}=g.city.workshop
+   assert(relay.visible&&pulse.visible&&pulse.position.distanceTo(socket)<.02)
+   assert(cam.position.distanceTo(start)>8)
+   assert.match(svg,/data-socket="diamond"/)
+  })
+  step(3);ui.refresh();ui.pins()
+  if(!old){
+   assert(cam.position.clone().sub(g.pos).distanceTo(offset)<.05)
+   assert(!ui.paint().svg.includes('stroke-dasharray="1 8"'))
+  }
+  // Place both builds at the same supported point. Steering is independently
+  // tested from a fresh start, without placement, in corner.mjs.
+  g.resetTo({s:{...journeyStart,roll:1,claw:1},at:'o',count:2})
+  g.intro=0;g.pos.set(0,0,2.9);g.focus.copy(g.pos)
+  g.yaw=g.cy=0;g.manual=false;ui.say('',0);step(2)
+  assert(g.locate(g.pos.clone()))
+  const pose=[...g.pos.toArray(),...cam.position.toArray(),...cam.quaternion.toArray()]
+  const lensPath=dir+'/pairs/return-'+w+'.json'
+  if(!walkOnly){
+   if(old)fs.writeFileSync(lensPath,JSON.stringify(pose))
+   else if(fs.existsSync(lensPath)){
+    const before=JSON.parse(fs.readFileSync(lensPath))
+    assert(pose.every((n,i)=>Math.abs(n-before[i])<.001),'Return cameras must match')
+   }
+  }
+  await capture('return-'+w,w,h,svg=>assert.match(svg,/切換導軌/))
+ }
 }

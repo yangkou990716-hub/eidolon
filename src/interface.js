@@ -354,7 +354,7 @@ function toggleSight(parallax=false){
 }
 function refresh(){
  let id=g.at,z=g.s.final?5:zones[id],a=g.anim
- const simple=compactHUD(g),travelling=simple&&!atLanding(g)
+ const simple=compactHUD(g),travelling=(simple||intro(g)&&goal(g).stage===5&&!g.route.length)&&!atLanding(g)
  const showSurvey=!simple||narrowHUD(innerWidth,innerHeight)
  let k=[id,travelling,showSurvey,g.partner?.mode,g.count,!!a,!!g.ending,!!g.sight,g.survey,g.route.at(-1),g.memories.length,g.prefs.mode,g.prefs.guide].join('/')
  if(changed===k&&lastState===g.s)return
@@ -454,6 +454,7 @@ function pins(){
   let tag=tags[id];tag.hidden=true
   if(simple||g.anim||g.ending||g.route.length||g.sight)continue
   if(!all&&(!open.includes(id)||g.speed>.35&&g.at!=='w'))continue
+  if(!all&&intro(g)&&g.s.roll===1&&g.s.claw&&(id==='c'||g.at==='o'))continue
   if(!all&&g.at!=='w'&&g.prefs.track&&intro(g)&&goal(g).stage<5&&goal(g).id!==id)continue
   if(g.survey&&!g.observe&&!open.includes(id))continue
   if(all&&!reach.has(id)&&!g.visited.includes(id)&&!relationships(g).some(([a,b])=>a===id||b===id))continue

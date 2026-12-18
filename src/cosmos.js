@@ -277,8 +277,9 @@ export function build(){
  for(let d of sides){finial(b,d*3.72,5.6,0,2.35);b.cyl(brass,d*3.72,-1,0,1.08,.63,10)}
  backdrop(b,0,0,z)
  }
- b=new Batch()
+ const parapets=[]
  for(let d of sides){
+  const b=new Batch()
   for(let j=0;j<4;j++){
    let z=10.4+j*2.08
    b.cyl(old,d*3.4,-.67,z,.69,1.55,8);cypress(b,d*3.4,.1,z,2.4+.83*cos(j+d*.61),j+5*d);plant(b,d*3.9,.08,z,18)
@@ -289,8 +290,8 @@ export function build(){
    b.box(brass,d*3.29,-.51,8.4+i*1.4,1.52,.26,1.386)
    b.cyl(gold,d*2.68,-.344,8.4+i*1.4,.068,.07,8)
   }
+  parapets.push([d,backdrop(b)])
  }
- backdrop(b)
  let walk=mesh(new Batch().box(ink,0,-.82,0,8,.42,9.5).box(old,0,-1.41,0,6.75,.83,8.7),root,0,0,12.95)
  // Rail car coupled to the original wall, sliding transversely.
  b=new Batch()
@@ -597,9 +598,14 @@ export function build(){
  const fork=new Batch()
  for(const dx of [-.19,.19])fork.rim(light,dx,.074,2.24,.32,.078,.026,20)
  fork.box(teal,2.25,.08,0,.73,.04,.73,PI/4).box(blue,2.25,.112,0,.51,.029,.51,PI/4)
- for(const d of sides)fork.box(blue,2.62,.096,d*.16,.4,.028,.082,d*.72)
  const forkSign=fork.bake(nodes.w)
- events.push(s=>forkSign.visible=s.roll===1&&!s.final)
+ const pointer=new Batch()
+ for(const d of sides)pointer.box(blue,2.62,.14,d*.16,.4,.028,.082,d*.72)
+ const chevron=pointer.bake(nodes.w)
+ events.push(s=>{
+  forkSign.visible=chevron.visible=s.roll===1&&!s.final
+  chevron.rotation.y=s.claw?-H:0
+ })
  let road=new Batch()
  for(let d of sides)for(let j=0;j<6;j++)road.box(light,d*.8,.119,3.4+j*1.42,.058,.025,.82)
  const paving=road.bake(root)
@@ -671,6 +677,7 @@ export function build(){
    if(b.glow.visible)b.glow.material.opacity=g.prefs.reduce?.5:.56+.24*sin(g.time*3.12)
   }
   const u=g.anim?.kind==='slide'&&g.at==='c'?g.anim.ease:null
+  if(g.prefs.reduce)workshop.pulse.position.copy(workshop.socket)
   const amount=u===null?g.s.claw:g.s.claw?1-u:u
   chain.visible=!g.s.final&&g.s.roll===1
   if(chain.visible)for(let [i,{m,glow}] of linksOn.entries()){
@@ -704,7 +711,7 @@ export function build(){
   if(key==='room'){g.rotation.z=PI+s.inside*PI;continue}
   g.position.set(x,y,z);g.rotation.set(0,(key==="g"?-a:a)*H,r*H,'ZYX')
  }
- workshop.update(s,id)
+ workshop.update(s,id,anim)
  socket.position.y=s.vaultY||0
  for(let bar of struts){bar.position.y=(socket.position.y+3.6)/2;bar.scale.y=.5+abs(socket.position.y-3.6)}
  sail.rotation.y=s.orbit*H;wheel.rotation.x=-s.wheel*H
@@ -745,6 +752,12 @@ export function build(){
  let hit=v(),box=new T.Box3(),ray=new T.Ray(),inv=new T.Matrix4(),center=v(),dir=v(),cells=new WeakMap(),last=0,pull=0
  function trim(foot,id,wide,t,dest=null,steady=false,duet=false){
   let eye=cam.position,focus=foot.clone().addScaledVector(cam.up,.93)
+  // On the wall, the near parapet of the disconnected starting
+  // bridge sits between the lens and the hinge. Cull only that side,
+  // including its planters. Keep the walkable surface and supports.
+  for(const [side,rail] of parapets){
+   rail.visible=!(id==='o'&&cam.up.x<-.99&&side*eye.x>2.6&&eye.z>7&&foot.z<5)
+  }
   root.updateMatrixWorld()
   let along=eye.clone().sub(focus),length=along.length(),depth=-focus.clone().applyMatrix4(cam.matrixWorldInverse).z
   along.normalize()

@@ -72,7 +72,7 @@ export function dial(g,W,H,mobile,status,caption,actions,labels,press,margin=[0,
  const loc=(id,h=.21)=>put(face(g.p[id],0,h,0))
  const visible=([x,y,d])=>Math.abs(d)<1&&x>=-100&&x<W+100&&y>0&&y<H
  const guided=g.prefs.track&&m!==2,leg=guided&&!g.anim&&!g.ending?directions(g):null
- const near=!simple||atLanding(g)
+ const near=(!simple&&ob.stage!==5)||atLanding(g)
  // Explicit blocking reasons replace the ordinary cue. Keep instructions
  // following the first sentence for the optional detailed view.
  const cue=simple?(blocked&&caption?{kind:'blocked',label:caption.split('。')[0]}:focusCue(g,leg,near)):null
@@ -80,9 +80,9 @@ export function dial(g,W,H,mobile,status,caption,actions,labels,press,margin=[0,
  const inspectMill=watch&&(['e','door'].includes(g.inspect||at)||(g.inspect||at)==='i'&&(!g.s.study||g.s.gate))
  const millGap=inspectMill&&skylightReason(g.s,'i','door')
  const showWheels=near&&guided&&!ob.stage&&!watch&&!g.survey&&!g.anim&&!g.ending&&['n','l','u','p','j','d'].includes(at)
- const instrument=near&&(!simple||guided)&&g.s.study&&!g.anim&&!g.ending&&!g.survey&&!watch&&readout(pr?.next||g.s,at,left,y+(low?99:106),min(320,right-left))
+ const instrument=near&&(!simple||guided)&&g.s.study&&!g.anim&&!g.ending&&!g.survey&&!watch&&readout(pr?.next||g.s,g.prefs.reduce&&at==='c'&&g.s.claw?'o':at,left,y+(low?99:106),min(320,right-left))
  const align=!!g.s.link&&!g.s.final&&!g.anim&&!g.ending
- const recent=(!simple||near&&g.result?.id===at)&&!pr&&!watch&&!g.anim&&!g.ending&&g.result&&g.time-g.result.started<7?g.result:null
+ const recent=(g.result?.id!=='c'||at==='c')&&(!simple||near&&g.result?.id===at)&&!pr&&!watch&&!g.anim&&!g.ending&&g.result&&g.time-g.result.started<7?g.result:null
  const reach=area(g.edges,g.at)
  const V=put(vec(g.pos)),reduced=g.prefs.reduce
  const t=reduced?0:g.time,beat=round((sin(t*3.3)+1)*2)/4
@@ -150,15 +150,17 @@ export function dial(g,W,H,mobile,status,caption,actions,labels,press,margin=[0,
     if(visible(point))o+=symbol(point[0],point[1],ice,9)+symbol(point[0],point[1],ink,4)
    }
   }
-  if(!simple&&at==='w'&&!g.s.final&&m!==2&&!pr&&!g.survey&&!watch){
-   for(const [id,c] of [['o',gold],['c',ice]]){
-    const origin=loc(at),p=loc(id)
-    if(!visible(origin)||Math.abs(p[2])>=1)continue
-    const dist=Math.hypot(p[0]-origin[0],p[1]-origin[1])
-    if(dist<64)continue
-    const mark=d=>[origin[0]+(p[0]-origin[0])*d/dist,origin[1]+(p[1]-origin[1])*d/dist]
-    const a=mark(37),b=mark(Math.min(90,dist*.72))
-    o+=line(a,b,ink,6)+line(a,b,c,2.6)+head(a,b,c,11)
+  if(at==='w'&&aim&&intro(g)&&!pr&&!g.survey&&!watch){
+   const id=g.s.claw?'o':'c',c=g.s.claw?gold:ice
+   const origin=loc(at),p=loc(id)
+   if(visible(origin)&&aim.next===id){
+    // Use the compass vector when the actual exit is behind the camera.
+    const dx=p[0]-origin[0],dy=p[1]-origin[1],d=Math.hypot(dx,dy)
+    const [ux,uy]=Math.abs(p[2])<1&&d>64?[dx/d,dy/d]:[aim.x,aim.y]
+    const mark=r=>[origin[0]+ux*r,origin[1]+uy*r]
+    const a=mark(28),b=mark(low?54:76)
+    if(b[1]<H-(low?108:150)&&b[1]>y+110)
+     o+='<g data-exit="'+id+'">'+line(a,b,ink,6)+line(a,b,c,2.6)+head(a,b,c,11)+'</g>'
    }
   }
   const change=pr&&!pr.blocked?pr:recent
@@ -168,15 +170,17 @@ export function dial(g,W,H,mobile,status,caption,actions,labels,press,margin=[0,
     if(Math.abs(a[2])>=1||Math.abs(b[2])>=1)return ''
     return line(a,b,ink,w+2,dash,.64)+line(a,b,c,w,dash)
    }
-   if(recent){
+   if(recent&&change.id!=='c'){
     for(const i of recent.affected)o+=loop(i,2.54+.19*beat,ice)
     for(const [i,j] of recent.removed)o+=link(point(i,true),point(j,true),'#ff917f',3,'6 7')
     for(const [i,j] of recent.added)o+=link(point(i),point(j),ice,4+beat)
    }
-   for(const [n,[i,j]] of change.links.entries()){
+   // The hook has a physical chain and a close-up. Its abstract
+   // dependencies (c → o → b) belong on the map, not over the controls.
+   if(change.id!=='c')for(const [n,[i,j]] of change.links.entries()){
     if(recent&&!reduced&&g.time-recent.started<n*.62)continue
     const a=point(i),b=point(j)
-    o+=link(a,b,change.id==='c'&&!change.next.claw?dim:gold,3,'1 8')
+    o+=link(a,b,gold,3,'1 8')
     for(const d of [a,b])if(visible(d))o+=symbol(d[0],d[1],gold,7)
    }
   }
@@ -321,15 +325,6 @@ export function dial(g,W,H,mobile,status,caption,actions,labels,press,margin=[0,
   const x=p?obsX-99:min(left+406,right-92),Y=p?obsY:y+50,h=p||low?45:51
   o+=box(x,Y,92,h,12,'#103848',.96,ice,.72)+txt(x+46,Y+h/2+5,'查看變化 ›',15,ice)
   safe('change',x,Y,92,h)
-  if(recent.id==='c'){
-   const mid=W/2,sy=capY-(low?47:62)
-   o+=box(mid-119,sy-14,238,30,12,ink,.92)
-   for(const [i,label] of ['牽引栓','橋軸','倒庭'].entries()){
-    const lit=recent.next.claw&&(reduced||g.time-recent.started>=.62*i),X=mid+(i-1)*82
-    if(i)o+=line([X-55,sy],[X-25,sy],lit?gold:dim,2.7,'1 6')
-    o+=txt(X,sy+5,!recent.next.claw&&i===1?'已脫鉤':label,14,lit?gold:dim)
-   }
-  }
  }else safe('change',-140,-80,92,45)
  let text=pr?pr.blocked||'預演 · '+pr.note+'　／　'+upName(pr.p[at].r):watch&&g.inspect?names[g.inspect]+' · '+(tools[g.inspect]||'這裡是通行平台。'):g.offer?'需要一點方向嗎？':caption
  if(!text&&!watch&&!g.survey&&!g.anim&&!g.route.length&&guided&&intro(g))text=ob.stage===1?(mobile?'推左下搖桿走路，拖曳空白處轉頭。':'用 WASD 走路，拖曳畫面轉頭。')+(low?'':'沿金線走到大圓環下。'):ob.note
@@ -392,6 +387,14 @@ export function dial(g,W,H,mobile,status,caption,actions,labels,press,margin=[0,
   safe('act'+j,x,Y,width,height)
  }
  if(g.anim){
+  const {socket,rack}=g.city.workshop
+  if(g.at==='c'&&g.anim.next.claw&&rack.visible){
+   const f=g.anim.fraction,[x,Y,z]=put(socket.toArray())
+   if(f>.47&&f<.78&&Math.abs(z)<1&&x>49&&x<W-49&&Y>98&&Y<bottom-93){
+    o+='<g data-socket="diamond">'+ring(x,Y,17,ice,2)+ring(x,Y,21,ink,1)+
+     box(x-43,Y+26,86,26,11,ink,.94,ice,.7)+txt(x,Y+44,'菱形壓板',14,ice)+'</g>'
+   }
+  }
   let a=g.anim,title=a.kind==='duet'?'雙弦橋 · 下弦門與離合臺':a.duration===6.3?'鉸橋翻轉 · 牆面正在轉成地板':a.label
   let w=max(174,title.length*15+32),Y=bottom-25
   o+=box(W/2-w/2,Y-20,w,40,18,ink,.89,gold)+txt(W/2,Y+5,title,15,gold)+line([W/2-w/2+14,Y+14],[W/2-w/2+14+(w-28)*a.fraction,Y+14],gold,2)

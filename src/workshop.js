@@ -1,4 +1,4 @@
-import {Batch,group,v,H,PI,brass,ink,ivory,gold,light,teal,smooth,clamp} from './world.js'
+import {Batch,group,halo,v,H,PI,brass,ink,ivory,gold,light,teal,smooth,clamp} from './world.js'
 const water=0x60e7ed
 
 // A channel constrains the ball perpendicular to the walking lane. The
@@ -22,6 +22,27 @@ export function buildWorkshop(root,nodes){
  bed.box(water,.93,1.22,.24,.5,.5,.08,0,PI/4)
  bed.bake(rack)
  const ball=new Batch().ball(light,0,0,0,.31).hoop(brass,0,0,0,.315,.045,0).bake(rack)
+ // Continue the chain beneath the gallery, around the outer edge
+ // of the lane and into the diamond socket. These are world points,
+ // shared by the copper links, the light and the camera.
+ const socket=rack.localToWorld(v(.93,1.22,.34))
+ const joint=v(.55,socket.y,-11.94),bend=v(socket.x,socket.y,joint.z)
+ const relay=group(root)
+ const cable=new Batch()
+ for(const [a,b] of [[joint,bend],[bend,socket]]){
+  const along=b.z===a.z
+  const count=Math.ceil(a.distanceTo(b)/.31)
+  for(let j=0;j<count;j++){
+   const p=a.clone().lerp(b,(j+.5)/count)
+   cable.save(p.x,p.y,p.z,0,along?0:H,j%2?.84:0)
+    .hoop(brass,0,0,0,.171,.04,0,0,10).restore()
+  }
+ }
+ for(const p of [joint,bend])cable.ball(gold,p.x,p.y,p.z,.24)
+ cable.bake(relay)
+ const pulse=new Batch().ball(light,0,0,0,.19).bake(relay)
+ const spark=halo(pulse,0,0,0,2.5,0x76e9dc,.82)
+ relay.traverse(o=>{o.userData.instrument=true})
  const bridge=group(nodes.i)
  // A broken upper deck, a continuous reflection below and one movable pier.
  // The small span is outside the footprint of the walkable socket.
@@ -53,8 +74,16 @@ export function buildWorkshop(root,nodes){
  const wheel=new Batch().hoop(gold,0,0,0,.56,.027,0)
  for(let i=0;i<6;i++)wheel.box(water,0,0,0,.04,1.09,.04,0,i*PI/6)
  wheel.bake(bridge,1.8,.84,-.35)
- function update(s,id){
-  rack.visible=!!s.study&&id==='o'&&!s.final
+ function update(s,id,anim){
+  const attaching=id==='c'&&anim?.kind==='slide'&&anim.next.claw
+  relay.visible=!!(s.study&&s.roll===1&&!s.final&&['c','w','o'].includes(id)&&(attaching||s.claw))
+  rack.visible=!!s.study&&!s.final&&(id==='o'||relay.visible)
+  pulse.visible=!!attaching
+  if(attaching){
+   const t=smooth((anim.fraction-.18)/.36)
+   pulse.position.copy(t<.35?joint:bend).lerp(t<.35?bend:socket,t<.35?t/.35:(t-.35)/.65)
+   spark.material.opacity=.8*smooth(anim.fraction/.18)*smooth((1-anim.fraction)/.18)
+  }
   bridge.visible=!!s.study&&id==='i'
   model.visible=!!s.study&&id==='room'
   if(rack.visible){
@@ -104,5 +133,5 @@ export function buildWorkshop(root,nodes){
   ghost.visible=!!(p?.mode==='play'&&p.ghost)
   if(ghost.visible){ghost.position.copy(p.ghost);ghost.rotation.z=3*H}
  }
- return {update,focus,model,ball,partner}
+ return {update,focus,model,ball,partner,rack,socket,relay,pulse}
 }

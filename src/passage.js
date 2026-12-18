@@ -47,7 +47,7 @@ export class Passage{
   this.intro=d||this.prefs.reduce?0:1.85;this.save();this.say(d?'已回到上次停留的地方。':'',2.4,'ambient')
  }
  resetTo(d){
-  this.reply=null;this.result=null;this.crossing=null;this.sight=null;this.boarding=false
+  this.returnBend=false;this.reply=null;this.result=null;this.crossing=null;this.sight=null;this.boarding=false
   this.offer=false;this.lastMove=this.time;this.cooldown=0;this.mistakes=0;this.trail=[];this.preview=null;this.inspect=null;this.observe=false
   this.pending=null;this.aimExit=null;this.watch=0;this.odometer=0;this.at=d.at;this.s=d.s;if(!this.s.final)this.won=false;this.count=d.count||0;this.anim=null;this.route=[];this.ending=0;this.done=false
   this.p=poses(this.s);this.edges=bridges(this.s);this.ground=ground(this.p,this.edges,this.city.nodes,this.s);this.pos=pt(this.p[this.at]);this.face=0;this.speed=0
@@ -179,6 +179,7 @@ export class Passage{
   }
   if(this.partner){markFold(this);return true}
   let time=kind==='hinge'&&i==='o'&&!this.count?6.3:duration[kind]
+  if(i==='c'&&s.study&&next.claw&&!this.prefs.reduce)time=2.4
   if(i==='l'&&index===1)time=3.52
   // Shorten retries on this mechanism only. The first bridge, new
   // transformations and story beats always play in full.
@@ -192,7 +193,7 @@ export class Passage{
   })
   if(repeat&&this.count&&!['n','l','u'].includes(i)&&['wheel','slide','leaf','pour','screw','hinge','house','lift'].includes(kind))
    time=Math.max(1.05,time*.59)
-  this.crossing=null
+  this.returnBend=false;this.crossing=null
   this.stack.push(this.snapshot());if(this.stack.length>100)this.stack.shift()
   this.route=[];this.speed=0;this.say('',0)
   let delta=deltaOf(s,next)
@@ -302,6 +303,18 @@ export class Passage{
    speed=1;dir.normalize()
   }else speed=0
   if(auto&&this.route.length===1)speed=Math.min(1,Math.sqrt(1.13*this.pos.distanceTo(pt(this.p[this.route[0]]))))
+  // In the first lesson the held left input means "keep following
+  // this bend". Never queue a destination. Release or steer away to
+  // stop the assist, including halfway along the returning span.
+  const returning=!auto&&speed>.09&&this.s.claw&&this.s.roll===1&&intro(this)&&dir.y<-.92
+  if(!returning)this.returnBend=false
+  else if((this.at==='w'&&this.pos.y-this.p.w.y<1.15)||
+          (this.at==='o'&&this.pos.z<-.1&&Math.abs(this.pos.y)<1.15))this.returnBend=true
+  if(this.returnBend){
+   const toBridge=pt(this.p.o).sub(this.pos)
+   if(toBridge.z<=.05){this.speed=0;return}
+   dir.set(0,toBridge.y,Math.min(1.3,toBridge.z)).normalize()
+  }
   this.speed=mix(this.speed,speed,1-Math.exp(-dt*(speed>this.speed?9:16)))
   if(!speed)return
   let d=dt*(auto?5.1:4.56)*this.speed
@@ -363,7 +376,11 @@ export class Passage{
   this.foot.copy(this.pos).addScaledVector(up,height)
   this.watch=Math.max(0,this.watch-dt)
   let dest=this.route.find(i=>i!==this.at)||this.watch>0&&this.aimExit
-  if(!dest){
+  const returning=this.s.claw&&this.s.roll===1&&intro(this)
+  if(returning&&!dest&&this.at==='w')dest='o'
+  // Do not lead the camera back toward the only connected exit as soon
+  // as the logical station switches at the middle of the return span.
+  if(!dest&&!(returning&&this.at==='o')){
    let best=-1
    let forward=v(-Math.sin(this.cy),0,-Math.cos(this.cy)).applyQuaternion(q)
    for(let [i,j] of this.edges){
@@ -402,7 +419,8 @@ export class Passage{
   let framed=a&&!this.manual&&!this.prefs.reduce&&this.live
   if(this.prefs.reduce){fold*=.2;fly*=.12;swing*=.12}
   let reveal=framed&&this.at==='o'&&a.kind==='hinge'&&a.next.roll===2&&a.next.claw&&!a.next.final?Math.sin(Math.PI*u)**2:0
-  let chain=framed&&this.at==='c'?Math.sin(Math.PI*u)**2:0
+  const latch=framed&&this.at==='c'&&this.s.study&&a.next.claw
+  let chain=framed&&this.at==='c'&&!latch?Math.sin(Math.PI*u)**2:0
   let y=this.cy+fly*.57+ending*.32+swing*(a?.kind==='balance'?.86:.24),h=mix(this.cp+(P?.075:0),1.31,w)-fold*.224+fly*.08+swing*.09
   let d=mix(this.cz*(P?1.08:.94),P?37:38,w)+fold*5.2+fly*34+ending*18+swing*9.7
   d+=chain*(P?11:8)+reveal*(P?9:14)
@@ -435,6 +453,18 @@ export class Passage{
    if(offset.length()>radius)focus.addScaledVector(offset,1-radius/offset.length())
   }
   let revealFocus,pan=0
+  if(latch){
+   // Follow the return cable, hold on the real pressure plate, then
+   // blend into the ordinary view before steering resumes.
+   const {rack,socket}=this.city.workshop
+   const amount=smooth(u/.48)*smooth((1-u)/.3)
+   const close=smooth((u-.22)/.28)
+   const subject=rack.position.clone().lerp(socket,.14)
+   focus.lerp(subject,amount)
+   const closeEye=subject.clone().add(v(-1.85,1.24,P?8.7:6.5))
+   eye.lerp(v(-11,6,5).lerp(closeEye,close),amount)
+   revealFocus=this.foot.clone().lerp(subject.clone().addScaledVector(up,-.93),amount)
+  }
   if(framed&&a.kind==='duet'){
    // Pan to the two distant docks only. The local gravity and player stay put.
    pan=smooth(u/.29)*smooth((1-u)/.22)

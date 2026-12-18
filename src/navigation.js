@@ -46,7 +46,7 @@ export function goal(g){
   if(area(g.edges,at).has('v'))return make('v','走到下弦門，尋找青色雙線')
  }
  if(g.rehearsal&&s.link&&!s.duet&&!s.sun&&s.claw){
-  if(at==='o'&&s.roll)return make('o','試著撥弦，開啟雙弦橋',s.gear?'兩輪相連，要在倒面撥弦。':'兩輪分開，要在左牆撥弦。')
+  if(at==='o'&&s.roll)return make('o','試著撥弦，開啟雙弦橋',s.gear?'輪軸咬合，要在倒面撥弦。':'輪軸分離，要在左牆撥弦。')
   if(at==='o')return make('o','按「翻轉」回到左牆')
   if(area(g.edges,at).has('o'))return make('o','回初始鉸橋，試著撥弦','輪軸的狀態會決定哪一面能撥弦。')
  }
@@ -76,7 +76,7 @@ export function goal(g){
 export function observation(s){
  const m=milestone(s)
  if(m===1||m===7){
-  const drive=s.gear?(s.reverse?'逆齒已接上，兩輪反向轉動。':'輪軸相連，月舟和水斗同轉。'):'輪軸已分離，月舟不帶動水斗。'+(s.reverse?'逆齒仍在。':'')
+  const drive=s.gear?(s.reverse?'輪軸咬合，逆齒讓兩輪反向轉動。':'輪軸咬合，月舟和水斗同轉。'):'輪軸已分離，月舟不帶動水斗。'+(s.reverse?'逆齒仍在。':'')
   return drive+(s.water===1?'滿斗太重，過不了最高點。':'')
  }
  if(m===3)return (flow(s).north?'北渠通水。':'北渠沒有水。')+'槽底在'+(s.slide?'北側':'南側')+(s.siphon?'下層。':'上層。')
@@ -115,7 +115,7 @@ export function hints(g){
   })[id]
   if(cue)return {id,index,lines:[...cue,'觀察'+names[id]+'的刻線。',names[id]+' · 選擇「'+a.label+'」。']}
  }
- const look=g.rehearsal&&s.link&&!s.duet&&id==='o'?(s.gear?'兩輪連著時，在倒面撥弦。':'兩輪分開時，在左牆撥弦。'):ob.stage?ob.note:jars?'留意三座浮鐘的刻度。':observation(s)
+ const look=g.rehearsal&&s.link&&!s.duet&&id==='o'?(s.gear?'輪軸咬合時，在倒面撥弦。':'輪軸分離時，在左牆撥弦。'):ob.stage?ob.note:jars?'留意三座浮鐘的刻度。':observation(s)
  // Never borrow the manual's button instructions for a relationship hint.
  const relation={
   o:'橋面和腳下的重力一起變。掛鉤後，倒面才會牽動倒庭。',
@@ -231,9 +231,9 @@ export function focusCue(g,leg,near){
  }
  if(at==='room'&&s.small)return block(skylightReason(s,'door','room'))
  if(at==='g'){
-  if(!s.slide&&s.valve)return use('水往北渠，渡槽已接到蓄水池')
+  if(!s.slide&&s.valve)return use('水流向北渠，渡槽已接到蓄水池')
   if(flow(s).south)return use(s.tank?'西渠通水，蓄水池已蓄壓':'西渠通水，蓄水池可以蓄水')
-  return use(flow(s).north?'水流和渡槽都通往北渠':'水往西渠，渡槽在北渠')
+  return use(flow(s).north?'水流和渡槽都通往北渠':'水流向西渠，渡槽在北')
  }
  if(leg.next)return walk(leg.cue)
  return use(leg.cue)

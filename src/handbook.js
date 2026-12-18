@@ -98,7 +98,7 @@ export function journal(page,g,{el,button,menu,close,openMap,setPrefs,mobile,bac
     sub('雙弦橋　·　可選探索')
     if(g.memories.includes('duet'))fact('已收集','雙弦合鳴　兩岸的鐘聲沿著你走過的青銅弦，同時抵達。')
     if(!s.final&&!s.sun){
-     if(!s.duet)add('p','回初始鉸橋撥弦，兩輪相連時用倒面，分開時用左牆。')
+     if(!s.duet)add('p','回初始鉸橋撥弦，輪軸咬合時用倒面，分離時用左牆。')
      else{
       add('p','下弦門和離合臺之間有一座青色雙線橋。走到對岸就能聽到合鳴，不用繞過星弧和迴流臺。')
       destination((g.crossing??at)==='v'?'l':'v',row())
@@ -171,6 +171,7 @@ export function journal(page,g,{el,button,menu,close,openMap,setPrefs,mobile,bac
    add('strong',(item.ok?'✦ 已達成　':'◇ 尚缺　')+item.label,item.ok?'complete':'',group)
    add('p','目前　'+item.now,'',group)
    add('p','目標　'+item.target,'',group)
+   if(!item.ok)add('p','尚缺　'+item.missing.join('、'),'missing',group)
    const buttons=add('div','','lookups',group)
    if(!busy)for(const id of item.ids)btn(names[id]+' ↗',()=>openMap(1,id,null,true),'minor',buttons)
   }

@@ -67,7 +67,7 @@ for(const [w,h] of [[390,844],[844,390],[1366,768]]){
   assert(!active.some(([k])=>k.startsWith('pin_')||k==='guidebook'||k==='help'))
   if(label.endsWith('walk'))assert(!active.some(([k])=>k==='wheelPad'||k.startsWith('act')&&!text.includes('俯瞰')),label+' '+text)
   assert(!text.includes('目前任務')&&!text.includes('長期目標'))
-  if(label==='moon-use')assert.match(text,/同向連動/)
+  if(label==='moon-use')assert.match(text,/輪軸咬合 · 同向/)
   if(label==='water-block'){
    assert.match(text,/西渠還有水/);assert.doesNotMatch(text,/先在分水盤/)
   }
@@ -145,7 +145,7 @@ assert.doesNotMatch($('menu').textContent,/選擇「|先到|下一個機關/);ui
 tap('KeyJ');assert.match($('menu').textContent,/圖鑑/);ui.close()
 place('g',states.g)
 g.prefs.track=false
-assert.match(paint().text,/改水流.*移水橋/);assert.doesNotMatch(paint().text,/水往北渠/)
+assert.match(paint().text,/改水流.*移水橋/);assert.doesNotMatch(paint().text,/水流向北渠/)
 g.prefs.track=true
 place('n',states.n,0,0,4.2)
 assert(!atLanding(g));emit('keydown','KeyW')

@@ -15,7 +15,7 @@ assert.match(forecast(split,'n',0).note,/水斗停在底部/)
 assert.match(observation({...split,water:1}),/滿斗/)
 assert.match(forecast({...split,water:1,wheel:1},'u',1).blocked,/過不了/)
 const reversed={...split,reverse:1,water:2}
-assert.match(wheels(reversed).coupling,/分軸.*逆齒/)
+assert.match(wheels(reversed).coupling,/輪軸分離.*逆齒/)
 const rejoin=forecast(reversed,'l',0)
 assert.match(rejoin.note,/反向/)
 assert.equal(forecast(rejoin.next,'n',0).next.wheel,3)

@@ -76,7 +76,7 @@ export class Passage{
    }
   }
   if(this.s.link&&!this.s.duet&&this.prefs.mode!==2&&(i==='l'||i==='o')&&!this.s.sun)
-   this.say(this.s.gear?'兩輪相連。在初始鉸橋的倒面撥弦。':'兩輪分開。在初始鉸橋的左牆撥弦。',4.8)
+   this.say(this.s.gear?'輪軸咬合。在初始鉸橋的倒面撥弦。':'輪軸分離。在初始鉸橋的左牆撥弦。',4.8)
   if(this.s.duet&&(i==='v'||i==='l')&&!this.memories.includes('duet')&&this.prefs.mode!==2){
    // Moving past the midpoint changes the station, but not our destination.
    const target=(this.crossing??i)==='v'?'離合臺':'下弦門'

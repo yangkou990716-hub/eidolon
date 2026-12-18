@@ -1,6 +1,6 @@
 import assert from 'node:assert/strict'
 import {install,load,ready,$,emit,resize,compose} from './runtime.mjs'
-import {journeyStart,options,search,bridges,path,poses} from '../src/instrument.js'
+import {journeyStart,gardenWater,flow,options,search,bridges,path,poses} from '../src/instrument.js'
 import {forecast,has} from '../src/navigation.js'
 import {lastAction} from '../src/guide.js'
 install()
@@ -70,11 +70,60 @@ tick(.5);act('翻轉');assert(!has(g.edges,'o','b'));assert(!g.signals.includes(
 transfer();tapKey('KeyZ');assert.equal(g.s.roll,1)
 act('切換導軌');act('翻轉');assert(has(g.edges,'o','b'));transfer()
 assert.equal(g.city.workshop.ball.position.x,.93)
-place('穿過水面');act('穿過水面');assert(g.s.mirror);transfer()
+// Alter the current on either side of a save. The return ring must
+// survive even when the inlet shuts, with no stale walking sockets.
+for(const [tank,gate] of [[0,0],[1,0],[2,1]])
+ for(const slide of [0,1])for(const valve of [0,1])for(const siphon of tank===1?[0,1]:[0])for(const brace of [0,1]){
+  const s={...stops.get('穿過水面').s,tank,gate,slide,valve,siphon,brace}
+  const open=!!(tank===1&&slide&&valve&&!siphon)
+  const deck=!!(tank&&slide&&!siphon&&brace)
+  assert.equal(!!options(s,'i')[0]?.next,open)
+  assert.equal(gardenWater(s).raised,deck)
+  assert.equal(has(bridges(s),'i','k'),deck)
+  assert.equal(has(bridges(s),'i','door'),!!(gate&&slide&&valve))
+  const below={...s,mirror:1},[back,move]=options(below,'i')
+  assert.deepEqual(back.next,s)
+  assert.equal(gardenWater(below).raised,deck)
+  assert(!bridges(below).some(([a,b])=>a==='i'||b==='i'))
+  assert.deepEqual(flow(move.next),flow(s))
+  assert.deepEqual(options(move.next,'i')[1].next,below)
+ }
+const {river,ring,pier,east,hand}=g.city.workshop
+function checkRiver(mirror,brace){
+ g.city.detail(true,g.foot)
+ const walkable=!!(brace&&!mirror)
+ const {svg}=draw()
+ assert.match(svg,mirror?/倒影側 · 從雙環浮回倒影廳/:/現世 · 雙環水面可穿越/)
+ assert.match(svg,mirror?(brace?/舉手/:/支架在圓端/):(brace?/接上槽底/:/槽底端的菱紋/))
+ assert.equal(g.s.mirror,mirror);assert.equal(g.s.brace,brace)
+ assert(river.visible&&ring.visible&&pier.layers.mask&&east.layers.mask)
+ assert.equal(pier.position.x<0,!!brace)
+ assert.equal(east.position.y>-.01,!!brace)
+ assert.equal(hand.parent.visible,!!mirror)
+ assert.equal(hand.rotation.z<-2,!!brace)
+ assert.equal(has(g.edges,'i','k'),walkable)
+ assert.equal(!!g.city.links.get('i-k-span')?.visible,walkable)
+ assert.equal(!!g.locate(v(-18,14,-98)),walkable)
+}
+place('穿過水面')
+for(const [patch,reason] of [[{tank:0},/封存水壓/],[{slide:0},/轉往北渠/]]){
+ g.resetTo({at:'i',s:{...stops.get('穿過水面').s,...patch}})
+ tick(.1);assert(!ring.visible);assert.match(draw().svg,reason)
+}
+place('穿過水面');g.manual=false;tick(.3);checkRiver(0,0);await shot('broken')
+act('穿過水面');transfer();checkRiver(1,0);await shot('west')
 assert(!has(g.edges,'i','h'));act('移動支架')
-await shot('reflection')
-act('浮回水面');assert(has(g.edges,'i','k'));g.undo();assert(g.s.mirror)
-act('移動支架');act('浮回水面');assert(!has(g.edges,'i','k'))
+transfer();checkRiver(1,1);await shot('reflection')
+act('浮回水面');checkRiver(0,1);await shot('raised')
+g.undo();tick(.1);checkRiver(1,1)
+act('移動支架');act('浮回水面');checkRiver(0,0)
+tapKey('KeyE');finish();tapKey('KeyE');finish();tapKey('KeyQ');finish()
+checkRiver(0,1)
+for(const dest of ['k','i']){
+ g.route=[dest];tick(4)
+ assert.equal(g.at,dest);assert(g.locate(g.pos.clone()))
+}
+console.log('Garden: low-detail reflection, pier, deck, collision, reload and two-way walk passed')
 place('進入模型');assert(!has(g.edges,'room','out'))
 act('進入模型');transfer();assert(g.s.small&&g.pilot.root.scale.x<.2)
 await shot('inside')

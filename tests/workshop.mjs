@@ -1,6 +1,6 @@
 import assert from 'node:assert/strict'
 import {install,load,ready,$,emit,resize,compose} from './runtime.mjs'
-import {journeyStart,options,search,bridges,path,poses} from '../src/instrument.js'
+import {journeyStart,gardenWater,flow,options,search,bridges,path,poses} from '../src/instrument.js'
 import {forecast,has} from '../src/navigation.js'
 import {lastAction} from '../src/guide.js'
 install()
@@ -70,11 +70,129 @@ tick(.5);act('翻轉');assert(!has(g.edges,'o','b'));assert(!g.signals.includes(
 transfer();tapKey('KeyZ');assert.equal(g.s.roll,1)
 act('切換導軌');act('翻轉');assert(has(g.edges,'o','b'));transfer()
 assert.equal(g.city.workshop.ball.position.x,.93)
-place('穿過水面');act('穿過水面');assert(g.s.mirror);transfer()
+// Alter the current on either side of a save. The return ring must
+// survive even when the inlet shuts, with no stale walking sockets.
+for(const [tank,gate] of [[0,0],[1,0],[2,1]])
+ for(const slide of [0,1])for(const valve of [0,1])for(const siphon of tank===1?[0,1]:[0])for(const brace of [0,1]){
+  const s={...stops.get('穿過水面').s,tank,gate,slide,valve,siphon,brace}
+  const open=!!(tank===1&&slide&&valve&&!siphon)
+  const deck=!!(tank&&slide&&!siphon&&brace)
+  assert.equal(!!options(s,'i')[0]?.next,open)
+  assert.equal(gardenWater(s).raised,deck)
+  assert.equal(has(bridges(s),'i','k'),deck)
+  assert.equal(has(bridges(s),'i','door'),!!(gate&&slide&&valve))
+  const below={...s,mirror:1},[back,move]=options(below,'i')
+  assert.deepEqual(back.next,s)
+  assert.equal(gardenWater(below).raised,deck)
+  assert(!bridges(below).some(([a,b])=>a==='i'||b==='i'))
+  assert.deepEqual(flow(move.next),flow(s))
+  assert.deepEqual(options(move.next,'i')[1].next,below)
+ }
+const {river,ring,pier,east,hand}=g.city.workshop
+function checkRiver(mirror,brace){
+ g.city.detail(true,g.foot)
+ const walkable=!!(brace&&!mirror)
+ const {svg}=draw()
+ assert.match(svg,mirror?/倒影側 · 從雙環浮回倒影廳/:/現世 · 雙環水面可穿越/)
+ assert.match(svg,mirror?(brace?/舉手/:/支架在圓端/):(brace?/接上槽底/:/槽底端的菱紋/))
+ assert.equal(g.s.mirror,mirror);assert.equal(g.s.brace,brace)
+ assert(river.visible&&ring.visible&&pier.layers.mask&&east.layers.mask)
+ assert.equal(pier.position.x<0,!!brace)
+ assert.equal(east.position.y>-.01,!!brace)
+ assert.equal(hand.parent.visible,!!mirror)
+ assert.equal(hand.rotation.z<-2,!!brace)
+ assert.equal(has(g.edges,'i','k'),walkable)
+ assert.equal(!!g.city.links.get('i-k-span')?.visible,walkable)
+ assert.equal(!!g.locate(v(-18,14,-98)),walkable)
+}
+place('穿過水面')
+for(const [patch,reason] of [[{tank:0},/封存水壓/],[{slide:0},/轉往北渠/]]){
+ g.resetTo({at:'i',s:{...stops.get('穿過水面').s,...patch}})
+ tick(.1);assert(!ring.visible);assert.match(draw().svg,reason)
+}
+place('穿過水面');g.manual=false;tick(.3);checkRiver(0,0);await shot('broken')
+act('穿過水面');transfer();checkRiver(1,0);await shot('west')
 assert(!has(g.edges,'i','h'));act('移動支架')
-await shot('reflection')
-act('浮回水面');assert(has(g.edges,'i','k'));g.undo();assert(g.s.mirror)
-act('移動支架');act('浮回水面');assert(!has(g.edges,'i','k'))
+transfer();checkRiver(1,1);await shot('reflection')
+act('浮回水面');checkRiver(0,1);await shot('raised')
+g.undo();tick(.1);checkRiver(1,1)
+act('移動支架');act('浮回水面');checkRiver(0,0)
+tapKey('KeyE');finish();tapKey('KeyE');finish();tapKey('KeyQ');finish()
+checkRiver(0,1)
+for(const dest of ['k','i']){
+ g.route=[dest];tick(4)
+ assert.equal(g.at,dest);assert(g.locate(g.pos.clone()))
+}
+console.log('Garden: low-detail reflection, pier, deck, collision, reload and two-way walk passed')
+// Compare world-space bearings independently of the miniature's frame.
+// The actual room runs around the hub at radius 8, one rail every 12 m.
+const {pivot,arm,outer,landmarks}=g.city.workshop.observatory
+function close(a,b){assert(Math.abs(a-b)<1e-6,a+' != '+b)}
+function checkHouse(){
+ const axis=landmarks.getWorldPosition(v()),room=g.city.nodes.room
+ const tip=outer.localToWorld(v(0,0,-1)).sub(axis)
+ const deck=room.getWorldPosition(v()).sub(axis)
+ const a=pivot.rotation.y
+ close(tip.x,-4.8*Math.sin(a));close(tip.y,4.8*Math.cos(a))
+ close(deck.x,tip.x*8/4.8);close(deck.y,tip.y*8/4.8)
+ close(tip.z,deck.z);close((pivot.position.y-.12)/.16,deck.z/12)
+ close(arm.rotation.z,room.rotation.z-Math.PI)
+ close(outer.rotation.z,arm.rotation.z)
+}
+place('轉動房屋')
+for(const label of ['轉動房屋','翻轉內室','交叉繞索','轉動房屋','放下配重']){
+ const dest=label==='交叉繞索'?'key':label==='放下配重'?'bolt':'room'
+ if(dest!==g.at){
+  g.route=path(g.edges,g.at,dest).slice(1);tick(4)
+  assert.equal(g.at,dest)
+ }
+ const index=options(g.s,dest).findIndex(a=>a.label===label)
+ assert(g.command(index))
+ while(g.anim||g.pending){
+  g.step(1/30);checkHouse()
+  if(g.anim)assert(!g.locate(g.pos.clone()))
+ }
+ assert(g.locate(g.pos.clone()))
+}
+assert.equal(g.s.house,3);assert.equal(g.s.rail,2);assert(g.s.shutter)
+transfer();checkHouse();g.undo();tick(.1);checkHouse()
+assert.equal(g.s.house,2);assert.equal(g.s.rail,1);assert.equal(g.s.hook,2)
+console.log('Observatory bridge, cabin, rail, flip, counterweight, reload and undo synchronized')
+// The dial is a finger-sized alternative to picking the tabletop mesh.
+function touchModel(cancel=false){
+ const pad=$('wheelPad'),{boxes,svg}=draw()
+ const [,left,top,w,h]=boxes.find(([k])=>k==='wheelPad')
+ assert(w>=44&&h>=44&&left+w<=innerWidth&&top+h<=innerHeight)
+ assert.match(svg,/點模型轉動/);assert.match(svg,/實橋/)
+ pad.getBoundingClientRect=()=>({left,top,right:left+w,bottom:top+h})
+ const e={pointerId:1,clientX:left+w/2,clientY:top+h/2}
+ pad.onpointerdown(e)
+ pad.onpointerup(cancel?{...e,clientX:left-1}:e)
+}
+for(const [width,height] of [[390,844],[844,390],[1366,768]]){
+ resize(width,height);place('轉動房屋')
+ const before=storage()
+ touchModel(true);assert(!g.anim);assert.equal(storage(),before)
+ touchModel();assert.equal(g.anim.kind,'house');tick(1.5)
+ checkHouse();assert.match(draw().svg,/○ 天窗　◇ 東窗/)
+ if(width===390)await shot('observatory-turn')
+ finish();checkHouse();assert.equal(g.s.house,1)
+ if(width===390)await shot('observatory-west')
+ tapKey('KeyZ');tick(.1);checkHouse()
+ const point=pivot.getWorldPosition(v()).project(cam)
+ assert(Math.max(Math.abs(point.x),Math.abs(point.y))<1)
+ const e={pointerId:4,clientX:(point.x+1)*width/2,clientY:(1-point.y)*height/2}
+ view.onpointerdown(e);view.onpointerup(e);view.onlostpointercapture(e)
+ finish();assert.equal(g.s.house,1);checkHouse()
+ act('翻轉內室');assert(has(g.edges,'room','key'));checkHouse()
+}
+resize(390,844)
+for(const patch of [{valve:0},{hook:1,rail:2},{hook:2,rail:0}]){
+ const s={...stops.get('轉動房屋').s,...patch}
+ g.resetTo({s,at:'room'});tick(.1);touchModel()
+ assert(!g.anim);assert.deepEqual(g.s,s);checkHouse()
+}
+console.log('Model dial, scene picking, cancel, power and both rail stops passed')
 place('進入模型');assert(!has(g.edges,'room','out'))
 act('進入模型');transfer();assert(g.s.small&&g.pilot.root.scale.x<.2)
 await shot('inside')

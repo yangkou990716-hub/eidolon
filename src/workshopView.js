@@ -1,9 +1,10 @@
 import {box,txt,line,ring,symbol,head,ice,gold,cream,ink,dim} from './chart.js'
+import {gardenWater} from './instrument.js'
 import {weight} from './workshop.js'
 
 // These diagrams are always derived from the same snapshot as the sockets.
 // They remain legible if the 3D mechanism is behind the player's shoulder.
-export function readout(s,id,x,y,w){
+export function readout(s,id,x,y,w,observatory,preview=false,moving=false){
  let b=box(x,y,w,58,9,ink,.94,gold,.43)
  const print=(title,detail)=>b+txt(x+83,y+22,title,14,cream,'start')+
   txt(x+83,y+43,detail,Math.min(13,(w-91)/detail.length),ice,'start')
@@ -18,16 +19,39 @@ export function readout(s,id,x,y,w){
   return print('配重　'+(s.channel?'◇ 菱槽':'○ 圓槽')+(s.roll===2?' · 已落下':' · 待翻面'),
    s.sun?'水中日銷 '+(s.brace?'◇':'○')+'　'+(s.reverse?'逆齒再反向':'順齒 · 左右相反'):'◇ 接倒庭　○ 不接橋')
  }
- if(id==='i'&&!s.gate){
-  b+=line([x+9,y+28],[x+72,y+28],ice,1.5,'2 4')
-  for(const d of [-1,1]){
-   const Y=y+28+12*d
-   b+=line([x+14,Y],[x+38,Y],cream,4)+line([x+62,Y],[x+70,Y],cream,4)
-   if(d===1||s.brace)b+=line([x+38,Y],[x+62,Y],d===1?ice:gold,4)
+ if(id==='i'&&(!s.gate||s.mirror)){
+  const {inlet,raised}=gardenWater(s)
+  const open=inlet||s.mirror
+  const u=x+(s.brace?24:59)
+  b+=line([x+9,y+28],[x+72,y+28],open?ice:dim,1.5,'2 4')
+  b+=line([x+41,y+13],[x+70,y+13],cream,4)
+  if(raised)b+=line([x+12,y+13],[x+41,y+13],gold,4)
+  if(open)b+=line([x+12,y+44],[x+70,y+44],ice,4)
+  b+=symbol(x+24,y+44,ice,6)+ring(x+59,y+44,5,gold,2,ink)
+  b+=line([u,y+36],[u,y+18],gold,3)+head([u,y+36],[u,y+18],gold,7)
+  if(s.mirror)return print('倒影側 · 從雙環浮回倒影廳',raised?'菱端升起了，有人正向你舉手':s.brace?'槽底已移開，先浮回水面':'支架在圓端，另一端是菱紋')
+  if(!inlet)return print('現世 · 雙環尚未亮起',!s.tank?'西渠通水後，在蓄水池封存水壓':s.siphon?'槽底還在下層':'讓水流和渡槽都轉往北渠')
+  return print('現世 · 雙環水面可穿越',raised?'菱端已接上槽底，沿金線過橋':'槽底端的菱紋，只在橋影中相連')
+ }
+ if(id==='room'&&!s.small){
+  // Read each moving part separately. Preview only forecasts the table;
+  // the second dial always reports the physical drum in the scene.
+  const {pivot,drum,carriage}=observatory
+  const angles=[preview?s.house*Math.PI/2:pivot.rotation.y,drum.rotation.z]
+  if(!moving)b+=box(x+2,y+2,46,54,7,'#164044',.92,ice,.65)
+  for(const [j,a] of angles.entries()){
+   const u=x+25+j*48,t=y+22,c=j?gold:ice
+   b+=ring(u,t,14,dim,1)+line([u,t],[u-12*Math.sin(a),t-12*Math.cos(a)],c,3)
+   b+=ring(u,t-14,3,ice,1.6,ink)+symbol(u+14,t,gold,4)
+   b+=txt(u,y+52,j?'實橋':preview?'預演':'模型',12,c)
   }
-  const u=x+(s.brace?51:23)
-  b+=line([u,y+46],[u,y+21],gold,3)+head([u,y+46],[u,y+21],gold,8)
-  return print(s.mirror?'水下 · 倒影側':'水上 · 實橋',s.brace?'支架托住槽底端':'缺口在右，水下有完整橋影')
+  const rail=preview?s.rail:carriage.position.z/12
+  const status=moving?'連動中':preview?'預演':s.latch?'已開榫':s.shutter?'窗榫鎖住':'百葉關閉'
+  const label=moving?'模型與實橋':preview?'模型預演':'點模型轉動'
+  const detail=moving?'○ 天窗　◇ 東窗':
+   ['天頂','西牆','地底','東牆'][s.house]+' · '+(s.inside?'朝外':'朝內')+' · 軌道 '+(rail+1)+' / 3'
+  return b+txt(x+101,y+22,label+' · '+status,Math.min(14,(w-108)/12),cream,'start')+
+   txt(x+101,y+44,detail,Math.min(13,(w-108)/detail.length),ice,'start')
  }
  if(id==='room'){
   for(let j=0;j<2;j++){

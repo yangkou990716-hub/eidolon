@@ -9,7 +9,7 @@ import {normalize} from './migration.js'
 import {dial} from './overlay.js'
 import {sightView} from './sightView.js'
 import {beginSight,steerSight} from './sighting.js'
-import {v,cam,ren,shadows,clamp,H} from './world.js'
+import {T,v,cam,ren,shadows,clamp,H} from './world.js'
 import {Passage} from './passage.js'
 import {sidePath,measure,names,zones,regions,titles,milestone,clues,flow,area,options,demands,initial,workshop,search} from './instrument.js'
 import * as sound from './echo.js'
@@ -165,7 +165,8 @@ pad.onpointermove=e=>{
  const twist=['n','u'].includes(d.id)
  d.index=outside||g.at!==d.id||twist&&Math.abs(dx)<24?null:
   d.id==='n'?(dx>0?0:2):d.id==='u'?+(dx>0):0
- g.preview=d.index==null?null:forecast(g.s,d.id,d.index)
+ // Keep the model target stationary under the finger until release.
+ if(d.id!=='room')g.preview=d.index==null?null:forecast(g.s,d.id,d.index)
 }
 pad.onpointerup=e=>{
  if(e.pointerId!==g.dialDrag?.pointer)return
@@ -419,7 +420,7 @@ export function paint(){
  let labels=[]
  for(let [id,t] of Object.entries(tags))if(!t.hidden)labels.push([id,Math.round(parseFloat(t.mx)),Math.round(parseFloat(t.my)),t.textContent,t.className])
  let dock=$('dock')
- let acts=g.anim||g.ending?[]:readout.length?readout:Array.from(dock.children,b=>({label:b.textContent}))
+ let acts=g.anim||g.ending?[]:readout.length?readout:Array.from(dock.children,b=>({label:b.textContent,quiet:b.textContent==='俯瞰'}))
  const simple=compactHUD(g)
  const title=simple?'手記 · 任務、圖鑑與提示':goal(g).title
  if($('track').title!==title){$('track').title=title;$('track').setAttribute('aria-label','任務　'+title)}
@@ -427,7 +428,7 @@ export function paint(){
  let {svg,boxes}=g.sight?sightView(g,innerWidth,innerHeight,small(),margin):dial(g,innerWidth,innerHeight,small(),status(),partnerText(g)||(fresh?$('caption').textContent:''),acts,labels,press,margin,fresh&&notice.kind==='blocked')
  for(const control of ['guidebook','help'])$(control).hidden=!boxes.some(([id,x])=>id===control&&x>=0)
  pad.hidden=!boxes.some(([id,x])=>id==='wheelPad'&&x>=0)
- if(!pad.hidden)pad.setAttribute('aria-label',['l','d'].includes(g.at)?'切換傳動':'左右拖曳一格預演，放開執行，移出取消')
+ if(!pad.hidden)pad.setAttribute('aria-label',g.at==='room'?'轉動天文臺模型與房屋':['l','d'].includes(g.at)?'切換傳動':'左右拖曳一格預演，放開執行，移出取消')
  if(lastSvg!==svg||dock.previous!==dock.firstChild){
   dock.previous=dock.firstChild
   $('glass').innerHTML=lastSvg=svg
@@ -723,7 +724,16 @@ canvas.onpointermove=e=>{
 canvas.onpointercancel=e=>{if(g.sight?.drag?.id===e.pointerId)toggleSight()}
 canvas.onpointerup=e=>{
  if(g.sight?.drag?.id===e.pointerId){g.sight.held=false;g.sight.drag=null;return}
- if(tap?.id===e.pointerId&&tap.len<7&&!paused)g.click(e.clientX,e.clientY)}
+ if(tap?.id!==e.pointerId||tap.len>=7||paused)return
+ // A tabletop tap uses exactly the same power, rope and end stops as Q.
+ if(g.at==='room'&&g.s.study&&!g.s.small&&!g.anim&&!g.pending&&!g.observe&&!g.survey&&
+    !g.route.length&&atLanding(g)){
+  const ray=new T.Raycaster()
+  ray.setFromCamera({x:e.clientX*2/innerWidth-1,y:1-e.clientY*2/innerHeight},cam)
+  if(ray.intersectObject(g.city.workshop.model,true).length)return command(0)
+ }
+ g.click(e.clientX,e.clientY)
+}
 canvas.onlostpointercapture=e=>{canvas.onpointercancel(e);pointers.delete(e.pointerId);if(tap?.id===e.pointerId)tap=null}
 canvas.onwheel=e=>{if(paused||g.sight)return;g.manual=true;g.survey=false;g.zoom=clamp(g.zoom+e.deltaY*.015,6.2,33)}
 let stick=$('stick')

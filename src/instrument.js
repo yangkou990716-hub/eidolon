@@ -24,6 +24,14 @@ export function flow(s){
  const south=!s.slide&&!s.valve,north=s.slide&&s.valve
  return {south,north,power:!!(north&&s.gate),buffer:s.tank===1||s.gate}
 }
+// The water opens the reflection. The pier holds the physical deck even
+// after the current changes, but cannot reach a lowered or displaced trough.
+export function gardenWater(s,F=flow(s)){
+ const aligned=!!(s.slide&&!s.siphon)
+ const inlet=!!(s.study&&!s.gate&&s.tank===1&&F.north&&aligned)
+ const raised=!!(aligned&&F.buffer&&(!s.study||s.brace===1))
+ return {aligned,inlet,raised,crossing:raised&&!s.mirror}
+}
 export function demands(s){
  return [
  ['北渠帶動水車',flow(s).power],['雙穹室停在東窗',s.shutter&&s.house===3&&s.rail===2&&s.inside],
@@ -94,7 +102,7 @@ export function bridges(s,p=poses(s),catalog=false){
   port('g','e',s.lens===1,'aqua');port('f','r',s.lens===2,'aqua')
  }
  port('e','h',!s.garden);port('h','i',s.garden&&!s.mirror)
- port('i','k',s.slide&&F.buffer&&!s.siphon&&(!s.study||s.brace&&!s.mirror));port('k','x',!s.slide&&!!(s.siphon||s.gate))
+ port('i','k',gardenWater(s,F).crossing);port('k','x',!s.slide&&!!(s.siphon||s.gate))
  port('r','z',s.gate&&s.valve&&!s.slide&&s.reverse)
  port('i','door',F.power&&!s.mirror);port('door','room',!s.small&&!s.house&&!s.rail&&!s.inside)
  port('room','key',!s.small&&s.house===1&&!s.rail&&s.inside)
@@ -195,7 +203,10 @@ export function options(s,id,access=''){
  if(s.study&&s.mirror){
   cmd('浮回水面',{mirror:0},'reflection')
   cmd('移動支架',{brace:1-s.brace},'switch')
- }else if(s.study&&!s.gate)cmd('穿過水面',{mirror:1},'reflection',F.north&&s.tank?'':'水紋太亂。蓄壓後讓北渠和渡槽相接。')
+ }else if(s.study&&!s.gate){
+  const blocked=!s.tank?'先讓西渠通水，在蓄水池封存水壓。':!F.north?'讓水流和渡槽都轉往北渠。':'槽底還在下層，橋影沒有對齊。'
+  cmd('穿過水面',{mirror:1},'reflection',gardenWater(s,F).inlet?'':blocked)
+ }
  break
  case 'h':cmd('翻橋',{garden:1-s.garden},'hinge');break
  case 'x':if(!s.gate)cmd('釋放水壓',{gate:1,tank:2,siphon:0},'lift',s.tank!==1?'需要蓄水池的儲壓。':'');break

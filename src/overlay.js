@@ -80,7 +80,7 @@ export function dial(g,W,H,mobile,status,caption,actions,labels,press,margin=[0,
  const inspectMill=watch&&(['e','door'].includes(g.inspect||at)||(g.inspect||at)==='i'&&(!g.s.study||g.s.gate))
  const millGap=inspectMill&&skylightReason(g.s,'i','door')
  const showWheels=near&&guided&&!ob.stage&&!watch&&!g.survey&&!g.anim&&!g.ending&&['n','l','u','p','j','d'].includes(at)
- const instrument=near&&(!simple||guided)&&g.s.study&&!g.anim&&!g.ending&&!g.survey&&!watch&&readout(pr?.next||g.s,g.prefs.reduce&&at==='c'&&g.s.claw?'o':at,left,y+(low?99:106),min(320,right-left))
+ const instrument=near&&(!simple||guided||at==='room'&&!g.s.small)&&g.s.study&&!g.anim&&!g.ending&&!g.survey&&!watch&&readout(pr?.next||g.s,g.prefs.reduce&&at==='c'&&g.s.claw?'o':at,left,y+(low?99:106),min(320,right-left),g.city.workshop.observatory,!!pr?.next)
  const align=!!g.s.link&&!g.s.final&&!g.anim&&!g.ending
  const recent=(g.result?.id!=='c'||at==='c')&&(!simple||near&&g.result?.id===at)&&!pr&&!watch&&!g.anim&&!g.ending&&g.result&&g.time-g.result.started<7?g.result:null
  const reach=area(g.edges,g.at)
@@ -298,6 +298,8 @@ export function dial(g,W,H,mobile,status,caption,actions,labels,press,margin=[0,
   }
   if(instrument){
    o+=instrument
+   if(at==='room'&&!g.s.small&&!g.route.length&&!g.pending&&!pr)
+    safe('wheelPad',left,y+(low?99:106),50,58)
   }else if(showWheels){
    const top=cy+h+5+(align?48:0),width=min(326,right-left)
    o+=wheelPanel(left,top,width,pr?.next||g.s,pr||recent,at,!!g.dialDrag)
@@ -373,8 +375,9 @@ export function dial(g,W,H,mobile,status,caption,actions,labels,press,margin=[0,
  for(let [j,a] of actions.entries()){
   let x=start+(width+7)*(j%cols),Y=bottom-(rows-Math.floor(j/cols))*(height+6)+6
   let active=press===j,bright=guided&&!a.blocked&&a.index!==undefined&&a.index===ob.index&&!g.route.length
-  if(!bright&&!a.blocked&&!intro(g)&&actions.filter(a=>!a.blocked).length===1)bright=true
+  if(!bright&&!a.blocked&&!a.quiet&&!intro(g)&&actions.filter(a=>!a.blocked).length===1)bright=true
   let c=bright?ink:a.blocked?'#b7c3ca':cream
+  o+='<g data-primary="'+bright+'">'
   o+=box(x,Y,width,height,12,bright?gold:active?'#296376':ink,.95,a.blocked?dim:gold,a.blocked?.2:.54)
   if(bright)o+=poly([[x+4,Y+12],[x+13,Y+3],[x+4,Y+3]],ink)
   if(a.blocked)o+=line([x+6,Y+12],[x+12,Y+6],dim,2)
@@ -384,10 +387,15 @@ export function dial(g,W,H,mobile,status,caption,actions,labels,press,margin=[0,
   const X=x+width/2+extra
   o+=txt(X,Y+height/2+(a.short?-2:6),a.label,min(p||low?15:17,Math.floor((width-extra*2-5)/a.label.length)),c)
   if(a.short)o+=txt(X,Y+height/2+16,a.short,min(13,Math.floor((width-extra*2-6)/a.short.length)),bright?ink:a.blocked?'#ffb7a5':ice)
+  o+='</g>'
   safe('act'+j,x,Y,width,height)
  }
  if(g.anim){
-  const {socket,rack}=g.city.workshop
+  const {socket,rack,observatory}=g.city.workshop
+  if(g.s.study&&!g.s.small&&((at==='room'&&['house','hinge'].includes(g.anim.kind))||
+     (at==='bolt'&&g.anim.kind==='swing'))){
+   o+=readout(g.s,'room',left,y+50,min(320,right-left),observatory,false,true)
+  }
   if(g.at==='c'&&g.anim.next.claw&&rack.visible){
    const f=g.anim.fraction,[x,Y,z]=put(socket.toArray())
    if(f>.47&&f<.78&&Math.abs(z)<1&&x>49&&x<W-49&&Y>98&&Y<bottom-93){

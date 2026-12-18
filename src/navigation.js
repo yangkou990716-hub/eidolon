@@ -1,6 +1,6 @@
 // 所有通路判斷來自同一份插槽定義。catalog 只用來找斷點，絕不交給碰撞或自動行走。
 import {gardenWater,initial,names,zones,regions,options,poses,bridges,path,area,mod,milestone,clues,ready,flow,demands,nextStep,search,vessels,measure} from './instrument.js'
-import {manual,lesson,outcome,wheelClue,purpose} from './guide.js'
+import {manual,lesson,outcome,wheelClue,purpose,pinReading} from './guide.js'
 import {shifts} from './alignment.js'
 export const ids=Object.keys(names)
 export const dist=(a,b)=>Math.hypot(a.x-b.x,a.y-b.y,a.z-b.z)
@@ -73,6 +73,7 @@ export function goal(g){
  if(!s.link&&!flow(s).power&&zones[at]<=2)return make('e','讓北渠通水，帶動水車')
  if(!s.hook&&!s.shutter)return make('key','找到壁上曲柄，接好繩索')
  if(!s.shutter)return make('bolt','放下配重，打開東窗')
+ if(s.study&&at==='hub'&&!s.link)return make('hub','三銷全落，接通迴廊',pinReading(s))
  if(!s.link)return make('hub','穿過東窗，架起迴廊')
  if(!ready(s))return make('a','把六個機關調到正確位置', '已完成 '+demands(s).filter(x=>x[1]).length+' / 6。'+observation(s))
  return make('a','回到白石長橋，扣上日銷')
@@ -110,6 +111,12 @@ export function hints(g){
  if(!step)return {id:at,lines:Array(4).fill('這個位置沒有可用的操作，試著復原。')}
  const [id,index]=step,a=options(s,id)[index]
  if(s.study){
+  if(id==='hub'&&!s.link)return {id,index,lines:[
+   '三枚插銷都落下，迴廊才會接通。目前是 '+pinReading(s)+'。',
+   '左右索都會翻動中銷，中索只翻動中銷。翻兩次就會回到原位。',
+   '先看兩側還有哪些銷升著，再算中銷會翻幾次。',
+   '迴流臺 · 選擇「'+a.label+'」。'
+  ]}
   const cue=({
    o:s.sun?['水裡的日銷和實物左右相反。','看投影選另一側。逆齒會把落點再反轉一次。']:s.claw&&!s.link?['兩條槽各通向一塊壓板。','讓配重落在刻有倒庭菱紋的壓板。只有左牆能換軌。']:null,
    i:['哪一端的橋只在水裡看得見？','現世的缺口朝槽底。倒影中的支架托起同一端的實橋。'],
@@ -157,7 +164,7 @@ export function directions(g){
   k:s.gate?'把槽底帶回北側':s.siphon?'找南側下層的水門':s.slide?'讓槽底降到水門高度':'先找能取水的河道',
   h:s.garden?'找回上層的水車':'找通往橋下的路',
   room:s.hook?'留意繩索的移動方向':'找牆上的另一個出口',
-  x:'用儲存的水壓開閘',hub:s.link?(s.lift===2&&!s.gear?'比較降塔的兩種結果':'觀察螺旋塔的高度'):'找接回長橋的路'
+  x:'用儲存的水壓開閘',hub:s.link?(s.lift===2&&!s.gear?'比較降塔的兩種結果':'觀察螺旋塔的高度'):s.study?'三銷全落接橋　'+pinReading(s):'找接回長橋的路'
  }
  const cue=next?'可走到 · '+names[next]:dockCue(s,at)||local[at]||'觀察 · '+names[at]
  const leg={route,next,target,line,cue,hint}
@@ -210,6 +217,7 @@ export function focusCue(g,leg,near){
  const walk=(label,target=leg?.target)=>({kind:'walk',label,target})
  const use=label=>({kind:'use',label})
  const block=label=>({kind:'blocked',label})
+ if(near&&at==='hub'&&s.study&&!s.link)return use('三銷全落接橋　'+pinReading(s))
  if(!leg)return {kind:'journal',label:'任務、圖鑑與提示'}
  if(!near){
   const p=g.p[at],dest=leg.next&&g.p[leg.next]

@@ -44,6 +44,8 @@ export function wheelClue(s,at){
  if(s.gear)return (s.reverse?'逆齒讓兩輪反向轉。':'兩輪同轉，間距不變。')+'兩端要在東側正面和底部相接。'
  return '輪軸已分離。月舟換岸時，水斗會留在'+bucket[s.wheel]+'。'
 }
+const pins=[['pinLeft','左'],['pinMiddle','中'],['pinRight','右']]
+export const pinReading=s=>pins.map(([key,name])=>name+(s[key]?'↓':'↑')).join('　')
 const pump=s=>flow(s).power?'水車運轉':'水車停止'
 const room=s=>house[s.house]+'、'+(s.inside?'朝外':'朝內')+'、軌道第 '+(s.rail+1)+' 格'
 const open=(s,a,b)=>bridges(s).some(([i,j])=>i===a&&j===b||i===b&&j===a)
@@ -74,7 +76,7 @@ export const book={
  key:['選「直繞」或「交叉繞索」接上曲柄。','兩種繞法的移動方向相反。鬆開後，房屋只旋轉。',s=>ropes[s.hook]],
  bolt:['走到配重旁，按「放下配重」。','打開東窗。用交叉繞索時，房屋還會一起移到東窗。',s=>s.shutter?'東窗已開':'東窗關閉'],
  turn:['站上橋面，按「折回」。','在東壁和迴流臺之間切換出口。',s=>s.return?'連到迴流臺':'連到東壁'],
- hub:['按「架起迴廊」接回舊路，再選怎麼降塔。','把離合臺、星弧和下弦門連起來。降塔時也能帶著水斗轉一格。',s=>s.link?'迴廊已開 · 塔在'+tower[s.lift]:'尚未架橋'],
+ hub:['有拉索時，讓三枚插銷同時落下。左右索各帶動同側銷和中銷，中索只動中銷。','迴廊接通離合臺、星弧和下弦門。降塔時也能帶著水斗轉一格。',s=>s.link?'迴廊已開 · 塔在'+tower[s.lift]:s.study?pinReading(s):'按「架起迴廊」接回舊路'],
  y:jug,cup5:jug,cup3:jug
 }
 export const manual=Object.fromEntries(Object.entries(book).map(([k,[use]])=>[k,use]))
@@ -112,6 +114,12 @@ export function outcome(s,id,a){
  if(!n)return {short:'條件未滿',note:a.blocked,links:[]}
  const result=(short,note,links=[])=>({short,note,links})
  if(s.study){
+  if(id==='hub'&&!s.link){
+   const moved=pins.filter(([key])=>s[key]!==n[key])
+   const short='翻動'+moved.map(([,name])=>name).join('、')+'銷'
+   const change=moved.map(([key,name])=>name+'銷'+(n[key]?'落下':'升起')).join('，')
+   return result(short,change+'。'+(n.link?'三銷扣合，迴廊接通了。':'迴廊未接通，再拉同一條索可復原。'))
+  }
   if(id==='c'&&n.claw)return result('接上銅鏈','倒庭已連到菱形壓板。回橋觀察配重會掉在哪裡。',[['c','o'],['o','b']])
   if(a.label==='切換導軌')return result(n.channel?'轉向菱槽':'轉向圓槽','導軌已對準'+(n.channel?'菱形':'圓形')+'凹槽。翻橋時配重會順著它滑下。')
   if(id==='o'&&n.roll===2&&n.claw&&!n.channel&&!n.final)return result('落在圓板','配重落在圓板，倒庭仍有缺口。回到左牆可以換軌。')

@@ -3,7 +3,7 @@
 import assert from 'node:assert/strict'
 import {mkdirSync} from 'node:fs'
 import {install,load,ready,resize,emit,$,compose} from './runtime.mjs'
-import {journeyStart,search,options} from '../src/instrument.js'
+import {journeyStart,search,options,names} from '../src/instrument.js'
 install()
 const {ui}=await load('interface.js'),{g}=ui
 const {ren,cam,v}=await load('world.js')
@@ -73,6 +73,8 @@ for(const [w,h] of [[390,844],[844,390],[1366,768]]){
   }
   if(label==='water-use')assert.match(text,/改水流.*移水橋/)
   if(label==='window-walk')assert.match(text,/穿過天窗，進入雙穹室/)
+  // An optional overview never takes the primary style from the walking cue.
+  if(text.includes('俯瞰'))assert(!svg.includes('data-primary="true"'),label+' '+w)
   if(label==='window-block'){assert.match(text,/西牆/);assert.doesNotMatch(text,/水車沒轉/)}
   // All actual hit targets, plus the CSS joystick footprint. No pair may
   // overlap, and the projected traveller must remain clear of controls.
@@ -136,6 +138,12 @@ place('room',room);tap('KeyF')
 for(let i=0;i<60&&g.anim;i++)g.step(.05)
 assert(g.s.small);assert.match(paint().text,/模型內/)
 tap('KeyZ');g.step(.05);assert.doesNotMatch(paint().text,/模型內/)
+// A device without a situational cue says what it moves, once.
+for(const [id,state,phrase] of [['l',states.l,/控制月舟和水斗輪是否一起轉/],['r',states.r,/把西渠的水壓存起來/]]){
+ const {svg,text}=place(id,state)
+ assert.match(svg,/data-focus="use"/);assert.match(text,phrase)
+ assert.doesNotMatch(text,new RegExp('觀察 · '+names[id]))
+}
 g.saved={s:room,at:'door',visited:['a','n','i','door'],count:18,stack:[]}
 ui.start();g.step(.05);assert.match(paint().text,/穿過天窗，進入雙穹室/)
 assert.doesNotMatch(paint().text,/模型內|沒對準|沒轉|回到上次/)

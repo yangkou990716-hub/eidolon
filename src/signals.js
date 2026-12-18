@@ -22,6 +22,8 @@ export function knownSignals(data){
  // and stopped it again. Reaching the house proves it once ran.
  if(data.s.water||data.visited?.includes('b'))active.court=true
  if(data.s.shutter||data.visited?.includes('room'))active.mill=true
+ // The sun pin can only be set back on the long bridge.
+ if(data.s.sun||data.s.final||data.stack?.some(d=>d.at==='a'&&d.s?.link))active.home=true
  return Object.keys(cues).filter(key=>active[key]||Array.isArray(data.signals)&&data.signals.includes(key))
 }
 export function respond(g){

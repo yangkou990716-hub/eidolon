@@ -168,7 +168,7 @@ export function living({root,nodes,events,drum,sail,hframe}){
   events.push((s,t)=>a.rotation.y=(i%2?-1:1)*(.047*t+s.wheel*.62+s.orbit*.44))
  }
  // Hanging orchards with split waterfalls, blossoms and exposed roots.
- for(let [x,y,z,h] of [[9,20,-94,9],[-6,20,-104,8],[-20,20,-92,7],[-29,21,-104,11],[-8,21,-80,6],[-31,20,-82,9],[-34,14,-92,7],[-19,14,-106,7],[-5,14,-93,6]]){
+ for(let [x,y,z,h] of [[9,20,-94,9],[-6,20,-104,8],[-29,20,-94,7],[-29,21,-104,11],[-8,21,-80,6],[-31,20,-82,9],[-34,14,-92,7],[-19,14,-106,7],[-5,14,-93,6]]){
   let b=new Batch(),down=y<17
   b.save(0,0,0,0,0,down?PI:0)
   b.cyl(0x304644,0,-1.82,0,1.26,3.6,9,3.17).cyl(jade,0,-.38,0,3.21,.7,12)

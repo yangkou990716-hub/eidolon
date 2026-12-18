@@ -3,7 +3,7 @@ import {weight} from './workshop.js'
 
 // These diagrams are always derived from the same snapshot as the sockets.
 // They remain legible if the 3D mechanism is behind the player's shoulder.
-export function readout(s,id,x,y,w){
+export function readout(s,id,x,y,w,observatory,preview=false,moving=false){
  let b=box(x,y,w,58,9,ink,.94,gold,.43)
  const print=(title,detail)=>b+txt(x+83,y+22,title,14,cream,'start')+
   txt(x+83,y+43,detail,Math.min(13,(w-91)/detail.length),ice,'start')
@@ -28,6 +28,26 @@ export function readout(s,id,x,y,w){
   const u=x+(s.brace?51:23)
   b+=line([u,y+46],[u,y+21],gold,3)+head([u,y+46],[u,y+21],gold,8)
   return print(s.mirror?'水下 · 倒影側':'水上 · 實橋',s.brace?'支架托住槽底端':'缺口在右，水下有完整橋影')
+ }
+ if(id==='room'&&!s.small){
+  // Read each moving part separately. Preview only forecasts the table;
+  // the second dial always reports the physical drum in the scene.
+  const {pivot,drum,carriage}=observatory
+  const angles=[preview?s.house*Math.PI/2:pivot.rotation.y,drum.rotation.z]
+  if(!moving)b+=box(x+2,y+2,46,54,7,'#164044',.92,ice,.65)
+  for(const [j,a] of angles.entries()){
+   const u=x+25+j*48,t=y+22,c=j?gold:ice
+   b+=ring(u,t,14,dim,1)+line([u,t],[u-12*Math.sin(a),t-12*Math.cos(a)],c,3)
+   b+=ring(u,t-14,3,ice,1.6,ink)+symbol(u+14,t,gold,4)
+   b+=txt(u,y+52,j?'實橋':preview?'預演':'模型',12,c)
+  }
+  const rail=preview?s.rail:carriage.position.z/12
+  const status=moving?'連動中':preview?'預演':s.latch?'已開榫':s.shutter?'窗榫鎖住':'百葉關閉'
+  const label=moving?'模型與實橋':preview?'模型預演':'點模型轉動'
+  const detail=moving?'○ 天窗　◇ 東窗':
+   ['天頂','西牆','地底','東牆'][s.house]+' · '+(s.inside?'朝外':'朝內')+' · 軌道 '+(rail+1)+' / 3'
+  return b+txt(x+101,y+22,label+' · '+status,Math.min(14,(w-108)/12),cream,'start')+
+   txt(x+101,y+44,detail,Math.min(13,(w-108)/detail.length),ice,'start')
  }
  if(id==='room'){
   for(let j=0;j<2;j++){

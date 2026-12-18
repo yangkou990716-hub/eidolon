@@ -109,6 +109,41 @@ assert.equal(g.s.house,3);assert.equal(g.s.rail,2);assert(g.s.shutter)
 transfer();checkHouse();g.undo();tick(.1);checkHouse()
 assert.equal(g.s.house,2);assert.equal(g.s.rail,1);assert.equal(g.s.hook,2)
 console.log('Observatory bridge, cabin, rail, flip, counterweight, reload and undo synchronized')
+// The dial is a finger-sized alternative to picking the tabletop mesh.
+function touchModel(cancel=false){
+ const pad=$('wheelPad'),{boxes,svg}=draw()
+ const [,left,top,w,h]=boxes.find(([k])=>k==='wheelPad')
+ assert(w>=44&&h>=44&&left+w<=innerWidth&&top+h<=innerHeight)
+ assert.match(svg,/點模型轉動/);assert.match(svg,/實橋/)
+ pad.getBoundingClientRect=()=>({left,top,right:left+w,bottom:top+h})
+ const e={pointerId:1,clientX:left+w/2,clientY:top+h/2}
+ pad.onpointerdown(e)
+ pad.onpointerup(cancel?{...e,clientX:left-1}:e)
+}
+for(const [width,height] of [[390,844],[844,390],[1366,768]]){
+ resize(width,height);place('轉動房屋')
+ const before=storage()
+ touchModel(true);assert(!g.anim);assert.equal(storage(),before)
+ touchModel();assert.equal(g.anim.kind,'house');tick(1.5)
+ checkHouse();assert.match(draw().svg,/○ 天窗　◇ 東窗/)
+ if(width===390)await shot('observatory-turn')
+ finish();checkHouse();assert.equal(g.s.house,1)
+ if(width===390)await shot('observatory-west')
+ tapKey('KeyZ');tick(.1);checkHouse()
+ const point=pivot.getWorldPosition(v()).project(cam)
+ assert(Math.max(Math.abs(point.x),Math.abs(point.y))<1)
+ const e={pointerId:4,clientX:(point.x+1)*width/2,clientY:(1-point.y)*height/2}
+ view.onpointerdown(e);view.onpointerup(e);view.onlostpointercapture(e)
+ finish();assert.equal(g.s.house,1);checkHouse()
+ act('翻轉內室');assert(has(g.edges,'room','key'));checkHouse()
+}
+resize(390,844)
+for(const patch of [{valve:0},{hook:1,rail:2},{hook:2,rail:0}]){
+ const s={...stops.get('轉動房屋').s,...patch}
+ g.resetTo({s,at:'room'});tick(.1);touchModel()
+ assert(!g.anim);assert.deepEqual(g.s,s);checkHouse()
+}
+console.log('Model dial, scene picking, cancel, power and both rail stops passed')
 place('進入模型');assert(!has(g.edges,'room','out'))
 act('進入模型');transfer();assert(g.s.small&&g.pilot.root.scale.x<.2)
 await shot('inside')

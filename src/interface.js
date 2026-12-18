@@ -1,3 +1,4 @@
+import {runFrames} from './frame.js'
 import {canRecord,recordPartner,playPartner,cancelPartner,partnerText} from './partner.js'
 import {mapState,mapView,chartAction,chartClick,glyph} from './chart.js'
 import {intro,keep,goal,directions,relationships,forecast,compactHUD,atLanding,narrowHUD} from './navigation.js'
@@ -758,6 +759,5 @@ function frame(now){
    frames=0;next=now
   }
  }
- requestAnimationFrame(frame)
 }
-shadows(quality===1?2048:quality===2||small()?1024:1536);resize();addEventListener('resize',resize);requestAnimationFrame(frame)
+shadows(quality===1?2048:quality===2||small()?1024:1536);resize();addEventListener('resize',resize);runFrames(frame)

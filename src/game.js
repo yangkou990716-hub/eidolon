@@ -1,3 +1,4 @@
+import {runFrames} from './frame.js'
 import {Voyage} from './voyage.js';
 import {levels,regions} from './atlas.js';
 import {T,scene,cam,ren,render,shadows,PI,H,TAU,sin,cos,max,min,abs,clamp,smooth,mix,atan2,v,rng,group,halo,Batch,ivory,pearl,old,slate,ink,teal,brass,gold,light,red} from './world.js';
@@ -600,6 +601,5 @@ function frame(now){
  adapt=now
  }fpst=now}
  }
- requestAnimationFrame(frame)
 }
-requestAnimationFrame(frame);
+runFrames(frame);

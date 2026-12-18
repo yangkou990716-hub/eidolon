@@ -77,9 +77,16 @@ export function update(t,phase,speed,turn,roll){
  }}
 
 
+const timbres={
+ vault:'orbit',swing:'slide',balance:'lift',hinge:'wheel',final:'screw',link:'slide',
+ duet:'slide',house:'orbit',pour:'leaf',switch:'slide',reflection:'leaf',model:'orbit'
+}
+const rates={slide:198,lift:123,screw:164,leaf:329,orbit:92,wheel:110}
 export function coupling(kind,pan,d){
- if(!ac)return;
- let rate={slide:198,lift:123,screw:164,leaf:329,orbit:92,wheel:110}[kind];
+ if(!ac||!Number.isFinite(pan)||!Number.isFinite(d)||d<=0)return
+ kind=timbres[kind]??kind
+ const rate=rates[kind]
+ if(!Number.isFinite(rate))return
  let p=ac.createStereoPanner?.()||gain(.85);
  if(p.pan){p.pan.value=Math.max(-.9,Math.min(.9,pan));p.connect(master)}
  for(let j=0;j<4;j++){

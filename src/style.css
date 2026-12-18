@@ -310,3 +310,5 @@ body:not(.iii) #align{display:none}
 .iii #hud #wheelPad{touch-action:none;cursor:ew-resize}
 .iii #hud :is(#dock button,#controls button,#chapter):focus-visible{outline:3px solid #87ede3;outline-offset:2px;opacity:1;background:#081c2d;color:white}
 @media(max-height:510px){.iii #menu>h2{font-size:21px}.iii #menu>.note{font-size:14px}}
+
+#msg{position:fixed;z-index:1000;left:50%;bottom:var(--bottom);transform:translateX(-50%);width:min(90vw,480px);padding:15px;border-radius:12px;border:1px solid var(--gold);background:#081b2c;color:#fff4da;font:16px/1.55 system-ui,sans-serif}

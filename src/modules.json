@@ -5,6 +5,7 @@
   "./cpu.js",
   "./world.js",
   "./echo.js",
+  "./frame.js",
   "./works.js",
   "./pilgrim.js",
   "./kinetics.js",

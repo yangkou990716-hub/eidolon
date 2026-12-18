@@ -201,7 +201,7 @@ export class Passage{
   this.anim={access,index:acts.indexOf(a),label:a.label,age:0,duration:time,kind,delta,next,old:this.p,newp:poses(next),e0:this.edges,e1:bridges(next),ease:0,fraction:0,start:this.pos.clone(),sy:this.yaw,sp:this.pitch,sz:this.zoom}
   if(kind==='hinge'||kind==='final'||kind==='vault'){this.survey=false;this.yaw=0}
   sound.motion(Math.min(time,7.5),time>3)
-  sound.coupling(({vault:'orbit',swing:'slide',balance:'lift',hinge:'wheel',final:'screw',link:'slide',duet:'slide',house:'orbit',pour:'leaf'})[kind]||kind,this.pos.x/50,time)
+  sound.coupling(kind,this.pos.x/50,time)
   return true
  }
  advance(dt){

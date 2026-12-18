@@ -34,9 +34,15 @@
 </div>
 <section id="mapPane" aria-label="星儀地圖" tabindex="-1" hidden><div id="paper"></div><div id="mapKeys"></div></section>
 <section id="menu" hidden></section>
-<div id="msg" style="position:fixed;left:4px;bottom:4px;pointer-events:none;font-size:13px;white-space:pre-wrap;text-shadow:1px 1px #000"></div>
+<button id="msg" type="button" hidden>遊戲發生錯誤，點此重新載入。可從上次成功儲存處繼續。</button>
 <script>
-window.onerror=(m,u,l)=>{document.getElementById('msg').textContent=m+' '+l}
+const recovery=document.getElementById('msg')
+recovery.onclick=()=>location.reload()
+function showError(error){
+ console.error('遊戲發生錯誤',error)
+ recovery.hidden=false
+}
+window.addEventListener('error',e=>showError(e.error||e.message))
 </script>
 <script type="module">
 const pack={{scripts}};
@@ -47,7 +53,7 @@ for(const [name,source] of Object.entries(pack)){
  links.set(name,URL.createObjectURL(new Blob([text],{type:'text/javascript'})));
  delete pack[name]
 }
-try{await import(links.get('./entry.js'))}catch(e){document.getElementById('msg').textContent=e.message}
+try{await import(links.get('./entry.js'))}catch(e){showError(e)}
 </script>
 <!--
 The MIT License

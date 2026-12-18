@@ -256,7 +256,7 @@ export class Passage{
   if(!this.boarding)this.visit(id)
   if(intro(this)&&!this.route.length)this.say('',0)
   if(first&&!this.boarding&&['b','g','door','out'].includes(id))
-   this.say(discovery(id),6,'ambient')
+   this.say(discovery(id),6,'story')
  }
  // Never query a departed floor while the traveller is pinned to a carriage.
  locate(q){
@@ -331,7 +331,7 @@ export class Passage{
   if(r){
    this.odometer+=this.pos.distanceTo(r[0]);this.pos.copy(r[0]);this.cross(r[1])
    if(this.boarding&&this.pos.distanceToSquared(pt(this.p.n))<=this.ground.n.rr){
-    this.boarding=false;this.visit('n');this.say(discovery('n'),6,'ambient')
+    this.boarding=false;this.visit('n');this.say(discovery('n'),6,'story')
    }
    if(!auto)this.checkCrossing()
    else this.crossing=null

@@ -35,7 +35,7 @@ export const ready=s=>demands(s).every(a=>a[1])
 export function poses(s){
  const p={},put=(id,x,y,z,r=0,a=0)=>p[id]={id,x,y,z,r,a}
  let dx=s.claw*Math.max(0,s.roll-1)*14
- put('a',0,0,12);put('o',0,s.final*22,0,s.roll);let f=s.final
+ put('a',0,0,15-3*s.link);put('o',0,s.final*22,0,s.roll);let f=s.final
  put('w',dx*(1-f),22*f,-14,1+f)
  put('c',0,(12+7*s.claw)*(1-f)+16*f,-14-12*f,1+f)
  put('b',dx-14,0,-14,2);put('v',0,0,-26,2)

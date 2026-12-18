@@ -212,6 +212,7 @@ for(const [label,classic,shortcut] of [
  assert(before.metres>after.metres&&before.frames>after.frames)
 }
 assert.equal(measure('裝水',[['p','裝水'],['u']],'u').metres.toFixed(2),'16.00')
+assert.equal(poses(journeyStart).a.z,15) // Preserve the opening approach until the return corridor connects.
 assert.equal(measure('扣上日銷',[['a','扣上日銷'],['o']],'o').metres.toFixed(2),'24.00')
 const gardenTrip=measure('封存水壓',[['r','封存水壓'],['r','借壓拉槽'],['h']],'g')
 assert(gardenTrip.metres<44)

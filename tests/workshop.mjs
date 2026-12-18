@@ -92,6 +92,9 @@ const {river,ring,pier,east,hand}=g.city.workshop
 function checkRiver(mirror,brace){
  g.city.detail(true,g.foot)
  const walkable=!!(brace&&!mirror)
+ const {svg}=draw()
+ assert.match(svg,mirror?/倒影側 · 從雙環浮回倒影廳/:/現世 · 雙環水面可穿越/)
+ assert.match(svg,mirror?(brace?/舉手/:/支架在圓端/):(brace?/接上槽底/:/槽底端的菱紋/))
  assert.equal(g.s.mirror,mirror);assert.equal(g.s.brace,brace)
  assert(river.visible&&ring.visible&&pier.layers.mask&&east.layers.mask)
  assert.equal(pier.position.x<0,!!brace)
@@ -101,6 +104,11 @@ function checkRiver(mirror,brace){
  assert.equal(has(g.edges,'i','k'),walkable)
  assert.equal(!!g.city.links.get('i-k-span')?.visible,walkable)
  assert.equal(!!g.locate(v(-18,14,-98)),walkable)
+}
+place('穿過水面')
+for(const [patch,reason] of [[{tank:0},/封存水壓/],[{slide:0},/轉往北渠/]]){
+ g.resetTo({at:'i',s:{...stops.get('穿過水面').s,...patch}})
+ tick(.1);assert(!ring.visible);assert.match(draw().svg,reason)
 }
 place('穿過水面');g.manual=false;tick(.3);checkRiver(0,0);await shot('broken')
 act('穿過水面');transfer();checkRiver(1,0);await shot('west')

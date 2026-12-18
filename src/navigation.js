@@ -1,5 +1,5 @@
 // 所有通路判斷來自同一份插槽定義。catalog 只用來找斷點，絕不交給碰撞或自動行走。
-import {initial,names,zones,regions,options,poses,bridges,path,area,mod,milestone,clues,ready,flow,demands,nextStep,search,vessels,measure} from './instrument.js'
+import {gardenWater,initial,names,zones,regions,options,poses,bridges,path,area,mod,milestone,clues,ready,flow,demands,nextStep,search,vessels,measure} from './instrument.js'
 import {manual,lesson,outcome,wheelClue} from './guide.js'
 import {shifts} from './alignment.js'
 export const ids=Object.keys(names)
@@ -55,8 +55,12 @@ export function goal(g){
  if(s.study&&at==='o'&&s.claw&&!s.link&&s.roll===1)return make('o','讓配重落在菱形壓板')
  if(s.study&&at==='o'&&s.claw&&!s.link&&s.roll===2&&!s.channel)
   return make('o','找能壓住倒庭的凹槽','配重離開壓板後才能改道。')
- if(s.study&&at==='i'&&!s.gate&&s.tank&&flow(s).north)
-  return make('i',s.mirror?'讓橋影托住缺口':s.brace?'走過浮起的橋':'找水下完整的橋影',s.mirror?'實橋的缺口在哪一端？':'水面下有另一座橋。')
+ if(s.study&&at==='i'&&!s.gate){
+  const {inlet,raised}=gardenWater(s)
+  if(s.mirror)return make('i',raised?'浮回水面查看實橋':'讓橋影托住缺口','實橋的缺口在哪一端？')
+  if(raised)return make('k','走過浮起的橋','沿金線走到槽底。')
+  if(inlet)return make('i','找水下完整的橋影','記住斷橋缺口下方的刻紋。')
+ }
  if(s.study&&at==='room'&&(s.small||s.shutter&&!s.latch))
   return make('room',s.latch?'回到東窗前':s.small?'比對東窗和金線':'找出東窗的卡榫','橋和窗要在同一層，模型裡才碰得到窗榫。')
  if(!s.water)return make('p','到取水口取水',zones[at]===1?wheelClue(s,at):'')
@@ -220,6 +224,7 @@ export function focusCue(g,leg,near){
   return leg.next==='i'?walk('走回倒影廳','i'):walk('穿過天窗，進入雙穹室','room')
  }
  if(at==='i'){
+  if(s.study&&!s.gate&&s.mirror)return use(gardenWater(s).raised?'倒影側 · 浮回水面查看實橋':'倒影側 · 對照缺口的刻紋')
   const reason=skylightReason(s,'i','door')
   // Don't displace the earlier reflection puzzle with a distant objective.
   if(reason&&(s.mirror||s.gate||!s.study||g.pos.x<g.p.i.x-1.2))return block(reason)

@@ -1,4 +1,4 @@
-import {install,load,ready} from './runtime.mjs'
+import {install,load,ready,$} from './runtime.mjs'
 import {levels} from '../src/atlas.js'
 import {solve,change} from '../src/kinetics.js'
 import assert from 'node:assert/strict'
@@ -16,6 +16,10 @@ const until=fn=>{
 }
 for(let [i,l] of levels.entries()){
  game.load(i,true,i>0)
+ for(const line of [l.name,l.legend,l.clue,l.record,$('number').textContent,game.hint()].filter(Boolean)){
+  assert.match(line,/[一-龥]/)
+  assert.doesNotMatch(line,/[A-Za-z]{4,}/)
+ }
  const {answer}=solve(l,l.initial,0,l.goal,true)
  for(let [id,dir] of answer){
   game.go(id)

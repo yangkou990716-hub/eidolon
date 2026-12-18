@@ -9,6 +9,7 @@
   "./works.js",
   "./pilgrim.js",
   "./kinetics.js",
+  "./legacyText.js",
   "./atlas.js",
   "./city.js",
   "./voyage.js",

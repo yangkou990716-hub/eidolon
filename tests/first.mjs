@@ -1,5 +1,5 @@
 // 只在暫存副本提供測試入口，實際行走、碰撞和轉向都走第一章原本的計算。
-import {install,ready} from './runtime.mjs'
+import {install,ready,$,emit} from './runtime.mjs'
 import fs from 'node:fs'
 import os from 'node:os'
 import path from 'node:path'
@@ -18,6 +18,12 @@ export const first={begin,travel,windUp,held,hint,active,
  install(844,390,'#I')
  const {first:f}=await import(pathToFileURL(file))
  await ready();f.begin()
+ assert.equal($('name').textContent,'日光之線')
+ assert.match($('caption').textContent,/搖桿/)
+ $('help').click()
+ assert.match($('menu').textContent,/金線/)
+ emit('keydown','Escape')
+ assert.match(f.hint(),/轉動橋面/)
  let frames=0
  function wait(){
   let j=0

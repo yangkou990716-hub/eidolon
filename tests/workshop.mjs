@@ -1,6 +1,6 @@
 import assert from 'node:assert/strict'
 import {install,load,ready,$,emit,resize,compose} from './runtime.mjs'
-import {journeyStart,options,search,bridges,path,poses} from '../src/instrument.js'
+import {journeyStart,gardenWater,flow,options,search,bridges,path,poses} from '../src/instrument.js'
 import {forecast,has} from '../src/navigation.js'
 import {lastAction} from '../src/guide.js'
 install()
@@ -70,6 +70,24 @@ tick(.5);act('翻轉');assert(!has(g.edges,'o','b'));assert(!g.signals.includes(
 transfer();tapKey('KeyZ');assert.equal(g.s.roll,1)
 act('切換導軌');act('翻轉');assert(has(g.edges,'o','b'));transfer()
 assert.equal(g.city.workshop.ball.position.x,.93)
+// Alter the current on either side of a save. The return ring must
+// survive even when the inlet shuts, with no stale walking sockets.
+for(const [tank,gate] of [[0,0],[1,0],[2,1]])
+ for(const slide of [0,1])for(const valve of [0,1])for(const siphon of tank===1?[0,1]:[0])for(const brace of [0,1]){
+  const s={...stops.get('穿過水面').s,tank,gate,slide,valve,siphon,brace}
+  const open=!!(tank===1&&slide&&valve&&!siphon)
+  const deck=!!(tank&&slide&&!siphon&&brace)
+  assert.equal(!!options(s,'i')[0]?.next,open)
+  assert.equal(gardenWater(s).raised,deck)
+  assert.equal(has(bridges(s),'i','k'),deck)
+  assert.equal(has(bridges(s),'i','door'),!!(gate&&slide&&valve))
+  const below={...s,mirror:1},[back,move]=options(below,'i')
+  assert.deepEqual(back.next,s)
+  assert.equal(gardenWater(below).raised,deck)
+  assert(!bridges(below).some(([a,b])=>a==='i'||b==='i'))
+  assert.deepEqual(flow(move.next),flow(s))
+  assert.deepEqual(options(move.next,'i')[1].next,below)
+ }
 place('穿過水面');act('穿過水面');assert(g.s.mirror);transfer()
 assert(!has(g.edges,'i','h'));act('移動支架')
 await shot('reflection')

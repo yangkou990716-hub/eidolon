@@ -216,7 +216,7 @@ export function dial(g,W,H,mobile,status,caption,actions,labels,press,margin=[0,
  }
  o+='</g>'
  if(g.survey&&!pr&&!watch&&!g.anim&&!g.ending)o+=ring(V[0],V[1],15,ink,4)+ring(V[0],V[1],15,ice,2)
- o+=box(0,0,W,low?121:p?169:184,0,'url(#haze)')
+ o+=box(0,0,W,low?121:p?127:184,0,'url(#haze)')
  const clock=g.s.water===2&&(sidePath.includes(at)||at==='y')
  const buttons=p?['map']:['undo','overview','map'],gap=p?48:53
  if(!simple||clock)buttons.push('help')
@@ -242,7 +242,8 @@ export function dial(g,W,H,mobile,status,caption,actions,labels,press,margin=[0,
  }
  if(p)for(let key of ['undo','overview'])safe(key,-120,-80,44,44)
  if(!g.anim&&!g.ending){
-  const cy=y+50,h=low?45:51,bw=68,w=simple?min(340,right-left-(!p&&recent?99:0)):min(p?310:326,right-left-bw-6-(!p&&recent?98:0))
+  const cueWidth=p&&cue&&!inspectMill?clamp(112+cue.label.length*16,216,326):340
+  const cy=y+50,h=low||p?45:51,bw=68,w=simple?min(cueWidth,right-left-(!p&&recent?99:0)):min(p?310:326,right-left-bw-6-(!p&&recent?98:0))
   let content=guided?ob.title:'查看任務',size=min(low||p?15:17,Math.floor((w-48)/content.length))
   const concise=guided&&!ob.stage&&leg&&!g.survey
   const name=ob.stage?'新手任務 '+ob.stage+' / 7':g.rehearsal&&g.s.duet&&!g.memories.includes('duet')?'雙弦合鳴':showWheels?'長期目標':'目前任務'
@@ -312,7 +313,8 @@ export function dial(g,W,H,mobile,status,caption,actions,labels,press,margin=[0,
  // Four actions must leave the rear exit visible beside the joystick.
  let count=actions.length,bar=p?min(W-128,270):mobile?min(right-left-198,simple&&count>=4?452:520):min(W-240,670)
  let rows=p&&count>=3?2:1,cols=Math.ceil(count/rows)||1
- let width=min(count===1?192:count>=3?135:161,Math.floor((bar-(cols-1)*7)/cols)),height=p?47:low?44:52
+ const single=p&&count===1?clamp(max(actions[0].label.length*15,(actions[0].short||'').length*13)+20,126,192):192
+ let width=min(count===1?single:count>=3?135:161,Math.floor((bar-(cols-1)*7)/cols)),height=p?47:low?44:52
  let start=mobile?right-(width+7)*cols+7:W*.5-((width+7)*cols-7)*.5
  let obsX=mobile&&!p?left+115:mobile?right-76:left,obsY=mobile&&p?bottom-rows*(height+7)-47:bottom-45
  // On a short portrait screen a two-row dock leaves no room below the
@@ -341,6 +343,11 @@ export function dial(g,W,H,mobile,status,caption,actions,labels,press,margin=[0,
   text=opening+(at==='a'&&guided?(mobile?'推左下搖桿走路。':'用 WASD 走路。'):'')
  }
  let occupied=[[V[0],V[1]-27,p?41:45,58]]
+ // Keep non-interactive portrait narration by the objective, off the return path.
+ // Leave offers, previews and the short-screen wheel layout in their own slots.
+ const noteTop=y+101+(instrument?68:showWheels?56:!simple?36:0)+(align?48:0)
+ const above=p&&text&&!pr&&!watch&&!g.offer&&!underScales&&noteTop+70<Math.min(top[1],V[1])
+ if(above)occupied.push([W/2,noteTop+29,W/2,29])
  for(let [id,x,Y,label,cls] of labels){
   if(inspectMill&&id!=='e'&&id!=='door'){safe('pin_'+id,-150,-70,68,44);continue}
   const isGoal=id===aim?.next,ghost=cls.includes('ghost'),here=cls.includes('here'),device=!!options(g.s,id).length
@@ -348,7 +355,7 @@ export function dial(g,W,H,mobile,status,caption,actions,labels,press,margin=[0,
   const fork=at==='w'&&!g.s.final&&(id==='c'||id==='o')
   const c=ghost?dim:fork?(id==='o'?gold:ice):isGoal?gold:device?ice:cream
   x=clamp(x,left+w/2,right-w/2)
-  let maxY=(text||watch)&&!underScales?capY-(beside||text&&text.length>Math.floor((right-left-34)/(p||low?14:16))?72:52):mobile&&p?obsY-28:bottom-height-33
+  let maxY=!above&&(text||watch)&&!underScales?capY-(beside||text&&text.length>Math.floor((right-left-34)/(p||low?14:16))?72:52):mobile&&p?obsY-28:bottom-height-33
   let valid=false
   const offsets=g.survey?[-w/2-59,w/2+59,0]:[0,-w-4,w+4]
   for(let dx of offsets)for(let shift of [0,-47,47,-94,94]){
@@ -379,9 +386,9 @@ export function dial(g,W,H,mobile,status,caption,actions,labels,press,margin=[0,
   let c=bright?ink:a.blocked?'#b7c3ca':cream
   o+='<g data-primary="'+bright+'">'
   o+=box(x,Y,width,height,12,bright?gold:active?'#296376':ink,.95,a.blocked?dim:gold,a.blocked?.2:.54)
-  if(bright)o+=poly([[x+4,Y+12],[x+13,Y+3],[x+4,Y+3]],ink)
-  if(a.blocked)o+=line([x+6,Y+12],[x+12,Y+6],dim,2)
-  if(active)o+=box(x+3,Y+3,width-6,height-6,9,'none',0,ice,1)
+  if(bright)o+=symbol(x+10,Y+10,ink,4)
+  if(a.blocked)o+=ring(x+10,Y+10,5,dim,1.4)+line([x+7,Y+13],[x+13,Y+7],dim,1.6)
+  if(active)o+=box(x+3,Y+3,width-6,height-6,9,'none',0,bright?ink:ice,1)
   let extra=a.key&&!mobile?16:0
   if(extra){o+=ring(x+23,Y+height/2,13,bright?ink:gold,1)+txt(x+23,Y+height/2+5,a.key,15,c)}
   const X=x+width/2+extra
@@ -420,13 +427,14 @@ export function dial(g,W,H,mobile,status,caption,actions,labels,press,margin=[0,
    while(n<limit&&'，。！？、」） ·'.includes(short[n]))n++
   }
   let a=min(n,short.length)*fs+29
+  const baseline=above?noteTop+19+(lines-1)*21:capY
   if(g.offer&&!pr&&!watch){
    let x=W/2-131
    o+=box(x,capY-23,262,46,18,ink,.96,gold)+txt(x+77,capY+5,text,15)+txt(x+180,capY+5,'看看',15,ice)+txt(x+236,capY+5,'略過',15,dim)
    safe('ask',x+149,capY-22,61,44);safe('skip',x+211,capY-22,48,44)
   }else{
-   o+=box(cx-a/2,capY-19-(lines-1)*21,a,37+(lines-1)*21,12,ink,.9,pr?ice:gold,.23)
-   for(let j=0;j<lines;j++)o+=txt(cx,capY+5-(lines-1-j)*21,short.slice(j*n,(j+1)*n),fs,pr?ice:cream)
+   o+=box(cx-a/2,baseline-19-(lines-1)*21,a,37+(lines-1)*21,12,ink,.9,pr?ice:gold,.23)
+   for(let j=0;j<lines;j++)o+=txt(cx,baseline+5-(lines-1-j)*21,short.slice(j*n,(j+1)*n),fs,pr?ice:cream)
   }
  }
  if(!g.offer||pr||watch){safe('ask',-160,-60,50,44);safe('skip',-160,-60,50,44)}

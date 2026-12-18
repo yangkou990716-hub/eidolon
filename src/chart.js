@@ -177,7 +177,7 @@ export function mapView(g,state,W,H,safe=[0,0,0,0]){
   if(y<low-80||y>high+80||x< -85||x>W+85)continue
   let hub=hubs.indexOf(id),focus=id===selected||id===obj,device=!!tools[id]&&!!options(g.s,id).length
   b+='<g opacity="'+(preview?.44:known?1:world?.46:.6)+'">'+miniature(p,project,scale,known,device,mode===0,hub,id===selected,id)+'</g>'
-  if(focus&&(known||id===obj))b+=ring(x,y,Math.max(12,scale*3.14),id===obj?amber:cream,1.7,'none',.98,'3 5')
+  if(focus&&(known||id===obj))b+=ring(x,y,Math.max(12,scale*3.14),id===obj?amber:cream,1.7,'none',.98,id===selected?'':'3 5')
   if(y>low&&y<high)points.push([id,x,y,known])
  }
  if(preview){
@@ -230,8 +230,12 @@ export function mapView(g,state,W,H,safe=[0,0,0,0]){
   const name=({plus:'放大',minus:'縮小',home:'回正',me:'定位自己',pan:'平移',obj:'追蹤目標'})[id]||label
   buttonList.push([id,x,y,w,h,name,/^mode|^(pan|floor)$/.test(id)?on:null])
   const icon=icons[id],compact=icon&&w<70,tone=on||primary?ink:icon?gold:cream
-  body+=box(x,y,w,h,12,primary||on?gold:'#112d40',on?1:.87,on||primary?gold:'#86afbf',.24)
-  if(on)body+=line([x+w*.32,y+h-5],[x+w*.68,y+h-5],ink,2.25)
+  body+=box(x,y,w,h,compact?h/2:10,primary||on?gold:ink,.96,gold,on||primary?1:.54)
+  if(primary)body+=symbol(x+10,y+10,ink,4)
+  if(on){
+   const mid=x+w/2
+   body+=line([mid-12,y+h-5],[mid+12,y+h-5],ink,1.5)+symbol(mid,y+h-5,ink,3)
+  }
   if(icon)body+=glyph(id,x+(compact?w/2:18),y+h/2,tone,compact?23:19)
   if(!compact)body+=txt(x+w/2+(icon?12:0),y+h/2+5,label,Math.min(15,Math.floor((w-(icon?33:5))/label.length)),tone)
  }
@@ -267,7 +271,8 @@ export function mapView(g,state,W,H,safe=[0,0,0,0]){
   if(!mobile)body+=txt(right,top+28,'拖曳旋轉   ·   雙指平移與縮放   ·   點選平台',14,dim,'end')
  }
  const noteY=short?bottom-49:high+56
- body+=box(left,noteY,inner,bottom-noteY,12,'#0f2839',.86,gold,.18)
+ body+=box(left,noteY,inner,bottom-noteY,9,ink,.94,gold,.64)
+ body+=line([left+9,noteY+1],[left+35,noteY+1],gold,2.4)
  let title='',note='',act='',desc=''
  if(preview){
   const pair=([i,j])=>names[i]+'–'+names[j]

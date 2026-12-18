@@ -284,8 +284,10 @@ body:not(.iii) #align{display:none}
 
 /* The chapter shares one brass rim, dark enamel and a tactile selection mark. */
 .iii #menu{
- --metal:#f7ce83;--water:#93eee2;--edge:#b99157a3;
- background:radial-gradient(ellipse at 50% 28%,#153749e8,#04111bf5 86%);
+ --metal:#f7ce83;--water:#76eae7;--edge:#f7ce838a;--enamel:#091724f5;
+ background:
+  radial-gradient(circle at 50% 50%,transparent 0 39vmin,#f7ce8333 39.1vmin,transparent 39.4vmin 41vmin,#f7ce8326 41.1vmin,transparent 41.4vmin),
+  radial-gradient(ellipse at 50% 28%,#153749e8,#04111bf5 86%);
  backdrop-filter:blur(4px);color:#fff5dc;
  padding-inline:max(14px,env(safe-area-inset-left)) max(14px,env(safe-area-inset-right))
 }
@@ -293,18 +295,51 @@ body:not(.iii) #align{display:none}
 .iii #menu>.caps{color:var(--metal);font-size:14px;letter-spacing:.14em}
 .iii #menu>.caps::before,.iii #menu>.caps::after{content:'✧';margin:0 .8em}
 .iii #menu>button,.iii #menu>.pairs button{
- background:#102f40eb;color:#fff5dc;border:1px solid var(--edge);border-radius:10px;
+ background:var(--enamel);color:#fff5dc;border:1px solid var(--edge);border-radius:10px;
  font:500 16px/1.4 -apple-system,'PingFang TC',sans-serif;letter-spacing:.04em;min-height:46px
 }
 .iii #menu>button{width:min(100%,360px)}
-.iii #menu>button.word{color:#081e2b;background:var(--metal);font-weight:650;text-shadow:none}
+.iii #menu>button.word,.iii #menu .fieldbook :is(.resume,.accent){color:#081e2b;background:var(--metal);font-weight:650;text-shadow:none}
 .iii #menu>button.word::before,.iii #menu>button.word::after{display:none}
-.iii #menu .fieldbook{border-color:var(--edge);border-radius:15px}
-.iii #menu .bookTabs .current{border-width:3px;font-weight:700}
+.iii #menu .fieldbook{border-color:var(--edge);border-radius:15px;background:var(--enamel);gap:10px}
+.iii #menu .bookHead{background:#091724;border-color:var(--edge)}
+.iii #menu .fieldbook button:not(.resume,.accent,.minor,.bookTabs button){
+ background:#102c3d;border-color:var(--edge);color:#fff5dc
+}
+.iii #menu .fieldbook button:disabled{border-style:dashed;cursor:default}
+.iii #menu .bookTabs{gap:4px}
+.iii #menu .bookTabs button{border:1px solid var(--edge);border-radius:10px;letter-spacing:0}
+.iii #menu .bookTabs button.current{
+ background:var(--metal);color:#091724;font-weight:700;position:relative
+}
+.iii #menu .bookTabs button.current::after{
+ content:'';position:absolute;bottom:3px;left:calc(50% - 3px);width:6px;height:6px;
+ transform:rotate(45deg);background:currentColor
+}
+.iii #menu:is([data-page=guide],[data-page=pause]){gap:8px}
+.iii #hud:has(~ #menu[data-page=guide]:not([hidden])){opacity:0}
+.iii #menu[data-page=guide]{
+ background:radial-gradient(ellipse at center,#061420f5 10%,#061420ad 75%);backdrop-filter:none
+}
+.iii #menu[data-page=guide]>.caps{
+ padding:7px 14px;background:var(--enamel);border-block:1px solid var(--edge)
+}
+.iii #menu[data-page=guide]>:is(.hint-card,.on){text-wrap:pretty}
+.iii #menu[data-page=pause] .pairs{width:min(100%,380px)}
+.iii #menu[data-page=pause] .pairs button{padding:6px 8px;gap:6px}
+.iii #menu button,.iii #mapKeys button,.iii #hud button{transition:none}
+.iii #mapKeys button:active,.iii #hud button.hit:active,.iii #hud #controls button:active{
+ opacity:1;background:transparent;color:transparent;outline:2px solid #76eae7;outline-offset:-2px;border-radius:10px
+}
+.iii #hud #controls button:active svg{visibility:hidden}
+.iii #hud #stick{border-color:#f7ce838a;box-shadow:inset 0 0 0 4px #09172466, inset 0 0 0 5px #f7ce8344}
+.iii #hud #stick i{background:#f7ce83ab;box-shadow:0 0 0 1px #ffedbf}
+@media(hover:hover){.iii #menu button:enabled:hover{outline:2px solid var(--water);outline-offset:1px}}
+
 .iii #menu button:focus-visible,.iii #menu button:not(:disabled):active{outline:2px solid var(--water);outline-offset:2px}
 .iii #menu[data-page=guide] .hint-card,.iii #menu .on{
- background:#102f40;color:var(--water);font-size:17px;line-height:1.6;border-radius:8px;border:1px solid #6cdcd676;
- width:min(100%,420px);text-align:left;padding:12px 16px
+ background:var(--enamel);color:var(--water);font-size:17px;line-height:1.6;border-radius:8px;border:1px solid #6cdcd676;
+ width:min(100%,360px);text-align:left;padding:12px 16px
 }
 .iii #menu[data-page=guide] .on{border-left:4px solid var(--metal);color:#fff5dc}
 .iii #menu[data-page=guide]>button:last-child{background:transparent;color:var(--metal)}

@@ -1,5 +1,5 @@
 import {build} from './kinetics.js';
-export const regions=['The Fractured Archive','The Choir Below','The Celestial Engine','The Horizon Garden','The Eclipse Tower'];
+export const regions=['殘頁書庫','下層鐘堂','青銅星室','天際花園','日蝕之塔'];
 const S=(x,z,y=0)=>['start',x,z,y], G=(x,z,y=0)=>['goal',x,z,y],F=(x,z,y=0)=>['echo',x,z,y];
 const R=(z,q)=>['slide',-2,z,0,q,0,4],L=(x,z,q,k='lift')=>[k,x,z,0,q,0,3];
 const O=(r,q,lo,hi,div=8)=>['orbit',0,0,0,q,lo,hi,{r,div}];
@@ -8,34 +8,34 @@ const pair=(...a)=>Object.fromEntries(a.flatMap((v,i)=>v?[[i+1,[[Math.abs(v),Mat
 const W=(x,z,y,q)=>['wheel',x,z,y,q,0,3,{cycle:x===0?4:0}];
 const bend=[0,1];
 export const levels=[
- build(0,'The Loose Page','A library built to follow the sun.','Step onto I. Slide the room until a new page unfolds.',
- [S(0,2),R(1,2),R(0,4),G(0,-1),F(-2,-1)],{}, {day:.03,record:'They recorded a shadow before they saw its star.'}),
- build(0,'The Binding','Every shelf has a distant twin.','The other gold rim moves with you. A pair must stop if either shelf reaches the end.',
+ build(0,'散頁','這座書庫追著太陽而建。','踏上平臺 I，平移書房，直到下一頁展開。',
+ [S(0,2),R(1,2),R(0,4),G(0,-1),F(-2,-1)],{}, {day:.03,record:'他們先記下了影子，後來才看見那顆星。'}),
+ build(0,'裝幀','每座書架都有遠方的另一半。','另一圈金邊會跟著移動。只要其中一座書架抵達盡頭，兩座都會停下來。',
  [S(-1,2),R(1,1),R(0,4),R(-1,3),G(1,-2)],pair(-3,-3,2),{day:.095}),
- build(0,'Palimpsest','One room can tow the next.','Move a pair together. You may have to ride past the first crossing.',
- [S(0,3),R(2,2),R(1,2),R(0,3),R(-1,4),G(-1,-2),F(2,-2)],pair(2,3,-1,-2),{day:.16,record:'In the margin, a child drew the sun with a door.'}),
- build(1,'The High Choir','The bells rise in pairs.','Lower or raise your floor. Side doors open only at matching heights.',
+ build(0,'重寫的書頁','一間書房能牽動下一間。','讓兩間書房一起移動。有時得先越過第一個交會點。',
+ [S(0,3),R(2,2),R(1,2),R(0,3),R(-1,4),G(-1,-2),F(2,-2)],pair(2,3,-1,-2),{day:.16,record:'頁邊有個孩子畫的太陽，上面開了一扇門。'}),
+ build(1,'高處的和聲','鐘總是成對升起。','升降腳下的平臺。兩邊高度相同時，側門才會接通。',
  [S(-1,1),L(0,1,0),L(0,0,2),L(1,0,0,'screw'),G(1,-1,3)],pair(-2,1,1),{day:.2}),
- build(1,'A Second Floor','The ceiling has a horizon of its own.','Walk back across a level you have already raised. Compare the notches beside the lifts.',
- [S(-1,2),L(-1,1,0),L(0,1,1),L(-1,0,0,'screw'),L(0,0,1),G(0,-1,2),F(-2,0,3)],pair(2,-3,-2,-1),{day:.46,invert:true,record:'The choir sang down into the sky. No echo ever came back.'}),
- build(1,'The Unstruck Bell','The whole nave is a counterweight.','Revisit the same column twice. The high exit is at the fourth notch.',
+ build(1,'另一層樓','天花板也有自己的地平線。','走回你升起的樓層，比對升降臺旁的刻度。',
+ [S(-1,2),L(-1,1,0),L(0,1,1),L(-1,0,0,'screw'),L(0,0,1),G(0,-1,2),F(-2,0,3)],pair(2,-3,-2,-1),{day:.46,invert:true,record:'歌聲朝下，飄進天空。誰也沒聽見回音。'}),
+ build(1,'未響的鐘','整座中殿都是配重。','同一根柱子得走兩趟。高處的出口在第四格。',
  [S(-1,2),L(-1,1,0),L(0,1,1),L(1,1,3,'screw'),L(0,0,0),L(1,0,2,'screw'),G(1,-1,3)],pair(-5,-3,0,1,2),{day:.59,invert:true}),
- build(1,'The Rose Carillon','The windows were made for walking.','Each quarter turn carries your floor to another point on a rose window. Change wheels at matching heights and sides.',
+ build(1,'玫瑰鐘樂','原來人也能走上彩窗。','每轉四分之一圈，平臺就移到玫瑰窗的下一處。兩輪的平臺同高、靠在同一側時就能換輪。',
  [S(0,3),W(0,2,2,0),W(1,1,4,1),W(1,0,4,1),W(2,-1,2,2),W(1,-2,4,2),G(2,-3,4)],pair(2,5,-4,0,3),{day:.71,invert:true,rose:true}),
- build(2,'A Planet under Foot','The brass meridian is a road.','Ride the outer moon to a crossing. Match the radial lines of adjacent orbits.',
- [S(0,3.5),O(2.5,0,0,2),O(1.5,2,0,5),O(2.5,3,3,5),G(0,-3.5),F(3.5,0)],pair(3,0,2),{day:.52,record:'There were once two suns. One followed the others home.'}),
- build(2,'Parallax','The inner orbit can pull two moons apart.','Enter the innermost orbit and let the outer tracks travel without you.',
+ build(2,'腳下的行星','黃銅子午線也是一條路。','搭外圈的月舟到交會處，讓相鄰軌道的徑線對齊。',
+ [S(0,3.5),O(2.5,0,0,2),O(1.5,2,0,5),O(2.5,3,3,5),G(0,-3.5),F(3.5,0)],pair(3,0,2),{day:.52,record:'從前有兩個太陽，其中一個跟著眾人回了家。'}),
+ build(2,'視差','內環能把兩艘月舟拉開。','進入最內圈，留在那裡，讓外側的軌道自行轉動。',
  [S(0,4.5),O(3.5,0,0,3),O(2.5,0,0,5),O(1.5,2,1,6),O(3.5,6,4,6),G(0,-4.5)],pair(2,4,2,3),{day:.68}),
- build(2,'The Thirteenth Hour','An empty hour on the dial.','Two interrupted tracks share one intact inner orbit. Use the inner moon to cross the gap.',
+ build(2,'第十三時','星盤上空出了一個時辰。','兩條斷軌共用一圈完整的內軌。搭內圈的月舟穿過缺口。',
  [S(0,4.5),O(3.5,0,0,3,12),O(2.5,2,1,3,12),O(1.5,2,2,7,12),O(2.5,6,4,7,12),O(3.5,5,5,7,12),G(0,-4.5)],pair(-2,4,0,-1,-4),{day:.84}),
- build(3,'The Dry River','A path can carry water as well as footsteps.','Turn the canals from inside. The spring must be connected to the tree when you arrive.',
- [S(0,2),V(0,1,1),V(1,1,0,bend),V(1,0,1,bend),V(0,0,3),G(0,-1),F(2,1)],pair(-2,0,2,2),{day:.38,water:true,record:'A seed was sealed into every star chart.'}),
- build(3,'The Rain Stair','Leave the river whole behind you.','Keep a continuous blue stream from the near bank to the far tree. Use the far petals to move the near ones.',
+ build(3,'乾河','水和腳步走的是同一條路。','站上水渠轉動它。走到樹下時，泉水也得流到那裡。',
+ [S(0,2),V(0,1,1),V(1,1,0,bend),V(1,0,1,bend),V(0,0,3),G(0,-1),F(2,1)],pair(-2,0,2,2),{day:.38,water:true,record:'每張星圖裡都封著一顆種子。'}),
+ build(3,'雨階','走過河以後，仍要讓水流過。','讓藍色水流從近岸一路通到遠處的樹。用遠處的花瓣帶動近處的花瓣。',
  [S(-1,2),V(-1,1,2,bend),V(0,1,0),V(-1,0,2),V(0,0,2,bend),V(1,0,3,bend),G(1,-1)],pair(-5,3,2,-2),{day:.2,water:true}),
- build(4,'The West Wind','The library turns inside the garden.','Carry a chamber across the canal. The tower needs a traveler, so the water may break behind you.',
- [S(-1,2),['slide',-1,1,0,0,0,2],V(-1,0,2),V(0,0,1),V(1,0,0),['slide',-1,-1,0,1,0,2],G(1,-2),F(2,0)],pair(5,0,0,-1,-1),{day:.63,record:'The last keeper called the constellations a map of the missing.'}),
- build(4,'The Weaver','The last window draws the canal across the sky.','The first wheel brings a floor to either side of the track. The next wheel is its counterweight. Observe both before boarding the library.',
+ build(4,'西風','書庫在花園裡轉動。','搭書房越過水渠。塔在等旅人抵達，走過後水流可以中斷。',
+ [S(-1,2),['slide',-1,1,0,0,0,2],V(-1,0,2),V(0,0,1),V(1,0,0),['slide',-1,-1,0,1,0,2],G(1,-2),F(2,0)],pair(5,0,0,-1,-1),{day:.63,record:'最後一位守燈人說，星座是一張尋人的地圖。'}),
+ build(4,'織路者','最後一扇窗把水渠牽過天際。','第一個輪子把平臺送到軌道兩側，下一個輪子是它的配重。先看兩輪怎麼動，再登上書房。',
  [S(0,3),W(0,2,2,0),['slide',-1,1,2,0,0,3],W(2,0,2,0),W(1,-1,4,1),V(1,-2,3,undefined,2),G(1,-3,2)],pair(3,-5,-1,3,-4),{day:.78,rose:true}),
- build(4,'The House of Dawn','The sun is waiting for a way home.','Carry the moon to the rising tower. Its crown holds a sliding gallery and two hinged petals.',
+ build(4,'曙光之屋','太陽正等著一條回家的路。','搭月舟到升起的塔樓。塔頂有一條能平移的走廊和兩片能轉動的花瓣。',
  [S(0,3.3),O(2.3,0,0,2,6),O(1.3,1,1,5,6),L(0,-2.3,3,'screw'),['slide',-1,-3.3,3,3,0,3],V(-1,-4.3,2,bend,3),V(0,-4.3,0,bend,3),G(0,-5.3,3)],{1:[[3,-1]],2:[[4,-1],[3,-1]],3:[[6,1]],4:[[3,1]],5:[[6,1]]},{day:.91,final:true})
 ];

@@ -1,10 +1,11 @@
+import {text} from './legacyText.js'
 import {scene,cam,ren,T,PI,H,clamp,sin,cos,abs,atan2,v,max,min,mix,smooth} from './world.js';
 import {district} from './city.js';
 import {pose,change,connections,walkable,open,solve,unit,floor} from './kinetics.js';
 import {levels,regions} from './atlas.js';
 import * as sound from './echo.js';
 const $=id=>document.getElementById(id),Z=v(0,0,1),key='eidolon.voyage.2',ids=['○','I','II','III','IV','V','VI','VII'];
-const names={slide:'Slide',orbit:'Orbit',lift:'Lift',screw:'Spiral',leaf:'Canal',wheel:'Rise'};
+const names=text.actions;
 const dist=(a,b)=>Math.hypot(a.x-b.x,a.z-b.z),eq=(a,b)=>abs(a-b)<.04;
 const direction=(a,b)=>atan2(sin(b-a),cos(b-a));
 export class Voyage{
@@ -39,7 +40,7 @@ export class Voyage{
  $('number').textContent=String(i+1).padStart(2,'0')+'  /  '+regions[l.region];
  $('name').textContent=l.name;$('chapter').style.opacity=1;
  $('veil').style.opacity=arrive?1:0;
- this.say(!i&&!rec?(this.mobile?'Tap the first room to board. Use the arrows to slide it.':'Walk or click to board room I. Slide it with Q or E.'):(rec?'The observatory remembers.':l.legend),6);
+ this.say(!i&&!rec?(this.mobile?text.boardTouch:text.boardKeys):(rec?text.loaded:l.legend),6);
  this.save()
  }
  restore(s,at){
@@ -49,7 +50,7 @@ export class Voyage{
  }
  undo(){
  if(this.exit||this.final||this.ending)return;
- let rec=this.stack.pop();if(!rec){this.say('No earlier turn in this passage.',2);return}
+ let rec=this.stack.pop();if(!rec){this.say(text.noUndo,2);return}
  this.restore(rec.s,rec.at);this.save();sound.bell(246.94,0,.055)
  }
  close(){
@@ -57,23 +58,23 @@ export class Voyage{
  for(let id of ['left','right'])$(id).classList.toggle('stop',false)
  }
  hint(target=this.l.goal){
- if(this.final)return 'Walk through the arch and up the new stair.';
+ if(this.final)return text.stairs;
  let path=solve(this.l,this.state,this.at,target);
- if(!path)return 'Rewind the last turn or restart this passage.';
- if(!path.length)return target===this.l.goal?'The way is open. Walk to the gold arch.':'Cross to the floating star.';
- let [i,d]=path[0],cmd=d>0?(this.mobile?'right':'E'):(this.mobile?'left':'Q');
- return 'Board '+ids[i]+' and wind '+cmd+' once.'
+ if(!path)return text.rewind;
+ if(!path.length)return target===this.l.goal?text.gold:text.star;
+ let [i,d]=path[0],cmd=d>0?(this.mobile?'右箭頭':' E'):(this.mobile?'左箭頭':' Q');
+ return text.move(ids[i],cmd)
  }
  windUp(dir){
  if(this.anim||this.exit||this.final||this.ending)return;
  const {state:s,l,at:i,p}=this,n=l.nodes[i];
  if(!n.drive||dist(this,p[i])>2.19){
- this.say('Stand on a numbered floor to wind it.',2.7);return
+ this.say(text.numbered,2.7);return
  }
  let next=change(l,s,i,dir);
  if(!next){
  let [j]=n.drive.find(([j,d])=>{let m=l.nodes[j],q=s[j]+d*dir;return !m.cycle&&(q<m.lo||q>m.hi)});
- this.say(ids[j]+' has reached its stop.',2);sound.bell(82.41,0,.036);return
+ this.say(text.stop(ids[j]),2);sound.bell(82.41,0,.036);return
  }
  this.stack.push({s,at:i});this.route=[];this.vx=this.vz=0;
  let duration=n.kind==='wheel'?2.66:n.kind==='orbit'?2.32:n.kind==='leaf'?1.43:1.82;
@@ -123,7 +124,7 @@ export class Voyage{
  for(let k of seen)for(let [a,b] of this.edges){
  let u=a===k?b:b===k?a:null;if(u!==null&&prev[u]==null){seen.push(u);prev[u]=k}
  }
- if(prev[i]==null){this.say('The floors do not meet yet.',2);return}
+ if(prev[i]==null){this.say(text.apart,2);return}
  this.route=[];for(let j=i;j!==-1;j=prev[j])this.route.unshift(this.p[j]);
  if(this.route.length>1){
  let a=this.p[from],b=this.route[1];
@@ -192,9 +193,9 @@ export class Voyage{
  if(this.at===l.goal&&dist(this,this.p[l.goal])<1.23){
  if(this.door===1){
  this.route=[];sound.motion(l.final?6.7:2.04,true);this.save();
- if(l.final){this.final=.00001;this.say('The pillars are falling.',3)}
+ if(l.final){this.final=.00001;this.say(text.pillars,3)}
  else this.exit=.0001
- }else if(l.water&&!unlocked&&!this.dry){this.dry=true;this.say('The basin is dry. Reconnect the spring.',4)}
+ }else if(l.water&&!unlocked&&!this.dry){this.dry=true;this.say(text.spring,4)}
  }
  }
  if(this.exit){
@@ -203,14 +204,14 @@ export class Voyage{
  }
  if(this.final){
  let was=this.final;this.final=clamp(this.final+dt/7.45);
- if(was<1&&this.final===1){this.say('Cross the crown.',4);sound.memory(4)}
+ if(was<1&&this.final===1){this.say(text.crown,4);sound.memory(4)}
  if(this.city.end.z-this.z>24.9&&!this.ending){this.ending=.001;sound.memory(3);sound.bell(146.83,.8,.15);this.data.won=true;this.save()}
  if(this.ending){this.ending+=dt;this.face+=direction(this.face,0)*min(1,dt*3)}
  }
  $('veil').style.opacity=this.exit?smooth((this.exit-.48)/.48):this.approach?1-smooth(this.age/1.27):0;
  let n=l.nodes[this.at],focus=dist(this,this.p[this.at])<2.2&&n.drive?this.at:-1;
  $('turns').hidden=!!(this.exit||this.final);
- $('mode').textContent=this.anim?'Turning':focus>=0?names[n.kind]:'Board';
+ $('mode').textContent=this.anim?text.turning:focus>=0?names[n.kind]:text.board;
  $('turns').classList.toggle('held',focus>=0);
  for(let [id,d] of [['left',-1],['right',1]])$(id).classList.toggle('stop',focus>=0&&!change(l,this.state,focus,d));
  $('chapter').style.opacity=this.age<7?1:.68;

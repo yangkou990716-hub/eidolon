@@ -11,6 +11,8 @@ export function recorder(start){
  let prev=null,key='',hiddenAt=null,hidden=0,playing=0,checkpointAt=null
  const mark={},events=[],groups=new Map(),buffers=new Set()
  let lastAt,still=null,firstPause=null,exit=null
+ const periods=new Map()
+ let lastPeriod,lastActivity
  const controls={地圖:0,提示:0,圖鑑:0,預演:0,回看:0}
  function opened(name,now,station){
   if(hiddenAt!==null||checkpointAt!==null)return
@@ -35,6 +37,14 @@ export function recorder(start){
  }
  function frame(now,g,scene,quality,direction,size){
   if(hiddenAt!==null)return
+  // Charge each interval to the previous onscreen activity. Pauses,
+  // background time and checkpoint jumps have no behavioural samples.
+  if(checkpointAt===null){
+   if(prev!==null&&now>prev)lastPeriod[lastActivity]+=now-prev
+   if(!periods.has(scene))periods.set(scene,{走路:0,機關演出:0,停留:0})
+   lastPeriod=periods.get(scene)
+   lastActivity=g.anim?'機關演出':g.speed>.09?'走路':'停留'
+  }
   // Station names change halfway across the span. Count an arrival
   // only when the traveller reaches the actual platform.
   const dock=g.p?.[g.at],landed=!dock||Math.hypot(g.pos.x-dock.x,g.pos.y-dock.y,g.pos.z-dock.z)<=Math.sqrt(g.ground?.[g.at]?.rr??2.6**2)+1e-6
@@ -88,6 +98,7 @@ export function recorder(start){
  function report(now){
   return {首次切換場景秒數:checkpointAt,前景秒數:seconds(now),操作畫面秒數:tenth(playing/1000),首次到達秒數:{...mark},
    首次側廊停步秒數:firstPause,首次側廊出口:exit,主動查看次數:{...controls},事件紀錄:events.slice(),
+   分區秒數:[...periods].map(([區域,p])=>({區域,走路:tenth(p.走路/1000),機關演出:tenth(p.機關演出/1000),停留:tenth(p.停留/1000)})),
    緩衝尺寸:[...buffers],場景:[...groups].filter(([,g])=>g.times.length).map(([name,g])=>
     ({場景:name,尺寸:[...g.sizes],...summary(g.times)}))}
  }
@@ -106,13 +117,14 @@ export function enableField(ui,ren,names,zones,quality,stops,build){
  }
  let run,session=0,answers,lastPage
  const questions=[
-  ['首次卡點',['未觀察','無卡點','操作不清楚','找不到路','知道目標但解不出謎']],
+  ['首次卡點',['未觀察','無卡點','操作不清楚','找不到路','看不懂名詞','知道目標但解不出謎']],
   ['首次迷路',['未觀察','未迷路','白石長橋','初始鉸橋','側廊','牽引栓','倒庭','其他']],
+  ['回答前翻選單',['未觀察','有','沒有']],
   ...['能預測月舟換岸與翻面','能預測水流和渡槽的差別','能預測虹吸下沉','能分辨通路與裝飾','能指出翻橋後的新路','能解釋掛鉤的影響','能用圖鑑說明機關','提示有幫助','能說出捷徑兩端','能比較對景與按鍵操作'].map(q=>[q,['未觀察','能','不能']])
  ]
  $('part').hidden=$('begin').hidden=true
  start.textContent=device?'開始實機測試':'開始試玩'
- element(title,'p','本頁只在記憶體記錄操作里程碑與幀率。重新整理即清除，不上傳、不改正式進度。從暫停選單查看結果。','trialNote')
+ element(title,'p','本頁只在記憶體記錄機關操作、分區時間、觀察紀錄與幀率。重新整理即清除，不上傳、不改正式進度。從暫停選單查看結果。','trialNote')
  const clock=()=>performance.now()
  function begin(){
   run=recorder(clock())
@@ -175,7 +187,8 @@ export function enableField(ui,ren,names,zones,quality,stops,build){
    element(section,'summary','試玩後填寫觀察紀錄')
    element(section,'p','請匿名記下玩家對「你在找什麼？為什麼要往前走？」的原話。可留白，請勿填姓名或聯絡資訊。')
    element(section,'p','操作前問「你覺得接下來會發生什麼？」操作後再問「你是怎麼想出來的？」請分開記錄。')
-   for(const stage of ['首次翻橋後','懸河花園','導軌預測','導軌推理','倒影預測','倒影推理','模型預測','模型推理']){
+   element(section,'p','先問「現在要去哪？哪個東西能動？動了影響哪裡？」記下第一次注意到的東西、誤解和是否翻選單。')
+   for(const stage of ['首次翻橋後','懸河花園','導軌預測','導軌推理','倒影預測','倒影推理','模型預測','模型推理','現在要去哪','哪個東西能動','動了影響哪裡','首次觀察與誤解']){
     const prompt=stage+'原話',label=element(section,'label',stage)
     const input=element(label,'textarea','','savebox')
     input.maxLength=240;input.value=answers[prompt]||''
@@ -209,6 +222,7 @@ export function enableField(ui,ren,names,zones,quality,stops,build){
   panel.scrollTop=0
  }
  // Menu hooks are installed only in the generated trial copy.
+ g.onFieldCommand=label=>run?.event(label,clock(),names[g.at])
  g.onFieldRestart=begin
  g.onFieldClose=()=>{lastPage=null}
  g.onFieldMenu=page=>{

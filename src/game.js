@@ -1,3 +1,5 @@
+import {text} from './legacyText.js'
+import {runFrames} from './frame.js'
 import {Voyage} from './voyage.js';
 import {levels,regions} from './atlas.js';
 import {T,scene,cam,ren,render,shadows,PI,H,TAU,sin,cos,max,min,abs,clamp,smooth,mix,atan2,v,rng,group,halo,Batch,ivory,pearl,old,slate,ink,teal,brass,gold,light,red} from './world.js';
@@ -75,8 +77,8 @@ function active(){return stage===0?[dials[0]]:stage===1?dials.slice(1,3):stage==
 function held(){return active().find(d=>dist(d.x,d.z)<1.89&&stage!==0)}
 function say(msg,time=5){$('caption').textContent=msg;$('caption').style.opacity=1;stamp=t+time}
 function chapter(){
- $('number').textContent=['I   /   Dawn','II   /   Meridian','III   /   Zenith','IV   /   Corona'][stage];
- $('name').textContent=['The Sun Thread','The Countermarch','The Falling Sky','The Last Eclipse'][stage];
+ $('number').textContent=text.phases[stage];
+ $('name').textContent=text.chapters[stage];
  $('chapter').style.opacity=1;stageTime=t
 }
 function power(){
@@ -131,9 +133,9 @@ function onDeck(d,x,z){
 function riding(d){return onDeck(d,px,pz)}
 function goStage(j){
  stage=j;chapter();power();save();overview=false;stopTravel();
- if(j===1)say('Two wheels turn in opposite directions.',5.3);
- if(j===2)say('Hold one wheel. Let the other two turn.',5.8);
- if(j===3)say('Walk into the heart of the eclipse.',5.3);
+ if(j===1)say(text.opposite,5.3);
+ if(j===2)say(text.holdOne,5.8);
+ if(j===3)say(text.eclipse,5.3);
 }
 function lock(){
  return stage===0&&pz< -2.9&&px>11&&iris.opened||stage===1&&pz< -27&&moon.opened||stage===2&&abs(px)<1.5&&pz< -63.6&&sunGate.opened
@@ -168,15 +170,15 @@ function progress(){
  if(s.star.visible&&dist(s.x,s.z)<1.52){
  discoveries|=1<<stage;s.star.visible=false;sound.bell(440);sound.bell(659.25,.22);sound.bell([880,987.77,1174.66][stage],.51);
  finds[stage].found=t;
- say(['I   ·   A star remembers the sea.','II   ·   A star remembers the wind.','III   ·   A star remembers your name.'][stage],4.51);
+ say(text.memories[stage],4.51);
  save()
  }}
- if(!guided&&stage===0&&pz<8.6&&!turns){guided=1;say(mobile?'Turn the bridge with the two arcs.':'Wind the bridge with Q or E.',5)}
+ if(!guided&&stage===0&&pz<8.6&&!turns){guided=1;say(mobile?text.turnTouch:text.turnKeys,5)}
  if(stage===1&&!braked&&held()){
- braked=true;say('Your weight holds this wheel still.',4.8)
+ braked=true;say(text.braked,4.8)
  }
  if(t-stageTime>8)$('chapter').style.opacity=.62;
- if(stage===1&&t-stageTime>6.6&&guided<2&&t>stamp){guided=2;say(mobile?'Tap the eye to see both wheels.':'Space reveals the whole mechanism.',4.7)}
+ if(stage===1&&t-stageTime>6.6&&guided<2&&t>stamp){guided=2;say(mobile?text.overviewTouch:text.overviewKeys,4.7)}
 }
 function endingScene(){
  ending+=dt;rise=smooth((ending-.8)/5.7);wind+=dt*(1-rise)*1.5;
@@ -215,8 +217,8 @@ function advance(){
  if(a>=1){
  for(let d of q.list){d.k=mod(d.k+q.sign*(d.dir||1));d.g.rotation.y=-d.k*H;d.g.position.y=0}
  turn=null;power();
- if(gates[stage].opened){sound.bell(293.66);sound.bell(440,.35);say(stage===0?'Follow the thread through the arch.':'The rings are awake. Cross the arch.')}
- else if(stage===1&&!braked)say('Stand at the center to hold a wheel.',4.6)
+ if(gates[stage].opened){sound.bell(293.66);sound.bell(440,.35);say(stage===0?text.thread:text.rings)}
+ else if(stage===1&&!braked)say(text.brakeHint,4.6)
  }
 }
 const angle=(a,b)=>atan2(sin(b-a),cos(b-a));
@@ -245,7 +247,7 @@ function travel(x,z){
  if(free){prev[j]=i;queue.push(j)}
  }}
  stopTravel();
- if(prev[dest]<0){say('The path is broken.',2);return}
+ if(prev[dest]<0){say(text.gap,2);return}
  for(let j=dest;j;j=prev[j])route.unshift(points[j]);
  auto=route.shift();
 }
@@ -321,7 +323,7 @@ function world(){
  for(let i=0;i<moteRing.length;i++)moteRing[i].visible=dials[i]===fixed;
  if(fixed)sound.bell(392,0,.043);previousHold=fixed
  }
- $('mode').textContent=turn?'Turning':fixed?'Brake':'Wind';
+ $('mode').textContent=turn?text.turning:fixed?text.fixed:text.turn;
  $('turns').classList.toggle('held',!!fixed);
  sound.update(t,stage,Math.hypot(vx,vz)*dt,turn,roll);
  }
@@ -418,8 +420,8 @@ function begin(){
  $('title').style.opacity=0;$('title').style.pointerEvents='none';$('begin').disabled=true;setTimeout(()=>$('title').hidden=true,850);$('hud').hidden=false;
  if(resume&&resume.stage>=0&&resume.stage<=3){
  discoveries=resume.discoveries;turns=resume.turns;reset(resume.stage);
- fade=1;say('The observatory remembers.',3)
- }else{chapter();say(mobile?'Walk with the left circle. Drag to look.':'WASD to walk  ·  Drag to look  ·  Q / E to wind',6)}
+ fade=1;say(text.loaded,3)
+ }else{chapter();say(mobile?text.walkTouch:text.walkKeys,6)}
 }
 function leaveMenu(){
  $('menu').hidden=true;paused=false;sound.pause(false);last=performance.now()
@@ -435,97 +437,97 @@ function showMenu(page='pause'){
  if(page==='pause'||page==='home'||page==='end')button('EIDOLON   ·   I   II   III',()=>{location.hash='';location.reload()},'caps');
  if(journey.live){
  const j=journey,l=j.l,mem=levels.filter((n,i)=>j.data.found>>i&1);
- label('div',mem.length+' / 6   ·   Echoes','caps');
+ label('div',mem.length+text.echoes,'caps');
  if(page==='home'){
- label('h2',mem.length===6?'Every name, a star.':'The second sunrise');
- label('p',mem.length===6?'The keepers are still here. Every night, they light the road for someone walking home.':'The second sun was a lantern. Someone on the far side has answered.');
- button('Stay at sunrise',leaveMenu,'word');button('Visit a passage',()=>showMenu('map'));button('The original journey',back);return
+ label('h2',mem.length===6?text.names:text.dawn);
+ label('p',mem.length===6?text.keepers:text.reply);
+ button(text.stay,leaveMenu,'word');button(text.visit,()=>showMenu('map'));button(text.original,back);return
  }
  if(page==='map'){
- label('h2','Passages');let deck=label('div','','index');
+ label('h2',text.levels);let deck=label('div','','index');
  levels.forEach((n,i)=>{
  if(i>j.data.reached)return;
  let b=button((i+1)+'   '+n.name+(j.data.found>>i&1?'  ✦':''),()=>chapterTwo(i,true));
  deck.append(b)
- });label('p','Choose a passage to enter at its beginning. Your echoes stay with you.');
- button('Return',leaveMenu,'word');return
+ });label('p',text.choose);
+ button(text.back,leaveMenu,'word');return
  }
  if(page==='echo'){
- label('h2','The missing');
+ label('h2',text.missing);
  for(let n of mem)label('p',n.record);
- if(!mem.length)label('p','Six fragments of the keepers’ last star chart lie beyond the path. Follow the floating diamonds.');
- button('Return',leaveMenu,'word');return
+ if(!mem.length)label('p',text.fragments);
+ button(text.back,leaveMenu,'word');return
  }
  label('h2',l.name);
  if(page==='help'){
  label('p',l.clue);
- label('p','Wind the numbered floor beneath you. A gold + moves in the same direction, a − moves in reverse. The eye reveals every stop.');
- label('p',mobile?'Tap a floor or walk with the left circle. Drag to look. Pinch to zoom.':'Click a floor or use WASD. Drag to look, scroll to zoom. Space surveys the route. Q and E turn. Z rewinds. P hides the controls.');
- button('Next move',()=>{let hint=j.hint();leaveMenu();say(hint,7.8)});
- if(l.secret>=0&&!(j.data.found>>j.index&1))button('Find the echo',()=>{let hint=j.hint(l.secret);leaveMenu();say(hint,7)});
- button('Return',leaveMenu,'word');return
+ label('p',text.wheels);
+ label('p',mobile?text.cityTouch:text.cityKeys);
+ button(text.next,()=>{let hint=j.hint();leaveMenu();say(hint,7.8)});
+ if(l.secret>=0&&!(j.data.found>>j.index&1))button(text.find,()=>{let hint=j.hint(l.secret);leaveMenu();say(hint,7)});
+ button(text.back,leaveMenu,'word');return
  }
- button('Resume',leaveMenu,'word');
- if(j.stack.length&&!j.final&&!j.exit)button('Undo last turn',()=>{j.undo();leaveMenu()});
- button('Restart passage',()=>chapterTwo(j.index,true));
- button('Passages',()=>showMenu('map'));
- button('Collected echoes',()=>showMenu('echo'));
- button('Recenter view',()=>{centre();leaveMenu()});
- button(sound.muted?'Sound off':'Sound on',function(){sound.mute();this.textContent=sound.muted?'Sound off':'Sound on'});
- const modes=['Auto','Fine','Low'];
- button('Detail  ·  '+modes[quality],function(){quality=(quality+1)%3;this.textContent='Detail  ·  '+modes[quality];resolution=quality===2?.64:1;shadows(quality===1?2048:1024);resize()});
- button('Return to Part I',back);return
+ button(text.resume,leaveMenu,'word');
+ if(j.stack.length&&!j.final&&!j.exit)button(text.undo,()=>{j.undo();leaveMenu()});
+ button(text.restart,()=>chapterTwo(j.index,true));
+ button(text.levels,()=>showMenu('map'));
+ button(text.collection,()=>showMenu('echo'));
+ button(text.center,()=>{centre();leaveMenu()});
+ button(sound.muted?text.off:text.on,function(){sound.mute();this.textContent=sound.muted?text.off:text.on});
+ const modes=text.quality;
+ button(text.detail+modes[quality],function(){quality=(quality+1)%3;this.textContent=text.detail+modes[quality];resolution=quality===2?.64:1;shadows(quality===1?2048:1024);resize()});
+ button(text.first,back);return
  }
  const count=stars.filter(s=>!s.star.visible).length;
- label('div',count+' / 3   ·   Stars recalled','caps');
+ label('div',count+text.stars,'caps');
  if(page==='end'){
- save(true);label('h2',count===3?'The stars know your name.':'The sun returns.');
- label('p',count===3?'For a moment, every shadow points home.':'Above the clouds, the first day begins.');
- button('Enter Part II',()=>chapterTwo(),'word');button('Stay awhile',()=>{leaveMenu();$('hud').hidden=false;pitch=.32;zoom=12},'word');
- button('Begin again',()=>{reset(0,true);leaveMenu()});return
+ save(true);label('h2',count===3?text.remember:text.sun);
+ label('p',count===3?text.shadow:text.clouds);
+ button(text.enterII,()=>chapterTwo(),'word');button(text.linger,()=>{leaveMenu();$('hud').hidden=false;pitch=.32;zoom=12},'word');
+ button(text.again,()=>{reset(0,true);leaveMenu()});return
  }
  if(page==='restart'){
- label('h2','Return to dawn?');label('p','This clears the current journey and the stars you found.');
- button('Begin again',()=>{reset(0,true);leaveMenu()},'word');button('Keep playing',leaveMenu);return
+ label('h2',text.confirm);label('p',text.clear);
+ button(text.again,()=>{reset(0,true);leaveMenu()},'word');button(text.keep,leaveMenu);return
  }
  if(page==='help'){
  label('h2',$('name').textContent);
- label('p',['Connect the golden line to the arch on the right. Stand on a bridge as it turns to ride it across the void.','Carry light from the right wheel to the left, then to the hanging rings. Stand inside the brass circle to hold a wheel still.','Turn the light through all three wheels. Hold a different center to change which pair moves. The last span leads left to the arch.','Follow the rising steps to the altar.'][stage]);
- label('p',mobile?'Tap a path or use the left circle to walk. Drag to look, pinch to zoom. The eye shows the whole route.':'Walk with WASD or tap a path. Drag to look, scroll to zoom. Space shows the whole route. Q and E wind the wheels.');
- if(stage>0&&stage<3&&stars[stage].star.visible)label('p','A wandering star lies beyond the circuit. Ride a loose end to reach it.');
- if(stage<3)button('Next move',()=>{leaveMenu();say(hint(),8.4)});
- button('Return',leaveMenu,'word');return
+ label('p',text.clues[stage]);
+ label('p',mobile?text.observatoryTouch:text.observatoryKeys);
+ if(stage>0&&stage<3&&stars[stage].star.visible)label('p',text.wander);
+ if(stage<3)button(text.next,()=>{leaveMenu();say(hint(),8.4)});
+ button(text.back,leaveMenu,'word');return
  }
- label('h2','Stillness');
- button('Resume',leaveMenu,'word');
- button('Enter Part II',()=>chapterTwo());button('Field notes',()=>showMenu('help'));button(sound.muted?'Sound off':'Sound on',function(){sound.mute();this.textContent=sound.muted?'Sound off':'Sound on'});
- button('Recenter view',()=>{pitch=.68;yaw=0;overview=false;zoom=16;leaveMenu()});
- button('Restart this passage',()=>{reset(stage);leaveMenu()});button('New journey',()=>showMenu('restart'))
+ label('h2',text.pause);
+ button(text.resume,leaveMenu,'word');
+ button(text.enterII,()=>chapterTwo());button(text.notes,()=>showMenu('help'));button(sound.muted?text.off:text.on,function(){sound.mute();this.textContent=sound.muted?text.off:text.on});
+ button(text.center,()=>{pitch=.68;yaw=0;overview=false;zoom=16;leaveMenu()});
+ button(text.retry,()=>{reset(stage);leaveMenu()});button(text.fresh,()=>showMenu('restart'))
 }
 function hint(){
- if(turn||folded)return 'Let the rings settle.';
- if(stage>=3)return 'Follow the last stair.';
+ if(turn||folded)return text.wait;
+ if(stage>=3)return text.last;
  const beyond=(stage===0&&px< -7)||(stage===1&&px< -7)||(stage===2&&px>7&&pz< -68);
- if(gates[stage].opened&&!beyond)return 'Follow the lit path beyond the arch.';
+ if(gates[stage].opened&&!beyond)return text.exit;
  const ds=active(),n=ds.length,source=ds.findIndex(riding);
- const names=[['first'],['right','left'],['lower left','lower right','upper right']][stage];
+ const names=text.wheelsByStage[stage];
  const ports=stage===1?[[3,1]]:[[1,3],[0,2]];
  const stack=[[ds.map(d=>d.k),source,'']],visited=new Set();
  for(let [k,at,first] of stack){
  let key=k.join('')+':'+at;if(visited.has(key))continue;visited.add(key);
  let yes=(i,p)=>ds[i].ports.includes(mod(p-k[i]));
  let joins=Array.from({length:n-1},(_,i)=>yes(i,ports[i][0])&&yes(i+1,ports[i][1]));
- if((at>=0||!beyond)&&yes(0,2)&&joins.every(Boolean)&&yes(n-1,[1,0,3][stage]))return first||'Walk through the arch.';
+ if((at>=0||!beyond)&&yes(0,2)&&joins.every(Boolean)&&yes(n-1,[1,0,3][stage]))return first||text.arch;
  if(at<0){
  let island=beyond,i=island?n-1:0;
- if(yes(i,island?(stage===2?0:3):2))stack.push([k,i,first||(island?'Return to the nearest wheel.':'Cross to the first wheel.')])
- }else for(let j of [at-1,at+1])if(j>=0&&j<n&&joins[min(j,at)])stack.push([k,j,first||'Walk to the '+names[j]+' wheel.']);
+ if(yes(i,island?(stage===2?0:3):2))stack.push([k,i,first||(island?text.nearest:text.firstWheel)])
+ }else for(let j of [at-1,at+1])if(j>=0&&j<n&&joins[min(j,at)])stack.push([k,j,first||text.walkTo(names[j])]);
  for(let dir of [-1,1])for(let brake of (n>1&&at>=0?[false,true]:[false])){
- let act=stage===0?'Wind the bridge':brake?'Stand on the '+names[at]+' brake':at>=0&&n>1?'Stand on an arm':'Wind all wheels';
- stack.push([ds.map((d,j)=>mod(k[j]+(brake&&j===at?0:dir*(d.dir||1)))),at,first||act+'  ·  '+(dir<0?'Turn left':'Turn right')])
+ let act=stage===0?text.bridge:brake?text.hold(names[at]):at>=0&&n>1?text.arm:text.all;
+ stack.push([ds.map((d,j)=>mod(k[j]+(brake&&j===at?0:dir*(d.dir||1)))),at,first||act+'  ·  '+(dir<0?text.left:text.right)])
  }
  }
- return 'Ride a turning arm back toward the thread.'
+ return text.ride
 }
 function suspended(){for(let key in keys)keys[key]=false;stick.x=stick.y=0;$('stick').firstChild.style.transform=''}
 function toggleOverview(){
@@ -535,8 +537,8 @@ function toggleOverview(){
 }
 $('pause').onclick=()=>showMenu();$('help').onclick=()=>showMenu('help');$('overview').onclick=toggleOverview;
 $('part').disabled=false;$('part').onclick=()=>chapterTwo();
-$('part').textContent=journey.data.history[journey.data.index]?'Continue Part II':'Enter Part II';
-$('begin').disabled=false;$('begin').textContent=resume?'Resume Part I':'Begin Part I';$('begin').onclick=begin;
+$('part').textContent=journey.data.history[journey.data.index]?text.resumeII:text.enterII;
+$('begin').disabled=false;$('begin').textContent=resume?text.resumeI:text.enterI;$('begin').onclick=begin;
 $('left').onclick=()=>windUp(-1);$('right').onclick=()=>windUp(1);
 addEventListener('keydown',e=>{
  if(e.repeat)return;
@@ -600,6 +602,5 @@ function frame(now){
  adapt=now
  }fpst=now}
  }
- requestAnimationFrame(frame)
 }
-requestAnimationFrame(frame);
+runFrames(frame);

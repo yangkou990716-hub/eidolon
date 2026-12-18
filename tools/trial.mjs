@@ -33,6 +33,13 @@ export function build(){
   if(body.includes('localStorage'))pack[id]=
    'const trialData=new Map(),localStorage={getItem:k=>trialData.get(k)??null,setItem:(k,v)=>trialData.set(k,v),removeItem:k=>trialData.delete(k)}\n'+body
  }
+ const game='./passage.js'
+ for(const [from,to] of [
+  ["this.anim={access,index:", "this.onFieldCommand?.('操作・'+a.label);this.anim={access,index:"],
+  ["if(!a.next){this.note('miss')","if(!a.next){this.onFieldCommand?.('受阻・'+a.label);this.note('miss')"],
+  ["if(old){this.resetTo(old)", "if(old){this.onFieldCommand?.('復原');this.resetTo(old)"],
+  ["this.resetTo(d);this.save();this.say('已還原", "this.onFieldCommand?.('重來');this.resetTo(d);this.save();this.say('已還原"]
+ ])pack[game]=change(pack[game],from,to)
  const id='./interface.js'
  pack[id]=change(pack[id],"if(extra(page,{eyebrow,title,para,go}))return","g.onFieldMenu?.(page)\n if(extra(page,{eyebrow,title,para,go}))return")
  pack[id]=change(pack[id],"if(!preview)g.note('map')","g.onFieldMap?.(preview)\n if(!preview)g.note('map')")

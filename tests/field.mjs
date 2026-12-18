@@ -94,3 +94,16 @@ for(const [name,seconds] of Object.entries({分離輪軸:5,理解連動:5.5,成�
 }
 skip.event('提示',2000,'水斗輪')
 assert.deepEqual(skip.report(2100).事件紀錄,[])
+
+const motion=recorder(0)
+const phase=(t,speed,anim=false,area='庭院')=>motion.frame(t,{...g,speed,anim},area,'自動','橫向','844 × 390')
+phase(0,1);phase(1200,0,true);phase(3500,0)
+motion.interrupt();phase(5000,0);phase(5600,1,false,'花園')
+phase(6000,0,false,'花園');motion.checkpoint(6000);phase(7000,1);phase(8000,1)
+assert.deepEqual(motion.report(8500).分區秒數,[
+ {區域:'庭院',走路:1.2,機關演出:2.3,停留:.6},
+ {區域:'花園',走路:.4,機關演出:0,停留:0}
+])
+assert(!readFileSync('dist/index.html','utf8').includes('onFieldCommand'))
+import {readFileSync} from 'node:fs'
+console.log('Per-region timing excludes pauses and jumps. Production has no recording hooks.')

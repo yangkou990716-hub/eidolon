@@ -45,3 +45,14 @@ export function doorway(batch,min,max){
  for(let j=0;j<lod.length;j+=2)if(lod[j+1]>lod[j])batch.fine.push(lod[j],lod[j+1])
  return batch
 }
+
+// The arch, the glass and the frame sit in different render layers, but
+// need the same opening. Coordinates below are local to the rotating drum.
+export function drumPortals(batch,z=0){
+ for(const dock of [0,12]){
+  doorway(batch,[0,5.42,dock-z-1.85],[17,10.58,dock-z+1.85])
+  // Flare the skylight mouth around the round landing, not just its centre.
+  if(!dock)doorway(batch,[9,5.42,-z-3.1],[16,10.58,-z+3.1])
+ }
+ return batch
+}

@@ -1,5 +1,5 @@
 import {profile,widthOf,steps,pierRadius} from './support.js'
-import {doorway} from './portals.js'
+import {doorway,drumPortals} from './portals.js'
 import {tools,intro} from './navigation.js'
 import {area,options} from './instrument.js'
 import {buildWorkshop} from './workshop.js'
@@ -451,8 +451,7 @@ export function build(){
   polar(16,(a,k)=>b.save(0,0,0,0,a).box(k%4?brass:ink,0,0,10.99,k%4?.23:1.06,1.22,1.67).restore())
   b.restore()
   const z=9*j-1.5
-  for(let dock of [0,12])if(Math.abs(dock-z)<3)
-   doorway(b,[0,5.42,dock-z-1.85],[17,10.58,dock-z+1.85])
+  if(j<2)drumPortals(b,z)
   sight.push(mesh(b,drum,0,0,z))
  }
  polar(8,(a,j)=>{
@@ -466,7 +465,8 @@ export function build(){
   }
  }
  if(j===7){
-  for(let z of [0,12])doorway(b,[-4,-4,z-1.85],[4,4,z+1.85])
+  doorway(b,[-4,-4,-3.1],[4,4,3.1])
+  doorway(b,[-4,-4,10.15],[4,4,13.85])
  }
  let m=mesh(b,drum,-11.51*sin(a),11.51*cos(a),0)
  m.rotation.z=a;sight.push(m)
@@ -478,7 +478,7 @@ export function build(){
  }
  mesh(b,drum)
  b=new Batch();b.save(0,0,0,H);band(b,4.91,56,.42,.74,slate);b.restore()
- for(let d of sides)doorway(b,[d*4.7-1,-2.6,-2],[d*4.7+1,2.6,2])
+ for(let d of sides)doorway(b,[d*4.7-1,-2.6,-2.65],[d*4.7+1,2.6,2.65])
  let rr=mesh(b,railcar);sight.push(rr)
  events.push(s=>rr.rotation.z=-s.inside*PI)
  b=new Batch()

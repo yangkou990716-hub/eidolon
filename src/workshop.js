@@ -61,12 +61,17 @@ export function buildWorkshop(root,nodes){
    const p=weight(s.roll,s.channel)
    ball.position.set(p.x,p.y,.58)
   }
+  // In close-up the miniature is the subject. On foot the same model
+  // can sit directly between the camera and the traveller. Let the usual
+  // corridor cut clear it on approach, without hiding it from other angles.
   if(bridge.visible){
+   bridge.traverse(o=>{o.userData.instrument=!!s.mirror})
    pier.position.set(1.12-1.8*s.brace,.14,-.05)
    span.position.y=.21+.63*s.brace
    bridge.rotation.z=s.mirror*PI
   }
   if(model.visible){
+   model.traverse(o=>{o.userData.instrument=!!s.small})
    arm.rotation.y=s.house*H;arm.position.y=.015+.064*(2-s.rail)
    pin.position.set(.82,.22,.44*s.latch)
   }
@@ -87,7 +92,7 @@ export function buildWorkshop(root,nodes){
   cam.position.lerp(target.clone().add(delta.applyQuaternion(frame)),amount)
   cam.up.copy(up);cam.lookAt(look.lerp(target,amount));cam.updateMatrixWorld()
  }
- for(const part of [rack,bridge,model])part.traverse(o=>{o.userData.instrument=true})
+ rack.traverse(o=>{o.userData.instrument=true})
  const ghost=new Batch().cyl(water,0,.69,0,.45,1,12,.21)
   .ball(water,0,1.42,0,.3).hoop(light,0,1.42,0,.4,.034,0)
   .hoop(ivory,0,.18,0,.47,.038).bake(root)

@@ -67,6 +67,13 @@ const home=checkpoint((s,id)=>id==='a')
 loadSave({...home,at:'o'})
 assert(path(g.edges,'o','a'))
 g.cross('a');check('home')
+if(!process.env.SIGNAL_BASELINE){
+ // Old saves can be back on the hinge before the sun pin is set.
+ const away={...home,at:'o',stack:[...home.stack,{s:home.s,at:'a',count:home.count}]}
+ assert(knownSignals(away).includes('home'))
+ assert(!knownSignals({...home,at:'o'}).includes('home'))
+ loadSave(away);g.cross('a');check(undefined)
+}
 loadSave(home)
 assert.equal(g.memories.length,0);await shot('home')
 act(0)
@@ -76,6 +83,23 @@ const summit={...g.saved,at:'end'}
 loadSave(summit)
 assert(g.ending>0&&!g.won);check(undefined)
 await shot('dawn')
+if(!process.env.SIGNAL_BASELINE){
+ // Sample the two lifts and the two replies on the real scene graph.
+ const {lanterns}=await load('living.js'),{T}=await load('world.js')
+ const nodes=Object.fromEntries(['a','out','bolt','end','b','o','k','e','j'].map(id=>[id,new T.Group()]))
+ const update=lanterns(nodes)
+ const [post,keeper]=nodes.end.children
+ const arm=keeper.children.at(-1),lens=post.children.at(-1)
+ function sample(ending,reduce=false){
+  update({s:g.s,prefs:{reduce},ending})
+  return [arm.rotation.z>.5,lens.scale.y>1.1]
+ }
+ for(const t of [.8,2.4])assert.deepEqual(sample(t),[true,false])
+ for(const t of [4.2,5.8])assert.deepEqual(sample(t),[false,true])
+ for(const t of [0,1.6,3.2,5,6.6,10])assert.deepEqual(sample(t),[false,false])
+ for(const t of [.8,4.2])assert.deepEqual(sample(t,true),[false,false])
+ assert(keeper.visible&&lens.visible)
+}
 tick(330);assert(g.won)
 if(!process.env.SIGNAL_BASELINE){
  g.prefs.reduce=false

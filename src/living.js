@@ -360,29 +360,42 @@ export function lanterns(nodes){
  const water=new Batch().cyl(0x237c82,0,0,0,.76,.014,32)
  water.rim(0x8de8d9,0,.01,0,.72,.025,.017,32)
  const mirror=water.bake(nodes.k,1.05,.143,-.86)
- glints.bake(mirror,0,.028,0)
+ const reflection=glints.bake(mirror,0,.028,0)
  for(const d of sides)halo(mirror,d*.19,.05,0,1.32,flame,.9)
  const pool=glints.bake(nodes.e,.73,.246,-.33)
  const pipe=new Batch().rim(wick,0,0,0,1.64,.096,.04,48)
   .rim(wick,0,0,0,1.9,.073,.03,48).bake(nodes.j,0,.14,0)
- const lamps=[home,east,echo,dusk,dawn]
+ // Each crest coincides with one bell. Only the responding light moves.
+ const pair=(t,period)=>t>0&&t<2*period?sin(t*PI/period)**2:0
+ function shine(lamp,strength){
+  lamp.lens.scale.setScalar(1+.38*strength)
+  lamp.glow.material.opacity=.62+.38*strength
+ }
  return g=>{
   const s=g.s,lit=g.s.water===2,age=g.reply?g.time-g.reply.at:Infinity
   const power=flow(s).power
-  const pulse=!g.prefs.reduce&&age>.26&&age<1.28?Math.max(0,sin((age-.26)*TAU/.51)):0
+  const pulse=g.prefs.reduce?0:pair(age-.165,.51)
+  const cue=g.reply?.key
   firstSteps.visible=tracks.visible=!!(s.roll===2&&s.claw&&(!s.study||s.channel)&&!s.final&&!g.anim?.delta?.roll)
   mirror.visible=pool.visible=power
+  const shimmer=cue==='mill'?pulse:0
+  reflection.scale.setScalar(.74+.66*shimmer)
+  pool.scale.setScalar(.74+.66*shimmer)
   pipe.visible=lit
   pipe.scale.setScalar(1+(g.reply?.key==='pipe'?pulse*.16:0))
   pool.position.z=-.33+(g.prefs.reduce?0:.075*sin(g.time*2.5))
   home.lens.visible=!!s.link
   echo.pivot.visible=east.lens.visible=!!s.shutter
   keeper.visible=dusk.lens.visible=dawn.lens.visible=!!s.final
-  const wave=g.ending&&!g.prefs.reduce&&g.ending<3.2?sin(g.ending*PI/1.6)**2:0
+  const elapsed=g.prefs.reduce?0:g.ending
+  const wave=pair(elapsed,1.6)
+  shine(home,cue==='home'?pulse:0)
+  shine(east,cue==='window'?pulse:0)
+  shine(echo,cue==='window'?pulse:0)
+  shine(dusk,wave)
+  shine(dawn,pair(elapsed-3.4,1.6))
   arm.rotation.z=.34+wave*.86
   dusk.pivot.rotation.z=-arm.rotation.z
   dusk.pivot.position.set(.68-.79*sin(arm.rotation.z),-.79*cos(arm.rotation.z),0)
-  dawn.lens.scale.y=1+wave*.25
-  for(const lamp of lamps)lamp.glow.material.opacity=.86+pulse*.4
  }
 }

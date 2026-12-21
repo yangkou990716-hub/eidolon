@@ -27,7 +27,7 @@ export function ground(poses,edges,nodes,state){
   const solids=nodes[id].userData.solids.filter(o=>!o.active||o.active(state)).map(({x,z,r})=>
     ({x:c*x+s*z,z:c*z-s*x,rr:(r+radius)**2}))
   const tiny=state.small&&(id==='room'||id==='pin')
-  floors[id]={p,co,si,solids:tiny?[]:solids,lanes:[],rr:tiny?.64**2:(pierRadius(id)-radius-.02)**2}
+  floors[id]={p,co,si,tiny,solids:tiny?[]:solids,lanes:[],rr:tiny?.64**2:(pierRadius(id)-radius-.02)**2}
  }
  for(const [i,j,kind] of edges){
   const lane=profile(poses[i],poses[j],kind)
@@ -45,6 +45,8 @@ export function locate(floors,id,q){
  const f=floors[id],{p,co,si}=f
  const x=(q.x-p.x)*co+(q.y-p.y)*si,z=q.z-p.z
  const lift=(q.y-p.y)*co-(q.x-p.x)*si
+ // 圓座側邊不可比短橋寬，否則貼邊直推會卡在接縫。
+ if(f.tiny&&Math.abs(z)>widthOf('model')/2-radius-.05)return
  if(blocked(f,q))return
  if(Math.abs(lift)<epsilon&&x*x+z*z<=f.rr)return [q,id]
  for(const l of f.lanes){

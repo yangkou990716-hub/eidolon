@@ -356,6 +356,9 @@ function toggleSight(parallax=false){
 function refresh(){
  let id=g.at,z=g.s.final?5:zones[id],a=g.anim
  const simple=compactHUD(g),travelling=(simple||intro(g)&&goal(g).stage===5&&!g.route.length)&&!atLanding(g)
+ // The station only changes halfway across a bridge. Retire its device
+ // message at the rim, even if the player immediately turns back.
+ if(travelling&&(notice?.kind==='blocked'||notice?.kind==='result'))notice=null
  const showSurvey=!simple||narrowHUD(innerWidth,innerHeight)
  let k=[id,travelling,showSurvey,g.partner?.mode,g.count,!!a,!!g.ending,!!g.sight,g.survey,g.route.at(-1),g.memories.length,g.prefs.mode,g.prefs.guide].join('/')
  if(changed===k&&lastState===g.s)return
@@ -424,8 +427,13 @@ export function paint(){
  const simple=compactHUD(g)
  const title=simple?'手記 · 任務、圖鑑與提示':goal(g).title
  if($('track').title!==title){$('track').title=title;$('track').setAttribute('aria-label','任務　'+title)}
- const fresh=notice?.s===g.s&&notice.at===g.at&&g.time<=stamp&&(notice.kind!=='ambient'||!simple)
- let {svg,boxes}=g.sight?sightView(g,innerWidth,innerHeight,small(),margin):dial(g,innerWidth,innerHeight,small(),status(),partnerText(g)||(fresh?$('caption').textContent:''),acts,labels,press,margin,fresh&&notice.kind==='blocked')
+ const fresh=notice?.s===g.s&&notice.at===g.at&&g.time<=stamp&&
+  (!simple||notice.kind!=='ambient'&&notice.kind!=='story')
+ const caption=fresh?$('caption').textContent:'',blocked=fresh&&notice.kind==='blocked'
+ // Keep the action and its accessible description. Only the active card
+ // needs to explain the same obstruction while it is on screen.
+ if(simple&&blocked)acts=acts.map(a=>a.blocked===caption?{...a,short:''}:a)
+ let {svg,boxes}=g.sight?sightView(g,innerWidth,innerHeight,small(),margin):dial(g,innerWidth,innerHeight,small(),status(),partnerText(g)||caption,acts,labels,press,margin,blocked)
  for(const control of ['guidebook','help'])$(control).hidden=!boxes.some(([id,x])=>id===control&&x>=0)
  pad.hidden=!boxes.some(([id,x])=>id==='wheelPad'&&x>=0)
  if(!pad.hidden)pad.setAttribute('aria-label',g.at==='room'?'轉動天文臺模型與房屋':['l','d'].includes(g.at)?'切換傳動':'左右拖曳一格預演，放開執行，移出取消')

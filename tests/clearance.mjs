@@ -15,6 +15,32 @@ for(const [id,k] of search(s,'a').list){
  s=a.next
 }
 assert.equal(docks.length,4)
+// Look back over the return lane at minimum zoom. The old diamond crossed
+// the traveller's shoulder and the camera ray, even at a legal position.
+g.resetTo({s:docks.find(s=>s.link),at:'l',count:40})
+g.intro=0;g.manual=true;g.cy=g.yaw=0;g.cp=g.pitch=.09;g.cz=g.zoom=6.2
+g.pos.set(-25.99,0,-49.6)
+assert(g.locate(g.pos.clone()))
+for(let i=0;i<12;i++)g.step(.05)
+const chest=g.foot.clone().addScaledVector(cam.up,.93)
+const sight=new T.Raycaster(chest,cam.position.clone().sub(chest).normalize(),0,chest.distanceTo(cam.position))
+sight.layers.enableAll()
+const solids=g.city.nodes.l.children.filter(m=>m.isMesh&&m.visible)
+assert(!sight.intersectObjects(solids,false).length,'clutch marker obscures return lane')
+// Cross both seams of the inverted platform between the boat and the hub.
+for(const dir of [-1,1])for(const offset of [0,1.09,-1.09,'diagonal']){
+ g.pos.set(-24+dir*4,0,-50+(Number(offset)||0))
+ g.speed=0
+ const code=dir>0?'KeyD':'KeyA'
+ emit('keydown',code)
+ for(let i=0;i<48&&(g.pos.x+24)*dir>-4;i++){
+  if(offset==='diagonal'&&[9,15].includes(i))emit(i===9?'keydown':'keyup','KeyS')
+  g.step(.05)
+  assert(g.locate(g.pos.clone())&&Math.abs(g.pos.y)<1e-6)
+ }
+ emit('keyup',code)
+ assert((g.pos.x+24)*dir<=-4,'clutch traversal stalled: '+g.pos.toArray())
+}
 const key=k=>{emit('keydown',k);emit('keyup',k)}
 for(const [type,w,h] of [['touch',390,844],['mouse',1366,768]]){
  resize(w,h)

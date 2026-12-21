@@ -11,7 +11,7 @@ import {sightView} from './sightView.js'
 import {beginSight,steerSight} from './sighting.js'
 import {T,v,cam,ren,shadows,clamp,H} from './world.js'
 import {Passage} from './passage.js'
-import {sidePath,measure,names,zones,regions,titles,milestone,clues,flow,area,options,demands,initial,workshop,search} from './instrument.js'
+import {sidePath,measure,names,zones,regions,titles,milestone,clues,flow,area,options,demands,initial,workshop,search,modelAligned} from './instrument.js'
 import * as sound from './echo.js'
 const $=id=>document.getElementById(id),small=()=>innerWidth<760||matchMedia('(pointer: coarse)').matches
 let lastState,margin=[0,0,0,0],lastSvg,readout=[],press=-1
@@ -453,6 +453,7 @@ function pins(){
  let order=Object.keys(names).sort((a,b)=>Number(reach.has(b))-Number(reach.has(a)))
  for(let id of order){
   let tag=tags[id];tag.hidden=true
+  if(g.s.small||id==='pin')continue
   if(simple||g.anim||g.ending||g.route.length||g.sight)continue
   if(!all&&(!open.includes(id)||g.speed>.35&&g.at!=='w'))continue
   if(!all&&intro(g)&&g.s.roll===1&&g.s.claw&&(id==='c'||g.at==='o'))continue
@@ -552,8 +553,9 @@ function menu(page='pause',back=null){
      if(q.duet&&!q.link)throw Error()
      if(!Object.hasOwn(names,d.at)||!Object.keys(initial).every(k=>Number.isInteger(q[k])&&q[k]>=0&&q[k]<=(max[k]||1))||q.v8+q.v5+q.v3!==8)throw Error()
      const keys=Object.keys(initial)
+     if(d.at==='pin'&&(!q.small||!modelAligned(q)))throw Error()
      if(q.study){
-      if(q.study!==1||q.mirror&&d.at!=='i'||q.small&&d.at!=='room')throw Error()
+      if(q.study!==1||q.mirror&&d.at!=='i'||q.small&&d.at!=='room'&&d.at!=='pin')throw Error()
       for(const k of Object.keys(workshop)){
        if(!Number.isInteger(q[k])||q[k]<0||q[k]>(k==='lens'?2:1))throw Error()
        keys.push(k)

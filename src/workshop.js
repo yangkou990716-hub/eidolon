@@ -1,5 +1,5 @@
 import {Batch,group,halo,v,H,PI,brass,ink,ivory,gold,light,teal,smooth,clamp} from './world.js'
-import {gardenWater} from './instrument.js'
+import {gardenWater,modelLength} from './instrument.js'
 const water=0x60e7ed
 
 // A channel constrains the ball perpendicular to the walking lane. The
@@ -121,7 +121,7 @@ export function buildWorkshop(root,nodes){
   const waterway=gardenWater(s)
   ring.visible=!!(s.mirror||waterway.inlet)
   river.visible=!!(s.study&&!s.gate&&waterway.aligned&&s.tank===1)
-  model.visible=!!s.study&&id==='room'
+  model.visible=!!s.study&&(id==='room'||id==='pin')
   if(rack.visible){
    const p=weight(s.roll,s.channel)
    ball.position.set(p.x,p.y,.58)
@@ -164,10 +164,14 @@ export function buildWorkshop(root,nodes){
    cam.lookAt(aim);cam.updateMatrixWorld()
   }
   if(!tiny&&!reflection)return
-  const frame=g.frame(),point=(x,y,z)=>v(x,y,z).applyQuaternion(frame).add(g.pos)
-  if(tiny)g.pilot.root.position.lerp(point(-2.85,1.17,-2.85),tiny)
-  const target=tiny?point(-2.85,1.23,-2.85):river.getWorldPosition(v())
-  const delta=tiny?v(1.22,1.85,1.81):v(0,6.4,8.3)
+  const frame=g.frame()
+  const target=tiny?model.getWorldPosition(v()).addScaledVector(up,.18+.16*s.rail):river.getWorldPosition(v())
+  if(tiny){
+   const {x,y,z}=g.p.room
+   const offset=g.pos.clone().sub(v(x,y,z)).multiplyScalar(.65/modelLength)
+   g.pilot.root.position.lerp(target.clone().add(offset),tiny)
+  }
+  const delta=tiny?v(0,1.52,1.62):v(0,6.4,8.3)
   if(cam.aspect<1)delta.multiplyScalar(Math.min(1.65,.69/cam.aspect))
   const amount=g.prefs.reduce?+(tiny+reflection>.5):smooth(tiny+reflection)
   const look=cam.getWorldDirection(v()).multiplyScalar(cam.position.distanceTo(target)).add(cam.position)

@@ -228,7 +228,7 @@ export class Passage{
    this.anim=null;this.count++;this.s=a.next;this.p=a.newp;this.edges=a.e1;this.ground=ground(this.p,this.edges,this.city.nodes,this.s);this.pos.copy(pt(this.p[this.at]))
    this.note('turn:'+JSON.stringify(this.s))
    if(milestone(s)<milestone(this.s))this.progress()
-   if(!this.manual&&this.aimExit&&this.prefs.mode!==2)this.faceTo(this.aimExit)
+   if(!this.s.small&&!this.manual&&this.aimExit&&this.prefs.mode!==2)this.faceTo(this.aimExit)
    const answer=this.replyToLamp()
    this.save();sound.bell([392,293.66,329.63,246.94,440,523.25][zones[this.at]],0,.054)
    const change=forecast(s,this.at,a.index,a.access)
@@ -289,7 +289,7 @@ export class Passage{
   }
  }
  walk(dt){
-  if(this.s.mirror||this.s.small||this.partner?.mode==='ready'){this.route=[];this.speed=0;return}
+  if(this.s.mirror||this.s.small&&!this.ground.room.lanes.length||this.partner?.mode==='ready'){this.route=[];this.speed=0;return}
   let dir=this.input(),speed=clamp(dir.length()),base=this.frame(),auto=this.route.length>0
   // Holding the same stick or key across a tap is one gesture. A fresh
   // push or a change of direction can still interrupt the approach.
@@ -298,7 +298,7 @@ export class Passage{
    else if(this.pending.held?.dot(dir.clone().normalize())>.75)speed=0
    else this.say('已停止靠近，機關未啟動。',2)
   }
-  if(speed>.09){this.pending=null;this.route=[];auto=false;dir.normalize().applyAxisAngle(Y,this.cy).applyQuaternion(base)}
+  if(speed>.09){this.pending=null;this.route=[];auto=false;dir.normalize().applyAxisAngle(Y,this.s.small?0:this.cy).applyQuaternion(base)}
   else if(auto){
    let goal=pt(this.p[this.route[0]]);dir.copy(goal).sub(this.pos)
    if(this.s.final)dir.y=0
@@ -414,7 +414,7 @@ export class Passage{
   const revealFocus=this.camera(dt,q,up)
   this.city.workshop.partner(this)
   this.city.workshop.focus(this,cam,s,up)
-  this.city.trim(revealFocus||this.foot,this.at,this.wide,this.time,a?null:this.destination,!this.live||this.intro>0||a?.kind==='final'||!!revealFocus||this.ending>0,!!revealFocus)
+  this.city.trim(s.small?body.position:revealFocus||this.foot,this.at,this.wide,this.time,a||s.small?null:this.destination,!!s.small||!this.live||this.intro>0||a?.kind==='final'||!!revealFocus||this.ending>0,!!revealFocus)
  }
  camera(dt,q,up){
   let t=this.time,P=cam.aspect<1,a=this.anim

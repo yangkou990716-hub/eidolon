@@ -2,7 +2,7 @@
 // Shrink walkable boundaries and expand obstacles by the traveller's body.
 const radius=.42, H=Math.PI/2
 export const pierRadius=id=>id==='o'?3.38:3.04
-export const widthOf=kind=>kind==='stair'?4.33:kind==='aqua'?3.63:3.14
+export const widthOf=kind=>kind==='model'?2.28:kind==='stair'?4.33:kind==='aqua'?3.63:3.14
 export const steps=28
 export function profile(a,b,kind){
  const roll=a.r*H,co=Math.cos(roll),si=Math.sin(roll)
@@ -26,7 +26,8 @@ export function ground(poses,edges,nodes,state){
   const c=Math.cos(yaw),s=Math.sin(yaw)
   const solids=nodes[id].userData.solids.filter(o=>!o.active||o.active(state)).map(({x,z,r})=>
     ({x:c*x+s*z,z:c*z-s*x,rr:(r+radius)**2}))
-  floors[id]={p,co,si,solids,lanes:[],rr:(pierRadius(id)-radius-.02)**2}
+  const tiny=state.small&&(id==='room'||id==='pin')
+  floors[id]={p,co,si,solids:tiny?[]:solids,lanes:[],rr:tiny?.64**2:(pierRadius(id)-radius-.02)**2}
  }
  for(const [i,j,kind] of edges){
   const lane=profile(poses[i],poses[j],kind)

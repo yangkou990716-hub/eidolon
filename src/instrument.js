@@ -278,7 +278,9 @@ export function code(s,reach){
  return base+'/'+s.channel+s.mirror+s.brace+s.small+s.latch+s.lens+
   (s.link?'':s.pinLeft+''+s.pinMiddle+s.pinRight)
 }
-export function search(s,at,goal=(u)=>u.final,limit=90000){
+const mainGraph={bridges,code,options}
+export function search(s,at,goal=(u)=>u.final,limit=90000,graph=mainGraph){
+ const {bridges,code,options}=graph
  let q=[{s,at}],seen=new Set()
  for(let node of q){
   let {s:u,at:i}=node,e=bridges(u),a=area(e,i),k=code(u,a)
@@ -290,7 +292,7 @@ export function search(s,at,goal=(u)=>u.final,limit=90000){
    return {list,count:seen.size}
   }
   if(seen.size>limit)break
-  for(let j of a)if(!vessels.includes(j))options(u,j).forEach(({next},index)=>{if(next)q.push({s:next,at:j,index,from:node})})
+  for(let j of a)if(graph!==mainGraph||!vessels.includes(j))options(u,j).forEach(({next},index)=>{if(next)q.push({s:next,at:j,index,from:node})})
  }
  return {count:seen.size}
 }

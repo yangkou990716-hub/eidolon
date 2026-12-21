@@ -12,7 +12,7 @@ export const names={
 export const zones=Object.keys(names).reduce((a,id,i)=>(a[id]=i<6?0:i<14?1:i<25?2:i<29?3:i<33?4:id==='end'?5:1,a),{})
 zones.pin=zones.room
 export const modelAligned=s=>!!(s.study&&s.shutter&&s.house===3&&s.rail===2&&s.inside)
-export const modelLength=6
+export const modelLength=6,modelScale=.65/modelLength
 export const initial={roll:0,claw:0,orbit:0,flip:0,gear:1,wheel:1,water:0,lift:0,reverse:0,
  valve:1,slide:0,tank:0,garden:0,gate:0,siphon:0,house:0,inside:0,rail:0,hook:0,shutter:0,return:0,link:0,duet:0,sun:0,final:0,v8:8,v5:0,v3:0}
 // Legacy saves keep their original graph. These fields travel with every

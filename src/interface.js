@@ -355,7 +355,7 @@ function toggleSight(parallax=false){
 }
 function refresh(){
  let id=g.at,z=g.s.final?5:zones[id],a=g.anim
- const simple=compactHUD(g),travelling=(simple||intro(g)&&goal(g).stage===5&&!g.route.length)&&!atLanding(g)
+ const simple=compactHUD(g),travelling=(simple||g.s.small||intro(g)&&goal(g).stage===5&&!g.route.length)&&!atLanding(g)
  const showSurvey=!simple||narrowHUD(innerWidth,innerHeight)
  let k=[id,travelling,showSurvey,g.partner?.mode,g.count,!!a,!!g.ending,!!g.sight,g.survey,g.route.at(-1),g.memories.length,g.prefs.mode,g.prefs.guide].join('/')
  if(changed===k&&lastState===g.s)return

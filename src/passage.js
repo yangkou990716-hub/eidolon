@@ -167,6 +167,7 @@ export class Passage{
  }
  command(index,access){
   if(!this.live||this.anim||this.ending||this.sight)return false
+  if(this.s.small&&this.pos.distanceToSquared(pt(this.p[this.at]))>this.ground[this.at].rr)return false
   if(this.partner&&(this.partner.mode!=='record'||this.at!=='turn')){
    this.say('殘影正在掌管折橋。可先停止合作。',2);return false
   }

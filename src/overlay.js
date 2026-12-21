@@ -1,4 +1,4 @@
-import {zones,names,regions,options,area,path,demands,sidePath} from './instrument.js'
+import {modelScale,zones,names,regions,options,area,path,demands,sidePath} from './instrument.js'
 import {goal,directions,tools,relationships,upName,intro,localModel,compactHUD,atLanding,focusCue,skylightReason,narrowHUD} from './navigation.js'
 import {txt,ring,box,line,poly,symbol,card,head,face,vec,ribbon,pt,ice,gold,cream,amber,ink,dim,glyph} from './chart.js'
 import {readout} from './workshopView.js'
@@ -16,7 +16,7 @@ export function bearing(g,id){
  const point=i=>v(...vec(g.p[i])),center=point(g.at),dest=point(next)
  // On the incoming lane, reach the junction before pointing around a bend.
  if(center.distanceTo(g.pos)>2.6&&center.distanceTo(g.pos)+dest.distanceTo(g.pos)>center.distanceTo(dest)+.35)next=g.at
- const local=point(next).sub(g.pos).applyQuaternion(g.frame().invert()).applyAxisAngle(v(0,1,0),-g.cy)
+ const local=point(next).sub(g.pos).applyQuaternion(g.frame().invert()).applyAxisAngle(v(0,1,0),g.s.small?0:-g.cy)
  const d=Math.hypot(local.x,local.z)
  return {next,x:local.x/(d||1),y:local.z/(d||1),arrived:next===id&&d*d<=(g.ground?.[id]?.rr??2.6**2)+1e-6}
 }
@@ -68,7 +68,12 @@ export function dial(g,W,H,mobile,status,caption,actions,labels,press,margin=[0,
  const y=max(low?7:p?16:22,margin[0]+5),bottom=H-max(p?23:low?12:simple?15:23,margin[2]+5)
  const boxes=[],z=g.s.final?5:zones[g.at],at=g.at
  const safe=(k,x,y,w,h)=>boxes.push([k,round(x),round(y),round(w),round(h)])
- const put=([x,y,z])=>{const d=v(x,y,z).project(cam);return [(1+d.x)*W/2,(1-d.y)*H/2,d.z]}
+ const put=([x,y,z])=>{
+  const d=v(x,y,z)
+  if(g.s.small)d.sub(g.pos).multiplyScalar(modelScale).add(g.pilot.root.position)
+  d.project(cam)
+  return [(1+d.x)*W/2,(1-d.y)*H/2,d.z]
+ }
  const loc=(id,h=.21)=>put(face(g.p[id],0,h,0))
  const visible=([x,y,d])=>Math.abs(d)<1&&x>=-100&&x<W+100&&y>0&&y<H
  const guided=g.prefs.track&&m!==2,leg=guided&&!g.anim&&!g.ending?directions(g):null
@@ -130,7 +135,7 @@ export function dial(g,W,H,mobile,status,caption,actions,labels,press,margin=[0,
     if(visible(A)&&visible(B))o+=drive(A,B,millGap,reduced,t)
     else if(visible(A))o+=seal(A)
     else if(visible(B))o+=seal(B)
-   }else for(let [a,b,,active] of relationships(g))if(visible(loc(a))&&visible(loc(b))&&(reach.has(a)||reach.has(b)))o+=ribbon(loc(a),loc(b),active?ice:dim,active,!reduced)
+   }else if(!g.s.small)for(let [a,b,,active] of relationships(g))if(visible(loc(a))&&visible(loc(b))&&(reach.has(a)||reach.has(b)))o+=ribbon(loc(a),loc(b),active?ice:dim,active,!reduced)
    for(let i of reach){
     const av=options(g.s,i)
     if(!visible(loc(i)))continue
@@ -139,7 +144,7 @@ export function dial(g,W,H,mobile,status,caption,actions,labels,press,margin=[0,
     if(av.length&&i!==g.at){let d=loc(i,.82);o+=symbol(d[0],d[1],c,7)}
    }
   }
-  if(!pr&&aim&&!aim.arrived)o+=loop(aim.next,2+beat*.28,at==='w'&&aim.next==='c'?ice:gold)
+  if(!g.s.small&&!pr&&aim&&!aim.arrived)o+=loop(aim.next,2+beat*.28,at==='w'&&aim.next==='c'?ice:gold)
   // A paired diamond identifies a usable dock among the brass wheels.
   // Only mark a platform when it is physically connected to the boat.
   if(!simple&&showWheels&&at==='n'&&!pr){
@@ -164,15 +169,15 @@ export function dial(g,W,H,mobile,status,caption,actions,labels,press,margin=[0,
    }
   }
   const change=pr&&!pr.blocked?pr:recent
-  if(change){
+  if(change&&!g.s.small){
    const point=(i,old=false)=>put(face((old?change.old:change.p)[i],0,.24,0))
    const link=(a,b,c,w,dash='')=>{
     if(Math.abs(a[2])>=1||Math.abs(b[2])>=1)return ''
     return line(a,b,ink,w+2,dash,.64)+line(a,b,c,w,dash)
    }
    if(recent&&change.id!=='c'){
-    for(const i of recent.affected)o+=loop(i,2.54+.19*beat,ice)
-    for(const [i,j] of recent.removed)o+=link(point(i,true),point(j,true),'#ff917f',3,'6 7')
+    for(const i of recent.affected)if(i!=='pin')o+=loop(i,2.54+.19*beat,ice)
+    for(const [i,j] of recent.removed)if(j!=='pin')o+=link(point(i,true),point(j,true),'#ff917f',3,'6 7')
     for(const [i,j] of recent.added)o+=link(point(i),point(j),ice,4+beat)
    }
    // The hook has a physical chain and a close-up. Its abstract
@@ -186,8 +191,9 @@ export function dial(g,W,H,mobile,status,caption,actions,labels,press,margin=[0,
   }
   o+='</g><g>'
   if(pr){
-   if(!pr.blocked){
+   if(!pr.blocked&&!g.s.small){
     for(let i of pr.affected){
+     if(i==='pin')continue
      const u=put(vec(pr.p[i])),f=put(vec(g.p[i]))
      if(!visible(u))continue
      let ghost=Array.from({length:12},(_,j)=>put(face(pr.p[i],cos(j*PI/6)*2.87,.27,sin(j*PI/6)*2.87)))
@@ -199,6 +205,7 @@ export function dial(g,W,H,mobile,status,caption,actions,labels,press,margin=[0,
     }
     for(let [a,b] of pr.removed)if(visible(loc(a))&&visible(loc(b)))o+=line(loc(a),loc(b),'#fd8674',4,'6 7')
     for(let [a,b] of pr.added){
+     if(b==='pin')continue
      let u=put(vec(pr.p[a])),d=put(vec(pr.p[b]))
      if(Math.abs(u[2])<1&&Math.abs(d[2])<1)o+=trail(u,d,ice,5)
     }

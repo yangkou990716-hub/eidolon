@@ -2,7 +2,7 @@
 // Shrink walkable boundaries and expand obstacles by the traveller's body.
 const radius=.42, H=Math.PI/2
 export const pierRadius=id=>id==='o'?3.38:3.04
-export const widthOf=kind=>kind==='model'?2.28:kind==='stair'?4.33:kind==='aqua'?3.63:3.14
+export const widthOf=kind=>kind==='model'?2.1:kind==='stair'?4.33:kind==='aqua'?3.63:3.14
 export const steps=28
 export function profile(a,b,kind){
  const roll=a.r*H,co=Math.cos(roll),si=Math.sin(roll)
@@ -59,6 +59,12 @@ export function locate(floors,id,q){
   if(Math.abs(gap)>(stair?.10:epsilon))continue
   if(blocked(floors[id===a.id?b.id:a.id],q))continue
   q.x+=si*gap;q.y-=co*gap
+  // 短橋中央不是存檔點。雙腳走進另一端的站位才切換操作與復原位置。
+  if(l.kind==='model'){
+   const other=id===a.id?b:a
+   const gap=id===a.id?distance-along:along
+   return [q,gap*gap+side*side<=floors[other.id].rr?other.id:id]
+  }
   return [q,along>distance*.5?b.id:a.id]
  }
 }

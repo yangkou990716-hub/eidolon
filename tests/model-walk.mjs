@@ -120,3 +120,18 @@ for(const latch of [0,1]){
  assert.deepEqual(g.s,{...s,latch})
 }
 console.log('模型短橋雙向觸控、取消、讀檔及復原',{frames,rays,longest})
+
+// 配重下降前後仍是同一條連線。面向雙穹室，直式觸控一筆進入房間。
+resize(390,844)
+for(const offset of [0,-.22,.22]){
+ start({...s,house:2,rail:1,shutter:0})
+ g.resetTo({...g.snapshot(),at:'bolt'})
+ g.step(.03)
+ await press('放下配重')
+ const stick=$('stick')
+ stick.onpointerdown({pointerId:5,clientX:54+34*offset,clientY:innerHeight-98})
+ for(let j=0;j<75&&!((g.at==='room')&&atLanding(g));j++)g.step(1/30)
+ stick.onlostpointercapture()
+ assert.equal(g.at,'room')
+ assert.ok(atLanding(g))
+}

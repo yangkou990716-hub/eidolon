@@ -52,6 +52,7 @@ export class Passage{
   this.pending=null;this.aimExit=null;this.watch=0;this.odometer=0;this.at=d.at;this.s=d.s;if(!this.s.final)this.won=false;this.count=d.count||0;this.anim=null;this.route=[];this.ending=0;this.done=false
   this.p=poses(this.s);this.edges=bridges(this.s);this.ground=ground(this.p,this.edges,this.city.nodes,this.s);this.pos=pt(this.p[this.at]);this.face=0;this.speed=0
   this.wide=0;this.survey=false;this.phase=this.s.final;this.focus.copy(this.pos);this.centre(true)
+  if(this.at==='bolt'&&this.s.shutter&&this.s.hook===2)this.faceRoom(1)
  }
  ringPair(pitch){
   sound.bell(pitch,.42,.072)
@@ -122,6 +123,12 @@ export class Passage{
   if(elapsed>(level===2?42:110)||this.mistakes>=(level===2?2:3)&&elapsed>9)this.offer=true
  }
  dismiss(){this.progress();this.cooldown=this.time+80}
+ // 交叉繞索把配重和房間一起帶走，兩者始終相連，不能等新橋事件才轉向。
+ faceRoom(t){
+  const start=this.anim?.sy??0
+  this.cy=this.yaw=start+angle(start,PI)*t
+  this.cp=this.pitch=mix(this.anim?.sp??.51,.77,t)
+ }
  faceTo(id){
   let target=pt(this.p[id]).sub(this.pos).applyQuaternion(this.frame().invert())
   if(Math.hypot(target.x,target.z)<.03){this.centre();return}
@@ -214,6 +221,8 @@ export class Passage{
   let u=a.fraction=clamp((a.age+=dt)/a.duration),final=a.kind==='final'
   let q=clamp((u-(a.duration===6.3?.23:.145))/(final?.636:.66))
   let f=a.ease=.49*smooth(q)+.51*q**3*(10-15*q+6*q*q)
+  if(a.kind==='swing'&&this.at==='bolt'&&!this.manual)
+   this.faceRoom(this.prefs.reduce?+(u>.8):smooth((u-.45)/.43))
   let p=interpolate(s,a,f,u)
   if(a.kind==='duet'&&u>=.32&&!a.chord){
    a.chord=true;sound.bell(329.63);sound.bell(493.88,.35)
@@ -330,6 +339,12 @@ export class Passage{
    if(!j)continue
    let lane=pt(this.p[j]).sub(pt(this.p[this.at])).normalize(),w=lane.dot(dir)
    if(Math.abs(w)>.38){r=this.locate(this.pos.clone().addScaledVector(lane,d*w));if(r)break}
+  }
+  // 持續推向回程時，沿圓座邊緣滑回橋口，鬆手或反推就停止。
+  if(!r&&!auto&&this.at==='bolt'&&this.s.shutter&&this.s.hook===2&&dir.z>.48){
+   const aim=pt(this.p.room).sub(this.pos)
+   aim.z=Math.min(aim.z,1)
+   r=this.locate(this.pos.clone().addScaledVector(aim.normalize(),d))
   }
   if(!r&&!auto&&this.at==='w'&&!this.s.final)r=this.corner(dir,d)
   if(r){

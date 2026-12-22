@@ -646,6 +646,10 @@ export function build(){
   let glow=i%3===0?halo(chain,.55,0,2.14,1.67,0xffbb4a,.66):null
   linksOn.push({m,glow})
  }
+ const thread=new Batch().box(gold,0,.157,2.98,.16,.032,4.45)
+ for(const k of sides)thread.box(gold,k*.24,.166,1.65,.12,.037,.77,-k*.71)
+ const wayHome=thread.bake(nodes.bolt)
+ events.push(s=>wayHome.visible=!!(s.shutter&&s.hook===2&&s.house===3&&s.rail===2&&s.inside&&!s.small))
  const workshop=buildWorkshop(root,nodes)
  const replyLights=lanterns(nodes)
  let shown,priorAt,lit=0

@@ -46,7 +46,7 @@ if(process.argv.includes('--stations'))console.log(fixtures.map(x=>x.key+': '+na
 
 import {createRequire} from 'node:module'
 import {resolve,join} from 'node:path'
-import {mkdir,writeFile} from 'node:fs/promises'
+import {mkdir,writeFile,readFile} from 'node:fs/promises'
 const arg=k=>process.argv.find(x=>x.startsWith('--'+k+'='))?.split('=').slice(1).join('=')
 const out=resolve(arg('out')||'results/hud')
 const profiles=[[320,568,0,0,0,0],[390,844,47,0,34,0],[430,932,59,0,34,0],[844,390,0,47,21,47],[1366,768,0,0,0,0]]
@@ -64,7 +64,9 @@ async function setup(browser,[width,height,top,right,bottom,left]){
   // Keep browser layout, native fonts, hit testing and Playwright's own RAF untouched.
   window.requestAnimationFrame=fn=>fn.name==='tick'?(window.__hudAudit.frame=fn,0):raf(fn)
  })
- await page.goto(new URL('../dist/index.html',import.meta.url).href)
+ const html=await readFile(new URL('../dist/index.html',import.meta.url))
+ await page.route('http://localhost/',route=>route.fulfill({contentType:'text/html',body:html}))
+ await page.goto('http://localhost/')
  await page.waitForFunction(()=>!document.getElementById('third').disabled)
  await page.locator('#third').click()
  await page.evaluate(async()=>{
@@ -84,9 +86,11 @@ async function setup(browser,[width,height,top,right,bottom,left]){
  return {ctx,page,cdp,insets:actual,native}
 }
 async function arrive(page,f){
- return page.evaluate(f=>{
+ return page.evaluate(({f,layout})=>{
   const a=window.__hudAudit,{ui}=a,{g}=ui
   if(ui.sheet)ui.closeMap();ui.close()
+  // Geometry-only sweep still runs the full HUD, DOM hit tests and map dispatch.
+  if(layout)g.photo=()=>{}
   g.visited=f.visited.slice();g.stack=f.stack;g.memories=[];g.signals=[];g.marks={}
   g.resetTo({at:f.start,s:f.s,count:f.count});g.intro=0;g.won=false;g.time=20;g.savedAt=0
   g.visit(f.start);g.stick=[0,0];g.keys={}
@@ -97,9 +101,11 @@ async function arrive(page,f){
   // At the sun, wait for the epilogue to finish before inspecting normal controls.
   for(let i=0;i<(f.at==='end'?65:4);i++)g.step(.18)
   g.done=false;ui.say('',0);g.centre(true)
-  a.frame(performance.now());g.photo(true);ui.refresh();ui.pins();ui.paint()
+  ui.refresh();ui.pins();ui.paint()
+  for(let j=0;j<26;j++)g.step(.18)
+  a.frame(performance.now());ui.refresh();ui.pins();ui.paint()
   return {from:f.start,to:g.at,method:!arrived?'station-fixture':f.start===f.at?'isolated-fixture':'walk',metres:+g.odometer.toFixed(2)}
- },f)
+ },{f,layout:process.argv.includes('--layout')})
 }
 async function openPanel(page,name){
  await page.evaluate(name=>{
@@ -115,8 +121,8 @@ async function openPanel(page,name){
  },name)
 }
 async function run(){
- const {chromium}=createRequire(import.meta.url)('playwright')
- const browser=await chromium.launch({executablePath:process.env.CHROMIUM_PATH||undefined,args:['--use-gl=angle','--use-angle=swiftshader','--enable-unsafe-swiftshader','--no-zygote']})
+ const {chromium}=createRequire(import.meta.url)('playwright-core')
+ const browser=await chromium.launch({executablePath:process.env.CHROMIUM_PATH||'/usr/bin/chromium',args:[process.argv.includes('--wasm')?'--disable-webgl':'--use-gl=angle','--use-angle=swiftshader','--enable-unsafe-swiftshader','--no-zygote']})
  try{
   if(process.argv.includes('--self-test'))return await selfTest(browser)
   for(const profile of profiles){
@@ -294,10 +300,14 @@ async function inspect({page,cdp,size,f,panel,walk,insets,native}){
  for(const y of offsets){
   if(y)await page.evaluate(y=>{document.getElementById('menu').scrollTop=y},y)
   const row=await page.evaluate(audit,{panel,insets})
-  assert(row.textLines>0,`empty ${size} ${f.key} ${panel}`)
+  // A resting station without an action has only the pause icon and joystick.
+  if(panel==='play'&&!row.textLines){
+   assert(await page.locator('#pause').isVisible())
+   assert(row.groups.includes('章名／工具列')&&row.activeCentres>0)
+  }else assert(row.textLines>0,`empty ${size} ${f.key} ${panel}`)
   // Repeated rows at different scroll offsets in the same view only need one example.
   row.findings=row.findings.filter(x=>{const key=[x.type,x.element,x.metric].join('|');if(seen.has(key))return false;seen.add(key);return true})
-  if(row.findings.length){
+  if((row.findings.length&&!process.argv.includes('--layout'))||(panel==='play'&&process.argv.includes('--shots'))){
    const file=f.key+'-'+panel+'-y'+y+'.jpg'
    const {data}=await cdp.send('Page.captureScreenshot',{format:'jpeg',quality:76,fromSurface:true,optimizeForSpeed:true})
    await writeFile(join(dir,file),Buffer.from(data,'base64'));row.shot=size+'/'+file

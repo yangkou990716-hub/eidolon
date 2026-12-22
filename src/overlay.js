@@ -1,7 +1,7 @@
 import {modelScale,zones,names,regions,options,area,path,demands,sidePath} from './instrument.js'
 import {goal,directions,tools,relationships,upName,intro,localModel,compactHUD,atLanding,focusCue,skylightReason,narrowHUD} from './navigation.js'
 import {txt,ring,box,line,poly,symbol,card,head,face,vec,ribbon,pt,ice,gold,cream,amber,ink,dim,glyph} from './chart.js'
-import {readout} from './workshopView.js'
+import {readout,sunDial} from './workshopView.js'
 import {wheels,opening} from './guide.js'
 import {cam,v,clamp} from './world.js'
 
@@ -85,7 +85,7 @@ export function dial(g,W,H,mobile,status,caption,actions,labels,press,margin=[0,
  const inspectMill=watch&&(['e','door'].includes(g.inspect||at)||(g.inspect||at)==='i'&&(!g.s.study||g.s.gate))
  const millGap=inspectMill&&skylightReason(g.s,'i','door')
  const showWheels=near&&guided&&!ob.stage&&!watch&&!g.survey&&!g.anim&&!g.ending&&['n','l','u','p','j','d'].includes(at)
- const instrument=near&&(!simple||guided||at==='room'&&!g.s.small)&&g.s.study&&!g.anim&&!g.ending&&!g.survey&&!watch&&readout(pr?.next||g.s,g.prefs.reduce&&at==='c'&&g.s.claw?'o':at,left,y+(low?99:106),min(320,right-left),g.city.workshop.observatory,!!pr?.next)
+ const instrument=near&&(!simple||guided||at==='room'&&!g.s.small||at==='o'&&g.s.sun)&&g.s.study&&!g.anim&&!g.ending&&!g.survey&&!watch&&readout(pr?.next||g.s,g.prefs.reduce&&at==='c'&&g.s.claw?'o':at,left,y+(low?99:106),min(320,right-left),g.city.workshop.observatory,!!pr?.next)
  const align=!!g.s.link&&!g.s.final&&!g.anim&&!g.ending
  const recent=(g.result?.id!=='c'||at==='c')&&(!simple||near&&g.result?.id===at)&&!pr&&!watch&&!g.anim&&!g.ending&&g.result&&g.time-g.result.started<7?g.result:null
  const reach=area(g.edges,g.at)
@@ -406,6 +406,13 @@ export function dial(g,W,H,mobile,status,caption,actions,labels,press,margin=[0,
  }
  if(g.anim){
   const {socket,rack,observatory}=g.city.workshop
+  if(g.s.study&&at==='o'&&g.s.sun&&['miss','final'].includes(g.anim.kind)){
+   const miss=g.anim.kind==='miss',t=g.anim.age
+   if(miss||t<1.8){
+    const fall=reduced?1:miss&&t>1.2?clamp((1.8-t)/.6):clamp(t/.72)**2
+    o+=sunDial(g.s,left,y+50,min(320,right-left),fall)
+   }
+  }
   if(g.s.study&&!g.s.small&&((at==='room'&&['house','hinge'].includes(g.anim.kind))||
      (at==='bolt'&&g.anim.kind==='swing'))){
    o+=readout(g.s,'room',left,y+50,min(320,right-left),observatory,false,true)

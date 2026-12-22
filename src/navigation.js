@@ -222,6 +222,7 @@ export function focusCue(g,leg,near){
  const walk=(label,target=leg?.target)=>({kind:'walk',label,target})
  const use=label=>({kind:'use',label})
  const block=label=>({kind:'blocked',label})
+ if(near&&at==='o'&&s.study&&s.sun&&!s.final)return use('哪條導軌能扣住日銷？')
  if(near&&at==='hub'&&s.study&&!s.link)return use('三銷全落接橋　'+pinReading(s))
  if(!leg)return {kind:'journal',label:'任務、圖鑑與提示'}
  if(s.small&&modelAligned(s)){

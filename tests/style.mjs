@@ -120,7 +120,7 @@ try {
         return {jpeg,triangles,calls,bytes:[...textures.values()].reduce((a,b) => a+b,0)}
       }
     }, {s,count,at,yaw,pitch,lens})
-    for (const [label,scale] of [['遠景',1.8],['中景',1],['近景',.48]]) {
+    for (const [label,scale] of [['遠景',at === 'n' ? 1.35 : 1.8],['中景',1],['近景',.48]]) {
       const name = regions[i]+'-'+label
       const {jpeg,triangles,calls,bytes} = await page.evaluate(k => window.capture(k),scale)
       assert([triangles,calls,bytes].every(n => Number.isSafeInteger(n) && n > 0))

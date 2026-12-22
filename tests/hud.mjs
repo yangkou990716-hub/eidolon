@@ -132,7 +132,104 @@ async function run(){
   }
  }finally{await browser.close()}
 }
-async function inspect({page}){
+
+// Executed inside Chromium. Transparent SVG hit proxies are intentionally interactive;
+// text is read from the painted SVG/HTML only, never from the invisible proxy captions.
+function audit({panel,insets:S}){
+ const menu=['pause','journal','timing'].includes(panel),root=document.querySelector(menu?'#menu':panel==='map'?'#mapPane':'#hud')
+ const isScroll=menu&&root.scrollHeight>root.clientHeight+1
+ const $=(sel,node=root)=>[...node.querySelectorAll(sel)],rnd=n=>+n.toFixed(1)
+ const rect=r=>({l:r.left,t:r.top,r:r.right,b:r.bottom}),vp={l:0,t:0,r:innerWidth,b:innerHeight}
+ const intersect=(a,b)=>({l:Math.max(a.l,b.l),t:Math.max(a.t,b.t),r:Math.min(a.r,b.r),b:Math.min(a.b,b.b)})
+ const area=a=>a.r>a.l&&a.b>a.t,fmt=a=>Object.values(a).map(rnd).join(',')
+ const intersection=(a,b)=>area(intersect(a,b))
+ const findings=[],groups=new Set(),hits=[]
+ const push=(type,element,metric,box)=>findings.push({type,element,metric,box:fmt(box)})
+ const active=b=>b.checkVisibility()&&!b.disabled&&getComputedStyle(b).pointerEvents!=='none'
+ const hit=(b,x,y)=>{const e=document.elementFromPoint(x,y);return b===e||b.contains(e)}
+ for(const [i,b] of $('button,[role=button],#stick,summary').entries()){
+  const r=rect(b.getBoundingClientRect()),visible=intersect(r,vp)
+  if(!active(b)||!area(visible))continue // includes deliberately parked (-120,-80) hit proxies
+  const w=r.r-r.l,h=r.b-r.t,label=(b.id?'#'+b.id+' ':'')+(b.ariaLabel||b.textContent.trim()||b.id)
+  // For a scrollable menu compare intrinsic height, not the partial slice while scrolling.
+  const dw=visible.r-visible.l,dh=isScroll?h:visible.b-visible.t
+  if(dw<43.99||dh<43.99)push('touch',label+' ['+i+']',rnd(dw)+'×'+rnd(dh),r)
+  if(b.id==='stick'||hit(b,(visible.l+visible.r)/2,(visible.t+visible.b)/2))hits.push([b,r])
+  if(panel==='play'){
+   const group=b.closest('#controls')||b.id==='chapter'?'章名／工具列':b.closest('#dock')?'站上動作列':
+    b.closest('#pins')?'方向標記':({track:'任務卡',stick:'搖桿',observe:'觀察',wheelPad:'機關儀表'})[b.id]||label
+   groups.add(group)
+  }
+ }
+ if(panel==='play'){
+  // Passive readouts/captions that have no matching control, not decorative lines or glyphs.
+  for(const b of $('#glass svg > rect')){
+   const r=rect(b.getBoundingClientRect()),h=r.b-r.t,w=r.r-r.l
+   if(h<28||h>100||w<70||!intersection(r,vp))continue
+   const lines=$('#glass svg > text').filter(t=>{const q=rect(t.getBoundingClientRect());return (q.l+q.r)/2>r.l&&(q.l+q.r)/2<r.r&&(q.t+q.b)/2>r.t&&(q.t+q.b)/2<r.b})
+   if(lines.length&&!hits.some(([,q])=>intersection(r,q)))groups.add('讀數／提示：'+lines.map(x=>x.textContent).join(' '))
+  }
+  if(groups.size>3)push('hud',[...groups].join('、'),groups.size+' 組（上限 3）',vp)
+ }
+ const lines=[],canvas=document.createElement('canvas').getContext('2d'),safe={l:S.left,t:S.top,r:innerWidth-S.right,b:innerHeight-S.bottom}
+ const add=(node,label,id,r,scrollable)=>{
+  const clip=node.closest('[clip-path]')?.getAttribute('clip-path')?.match(/#([^)]+)/)?.[1]
+  let box=r
+  if(clip){
+   const q=document.getElementById(clip)?.querySelector('rect')
+   if(q){const mx=node.getScreenCTM(),n=q.getBBox(),a=new DOMPoint(n.x,n.y).matrixTransform(mx),b=new DOMPoint(n.x+n.width,n.y+n.height).matrixTransform(mx)
+    box=intersect(r,{l:a.x,t:a.y,r:b.x,b:b.y})
+    if(!area(box))return // intentionally outside the map's pan/zoom window
+    if(r.r-box.r+box.l-r.l+r.b-box.b+box.t-r.t>1)push('clip',label+' ['+id+']','SVG '+fmt(box),r)
+   }
+  }
+  if(scrollable&&!intersection(r,vp))return
+  let dx=Math.max(0,safe.l-r.l,r.r-safe.r),dy=Math.max(0,safe.t-r.t,r.b-safe.b)
+  if(scrollable){ // not a defect if the text can be brought into the safe area by scrolling
+   const max=root.scrollHeight-root.clientHeight,now=root.scrollTop
+   if(r.t+now>=safe.t-.5&&r.b-(max-now)<=safe.b+.5&&!node.closest('.bookHead'))dy=0
+  }
+  if(dx>.5||dy>.5)push('safe',label+' ['+id+']','橫 '+rnd(dx)+'／縱 '+rnd(dy)+' px',r)
+  if(area(intersect(box,vp)))lines.push({node,label,id,r:box})
+ }
+ for(const [i,t] of $('svg text').entries()){
+  if(!t.checkVisibility()||!t.getNumberOfChars())continue
+  const st=getComputedStyle(t),label=t.textContent.trim();if(!label)continue
+  canvas.font=st.fontWeight+' '+st.fontSize+' '+st.fontFamily
+  const m=canvas.measureText(t.textContent),p=t.getStartPositionOfChar(0),mx=t.getScreenCTM()
+  const a=new DOMPoint(p.x-m.actualBoundingBoxLeft,p.y-m.actualBoundingBoxAscent).matrixTransform(mx)
+  const b=new DOMPoint(p.x+m.actualBoundingBoxRight,p.y+m.actualBoundingBoxDescent).matrixTransform(mx)
+  if(b.x>a.x&&b.y>a.y)add(t,label,'svg'+i,{l:a.x,t:a.y,r:b.x,b:b.y},false)
+ }
+ if(menu){
+  const walk=document.createTreeWalker(root,NodeFilter.SHOW_TEXT)
+  let n,i=0
+  while(n=walk.nextNode()){
+   const el=n.parentElement;if(el.closest('svg')||!n.textContent.trim()||!el.checkVisibility({opacityProperty:true}))continue
+   const range=new Range();range.selectNodeContents(n)
+   for(const raw of range.getClientRects()){
+    const r=rect(raw);if(!area(r))continue
+    const cx=Math.max(0,Math.min(innerWidth-1,(r.l+r.r)/2)),cy=Math.max(0,Math.min(innerHeight-1,(r.t+r.b)/2))
+    const cover=document.elementFromPoint(cx,cy)?.closest('.bookHead')
+    if(cover&&!cover.contains(el))continue // text scrolling behind opaque sticky header
+    add(el,n.textContent.trim(),'html'+i++,r,isScroll)
+    for(let a=el;a&&a!==root;a=a.parentElement){
+     const s=getComputedStyle(a),c=rect(a.getBoundingClientRect())
+     if((/hidden|clip/.test(s.overflowX)&&(r.l<c.l-1||r.r>c.r+1))||(/hidden|clip/.test(s.overflowY)&&(r.t<c.t-1||r.b>c.b+1)))
+      push('clip',n.textContent.trim(),'祖先 '+a.tagName+' '+fmt(c),r)
+    }
+   }
+  }
+ }
+ for(let i=0;i<lines.length;i++)for(let j=i+1;j<lines.length;j++){
+  const a=lines[i],b=lines[j],over=intersect(a.r,b.r),w=over.r-over.l,h=over.b-over.t
+  if(w>1&&h>1&&intersection(over,vp))push('overlap',a.label+' ['+a.id+'] ↔ '+b.label+' ['+b.id+']',rnd(w)+'×'+rnd(h)+' px',over)
+ }
+ return {findings,groups:[...groups],scroll:root.scrollTop,textLines:lines.length,activeCentres:hits.length}
+}
+
+async function inspect({page,panel,insets}){
  assert.equal(await page.locator('#msg').isVisible(),false)
+ const row=await page.evaluate(audit,{panel,insets});console.log(panel,row.textLines,row.groups.length,row.findings.length)
 }
 if(!process.argv.includes('--stations'))await run()

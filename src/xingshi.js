@@ -9,7 +9,9 @@ export const stations={
  pan:'青銅斗',back:'回齒廊',iris:'缺月盤'
 }
 const H=Math.PI/2
-export const starKey=s=>s.driver==null?'':'/'+Object.keys(starStart).map(k=>s[k]).join('')
+const fields=Object.keys(starStart)
+// Once the notch latches, gear ratios no longer affect any transition.
+export const starKey=s=>s.driver==null?'':s.height===5&&s.notch===3?'/open':'/'+fields.map(k=>s[k]).join('')
 export function stage(s){
  if(s.driver==null||s.lift!==1)return 0
  if(s.driver!==3||s.ring!==1)return 1
@@ -42,4 +44,55 @@ export function starPorts(s,port){
  port('pan','back',k>=5)
  port('back','iris',k>=6&&!s.height)
  port('iris','d',k===7)
+}
+
+// Return true only when the drive replaces a normal station's controls.
+// The two half clutches and the brake work from different physical decks.
+export function starCommands(s,id,cmd){
+ const k=stage(s)
+ if(!k||k===7)return false
+ if(id==='t'){
+  cmd('上升',{},'screw','缺月盤還沒接回逆齒廊。')
+  return true
+ }
+ if(k===1&&id==='d'){
+  cmd('轉星盤',{driver:(s.driver+1)%4,ring:(s.ring+s.ratio)%4},'wheel')
+  cmd('切換大小齒',{ratio:3-s.ratio},'switch')
+ }
+ if(k===2&&id==='rim'){
+  for(const dir of [1,-1]){
+   const hoist=s.hoist+dir,beam=s.beam+dir*s.clutch
+   const stop=hoist<0||hoist>2||beam<0||beam>2
+   cmd(dir>0?'順轉絞盤':'逆轉絞盤',{hoist,beam},'lift',stop?'索已拉到底。換向或分開兩索。':'',dir)
+  }
+  cmd('切換雙索',{clutch:1-s.clutch},'switch')
+ }
+ if(k===3&&id==='saddle'){
+  // The east pawl reverses the one-way escapement. Without it the
+  // arm meets a hard stop just short of the north landing.
+  const dir=s.pawl?-1:1
+  cmd('轉旋臂',{arm:(s.arm+dir+4)%4},'orbit',!s.pawl&&s.arm===1?'棘爪抵住輪齒。外岸有扳柄。':'',dir)
+ }
+ if(k===3&&id==='spoke')cmd('翻棘爪',{pawl:1-s.pawl},'switch')
+ if(k===4&&id==='cistern'){
+  cmd('轉進水閥',{load:s.load+1},'leaf',s.load===3?'斗已裝滿。':'')
+  cmd('轉洩水閥',{load:s.load-1},'leaf',s.load?'':'斗裡沒有水。',-1)
+ }
+ if(k===4&&id==='pan'){
+  cmd('轉煞柄',{drop:s.drop?0:s.load},'lift',s.load?'':'空斗壓不動吊索。',s.drop?-1:1)
+ }
+ if(k===5&&id==='back'){
+  const drum=(s.drum+1)%5,wheel=(s.wheel+(s.reverse?3:2))%4
+  cmd('轉回水盤',{drum,wheel,sluice:+(drum===4&&wheel===3)},'wheel')
+  cmd('翻逆齒',{reverse:1-s.reverse},'switch')
+ }
+ if(k===6&&id==='iris'){
+  for(const dir of [1,-1]){
+   const height=s.height+s.pitch*dir,notch=(s.notch+dir+4)%4
+   cmd(dir>0?'順轉螺桿':'逆轉螺桿',{height,notch},'screw',
+    height<0||height>5?'螺桿已到盡頭。換向或改螺距。':'',dir)
+  }
+  cmd('切換螺距',{pitch:3-s.pitch},'switch')
+ }
+ return id==='d'||id in stations
 }

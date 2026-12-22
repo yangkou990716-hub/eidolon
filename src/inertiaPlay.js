@@ -18,6 +18,65 @@ const dock=$('dock'),stick=$('stick'),menu=$('menu'),held=new Set()
 dock.style.cssText='position:absolute;bottom:var(--bottom);right:12px;display:flex;flex-wrap:wrap-reverse;justify-content:flex-end;max-width:calc(100% - 132px);gap:6px'
 $('meter').style.cssText='position:absolute;left:var(--left);top:calc(var(--top) + 58px);font:14px/1.7 sans-serif;white-space:pre;background:#101b28cf;padding:4px 9px;border-radius:8px'
 let stage,model,last=0,forecast,pressed,layout='',yaw=0,pitch=.92,joyX=0,joyZ=0
+const fingers=new Map(),canvas=$('view'),clamp=T.MathUtils.clamp
+const names={l:'離合臺',d:'逆齒廊',h:'鉸橋',shore:'對岸'}
+function zoom(value){
+  cam.zoom=clamp(value,.8,2.85)
+  cam.updateProjectionMatrix()
+}
+canvas.onwheel=e=>{e.preventDefault();zoom(cam.zoom*Math.exp(-e.deltaY*.001))}
+canvas.onpointerdown=e=>{
+  canvas.setPointerCapture(e.pointerId)
+  fingers.set(e.pointerId,e)
+}
+function separation(){
+  const [a,b]=fingers.values()
+  return Math.max(1,Math.hypot(a.clientX-b.clientX,a.clientY-b.clientY))
+}
+canvas.onpointermove=e=>{
+  const old=fingers.get(e.pointerId)
+  if(!old)return
+  if(fingers.size>1){
+    const distance=separation()
+    fingers.set(e.pointerId,e)
+    zoom(cam.zoom*separation()/distance)
+  }else{
+    yaw-=(e.clientX-old.clientX)*.008
+    pitch=clamp(pitch+(e.clientY-old.clientY)*.006,.4,1.56)
+    fingers.set(e.pointerId,e)
+  }
+}
+canvas.onlostpointercapture=e=>fingers.delete(e.pointerId)
+const focus=new T.Vector3(),p=new T.Vector3()
+function frame(c,s){
+  const follow=clamp((cam.zoom-1)/1.35,0,1)
+  focus.copy(model.discGroup.position).multiplyScalar(follow)
+  cam.position.set(s*Math.cos(pitch),Math.sin(pitch),c*Math.cos(pitch)).multiplyScalar(45).add(focus)
+  cam.lookAt(focus)
+  cam.updateMatrixWorld()
+  for(const [id,port] of Object.entries(model.anchors)){
+    const tag=port.userData.tag
+    port.getWorldPosition(p).project(cam)
+    const x=(1+p.x)*innerWidth/2,y=(1-p.y)*innerHeight/2
+    const side=y>innerHeight*.52?1:-1
+    tag.style.left=clamp(x,37,innerWidth-37)+'px'
+    tag.style.top=(y+side*(2.2*innerWidth*cam.zoom/(cam.right-cam.left)+12))+'px'
+    tag.hidden=stage===1||Math.abs(p.x)>1||Math.abs(p.y)>1||cam.zoom>1.5
+  }
+}
+function showPorts(){
+  const pane=$('pins')
+  pane.hidden=false
+  pane.replaceChildren()
+  for(const [id,port] of Object.entries(model.anchors)){
+    const tag=document.createElement('div')
+    tag.className='pin'
+    tag.style.cssText='white-space:nowrap;pointer-events:none;font:13px sans-serif;color:'+(id==='shore'?'#ffda97':'#60e7ed')
+    tag.textContent=names[id]
+    port.userData.tag=tag
+    pane.append(tag)
+  }
+}
 function resize(){
   const w=innerWidth,h=innerHeight,size=Math.max(30/w,(h>w?32:28)/h)
   renderer.setSize(w,h)
@@ -69,14 +128,14 @@ function pause(){
 }
 $('pause').onclick=pause
 $('undo').onclick=()=>{cancel();game.undo()}
-$('overview').onclick=()=>pitch=pitch===.92?1.56:.92
+$('overview').onclick=()=>{pitch=pitch===.92?1.56:.92;yaw=0;zoom(1)}
 addEventListener('keydown',e=>{
   if(e.repeat)return
   if(e.code==='Escape')return pause()
   if(!menu.hidden)return
   held.add(e.code)
   if(e.code==='KeyZ')$('undo').click()
-  if(e.code==='KeyR'){yaw=0;pitch=.92}
+  if(e.code==='KeyR'){yaw=0;pitch=.92;zoom(1)}
   if(['KeyQ','KeyE','KeyF'].includes(e.code))command(['KeyQ','KeyE','KeyF'].indexOf(e.code))
 })
 addEventListener('keyup',e=>held.delete(e.code))
@@ -96,16 +155,20 @@ function hud(){
   const {s,bridge,at,motion,done}=game,board=inertiaStages[stage-1]
   const predicted=forecast?.next??s
   const rows=[]
-  if(board.teeth.length)rows.push('水斗　'+predicted.wheel+' ／ '+board.wheel+(!predicted.gear?'　分離':predicted.reverse?'　逆轉':''))
-  if(board.outer)rows.push('外輪　'+predicted.second+' ／ '+board.second+(predicted.garden?'　換軌':''))
+  const inside=predicted.garden?'外':'內',outside=predicted.garden?'內':'外'
+  const value=(a,b)=>a+'　目標 '+b
+  if(board.teeth.length)rows.push((board.outer?inside+'排 ':'')+'水斗　'+value(predicted.wheel,board.wheel)+(!predicted.gear?'　分離':predicted.reverse?'　逆轉':''))
+  if(board.outer)rows.push(outside+'排 副輪　'+value(predicted.second,board.second))
   $('meter').hidden=!rows.length
-  $('meter').textContent=rows.join('\n')
+  const status=rows.join('\n')
+  if($('meter').textContent!==status)$('meter').textContent=status
+  const title=done?'對岸的燈還沒亮。':forecast?'預演':motion?motion.action.label:''
+  if($('name').textContent!==title)$('name').textContent=title
   const key=[stage,at,bridge,!!motion,done,s.gear,s.reverse,s.garden].join('/')
   if(layout===key)return
   layout=key
   cancel()
   $('number').textContent='星汐臺　'+stage+' ／ 8'
-  $('name').textContent=done?'對岸的燈還沒亮。':forecast?'預演':motion?motion.action.label:''
   dock.replaceChildren()
   if(done){dock.append(button('回到標題',()=>{location.hash='';location.reload()}));return}
   if(motion)return
@@ -123,10 +186,10 @@ runFrames(now=>{
     if(model)scene.remove(model.root)
     stage=game.s.stage
     model=inertiaModel(scene,stage)
+    showPorts()
   }
   hud()
   model.draw(game,forecast)
-  cam.position.set(s*Math.cos(pitch),Math.sin(pitch),c*Math.cos(pitch)).multiplyScalar(45)
-  cam.lookAt(0,0,0)
+  frame(c,s)
   renderer.render(scene,cam)
 })

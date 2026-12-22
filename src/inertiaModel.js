@@ -63,6 +63,13 @@ export function inertiaModel(scene,stage){
   }
   box(crest,0xd49742,0,2.6,1, .4,6,.46).rotation.z=-.45
   const teeth=[],ports=[],anchors={}
+  const flap=group(root)
+  if(board.docks.h!==undefined){
+    flap.rotation.y=angle(board.exit)
+    const wing=group(flap,0,0,bank-pad)
+    box(wing,white,0,0,-.68,1.6,.16,1.36)
+    box(wing,gold,0,.1,-.68,.19,.08,1.36)
+  }
   for(let i=0;i<12;i++){
     const axis=group(root)
     axis.rotation.y=angle(i)
@@ -72,7 +79,9 @@ export function inertiaModel(scene,stage){
       const tooth=group(axis,0,0,outer?8.25:3.67)
       teeth.push({tooth,outer})
       box(tooth,teal,0,-.28,0,.9,1,.8)
-      box(tooth,cyan,0,.27,0,.92,.15,.82)
+      if(outer){
+        for(const x of [-.31,.31])box(tooth,cyan,x,.34,0,.34,.39,1.07)
+      }else box(tooth,cyan,0,.32,0,.84,.25,.84).rotation.y=Math.PI/4
     }
     const id=Object.keys(board.docks).find(k=>board.docks[k]===i)
     if(!id && board.exit!==i)continue
@@ -95,12 +104,19 @@ export function inertiaModel(scene,stage){
     discGroup.rotation.y=f.orbit*Math.PI/2
     player.position.set(game.x,.05,game.r-radius)
     wheels.forEach((w,j)=>w.rotation.y=(j?f.second:f.wheel)*Math.PI/2)
+    if(flap.children.length){
+      const to=motion?.action.next.garden??s.garden
+      const fold=forecast?.next.garden??(s.garden+(to-s.garden)*(motion?.time??0))
+      flap.children[0].rotation.x=(1-fold)*1.48
+      flap.children[0].visible=fold<1
+    }
     const link=motion?.action.power?null:game.bridge
     gap.visible=!!link
     gap.rotation.y=discGroup.rotation.y
     for(const p of ports)p.broken.visible=p.name!==link
     for(const {tooth,outer} of teeth){
-      const active=Boolean(outer)!==Boolean(s.garden)||s.gear
+      const state=forecast?.next??s
+      const active=Boolean(outer)!==Boolean(state.garden)||state.gear
       tooth.position.y=active?0:-.88
     }
     dots.forEach((dot,i)=>{

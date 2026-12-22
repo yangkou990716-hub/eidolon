@@ -170,3 +170,23 @@ for(const basin of basins){
   assert.equal(ring(true).answer,l.b)
  }
 }
+
+// In 回汀, choosing either bank first is legal. No single bank can
+// supply both spans, and knowing both spans still leaves a fork to set.
+const fork=rules(basins[5])
+for(const [first,last] of [['X','Y'],['Y','X']]){
+ const avoid={...fork,options:(s,id)=>fork.options(s,id).map(a=>
+  id===last&&a.kind==='bell'?{next:null}:a)}
+ assert(!search(start,'S',reached,90000,avoid).list)
+ const visit=search(start,'S',(_,near)=>near.has(first),90000,avoid).list
+ let s=start
+ for(const [id,k] of visit)s=fork.options(s,id)[k].next
+ const one=fork.options(s,first)[0]
+ assert.equal(one.answer,first==='X'?'D':'Z')
+ assert(search(one.next,first,reached,90000,fork).list)
+}
+const both=basins[5].lanes.reduce((mask,_,i)=>mask|1<<i,0)
+for(const f of [0,1])for(const r of [0,1,2,3]){
+ const route=area(fork.bridges({heard:both,r,f}),'A')
+ assert.equal(route.has('Z'),!f&&r===3)
+}

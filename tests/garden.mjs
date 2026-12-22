@@ -57,5 +57,5 @@ for(let pool=1;pool<pools.length;pool++){
  assert(area(bridges(s),at).has('s'))
  s=options(s,'s')[0].next
 }
-assert(endings.size>=6)
+assert.equal(endings.size,8)
 assert(bridges(s).some(([a,b])=>a==='g'&&b==='s'))

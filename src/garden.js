@@ -44,7 +44,9 @@ export function gardenCommands(s,id,cmd){
  }
  if(id==='shade')for(const d of [1,-1]){
   const rate=p===3&&a>=2?-1:p===6&&c?2:1
-  turn(d>0?'右撥影輪':'左撥影輪',{eddy:(b+4+d*rate)%4},d)
+  // 半周只有一個落點，不提供兩個結果相同的方向。
+  if(rate===2&&d<0)continue
+  turn(rate===2?'撥響雙瓣':d>0?'右撥影輪':'左撥影輪',{eddy:(b+4+d*rate)%4},d)
  }
  if(id==='bank')turn(c?'闔閘':'提閘',{bud:1-c,eddy:p===5?(b+(c?3:1))%4:b})
 }

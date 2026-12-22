@@ -1,3 +1,6 @@
+import {wedgeRail} from './wedgeDeck.js'
+import {isWedge} from './wedge-zone-rules.js'
+import {buildWedgeScene} from './wedgeScene.js'
 import {profile,widthOf,steps,pierRadius} from './support.js'
 import {doorway,drumPortals} from './portals.js'
 import {tools,intro} from './navigation.js'
@@ -146,11 +149,11 @@ function tile(id,parent){
  if(b.p.length)mesh(b,g)
  return g
 }
-function deck(length,kind){
+function deck(length,kind,rise,wedge){
  let b=new Batch(),d=length,width=widthOf(kind)
  if(kind==='stair'){
  for(let j=0;j<steps;j++){
-  let w=d/steps,y=6*(j+.5)/steps
+  let w=d/steps,y=rise*(j+.5)/steps
   b.box(pearl,0,y-.24,w*(j+.5),width,.42,w+.018).box(brass,0,y-.122,w*j+.04,4.36,.175,.11)
   for(let k of sides)b.box(j%4?gold:light,1.89*k,y-.012,w*(j+.5),.083,.052,w+.02)
  }
@@ -167,6 +170,7 @@ function deck(length,kind){
   }
  }
  }
+ if(wedge)wedgeRail(b,length,width,rise,kind==='stair'?steps:0)
  return b
 }
 export function build(){
@@ -177,7 +181,8 @@ export function build(){
  nodes.o=hg.pivot;nodes.o.userData.solids=[]
  let sail=group(root,0,0,-50),socket=group(sail,0,0,12),wheel=group(root,24,10,-50),arm=group(wheel,0,-10,0)
  let drum=group(root,-48,6,-98),railcar=group(drum,0,8,0)
- for(let id of Object.keys(names))if(id!=='o')nodes[id]=tile(id,id==='n'?socket:id==='u'?arm:id==='room'?railcar:id==='end'?dawn:root)
+ for(let id of Object.keys(names))if(id!=='o'&&!isWedge(id))nodes[id]=tile(id,id==='n'?socket:id==='u'?arm:id==='room'?railcar:id==='end'?dawn:root)
+ const wedge=buildWedgeScene(root,nodes)
  // Matching paired arcs hang above the two inverted docks. They are
  // completely outside the head clearance of every entrance.
  const resonators=['v','l'].map(id=>{
@@ -246,15 +251,17 @@ export function build(){
   let o=bg(mesh(b,root,x,y,z));if(hide)sight.push(o);return o
  }
  // A continuous arcade and twin cliff cities, with the opening mechanism as keystone.
- let b=new Batch()
+ let b=new Batch(),west=new Batch()
  for(let d of sides){
  for(let j=0;j<9;j++){
+  const bank=d<0&&j>=1&&j<=6?west:b
   let x=d*(j%2?85:94)-14,z=16-j*18,t=7+17*cos(j*2.48+d)
-  spire(b,x,t,z,3.6+1.23*sin(j*1.85+d),70,j%3!==0)
-  if(j%2)b.save(x+d*14,-10,z-9,0,0,PI),spire(b,0,0,0,4.16,72,false),b.restore()
+  spire(bank,x,t,z,3.6+1.23*sin(j*1.85+d),70,j%3!==0)
+  if(j%2)bank.save(x+d*14,-10,z-9,0,0,PI),spire(bank,0,0,0,4.16,72,false),bank.restore()
  }
  for(let j=0;j<6;j++)spire(b,d*(16+18*j),10+24*sin(j*13+d),-141-14*sin(j*2),4+j%2,85)
  }
+ wedge.backdrop(backdrop(west,0,0,0,false))
  backdrop(b,0,0,0,false)
  for(let d of sides){
   let b=new Batch()
@@ -545,9 +552,9 @@ export function build(){
  let links=new Map(),segments=new Map()
  function bridge(i,j,kind,p,f){
   if(f<=.001)return
-  const {a,start,length,yaw}=profile(p[i],p[j],kind)
+  const {a,start,length,yaw,rise}=profile(p[i],p[j],kind)
   if(length<.01)return
-  const key=i+'-'+j+'-'+kind,segkey=kind+length.toFixed(4)
+  const key=i+'-'+j+'-'+kind,regional=isWedge(j)||isWedge(i),segkey=(regional?'west':'')+kind+length.toFixed(4)+"/"+rise.toFixed(3)
   let g=links.get(key)
   if(!g){g=group(root);links.set(key,g)}
   // The same sockets can have multiple lengths. Retain one mesh per link,
@@ -555,7 +562,7 @@ export function build(){
   if(g.userData.deck!==segkey){
    let deckMesh=segments.get(segkey)
    if(!deckMesh){
-    deckMesh=mesh(deck(length,kind),g)
+    deckMesh=mesh(deck(length,kind,rise,regional),g)
     g.remove(deckMesh)
     segments.set(segkey,deckMesh)
    }
@@ -716,6 +723,7 @@ export function build(){
   if(key==='room'){g.rotation.z=PI+s.inside*PI;continue}
   g.position.set(x,y,z);g.rotation.set(0,(key==="g"?-a:a)*H,r*H,'ZYX')
  }
+ wedge.update(s,t,id,anim,display)
  workshop.update(s,id,anim)
  socket.position.y=s.vaultY||0
  for(let bar of struts){bar.position.y=(socket.position.y+3.6)/2;bar.scale.y=.5+abs(socket.position.y-3.6)}
@@ -789,6 +797,7 @@ export function build(){
    if(!g.boundingSphere)g.computeBoundingSphere()
    let r=g.boundingSphere.radius*m.matrixWorld.getMaxScaleOnAxis()
    let p=center.copy(g.boundingSphere.center).applyMatrix4(m.matrixWorld).sub(focus),h=p.dot(along)
+   if(wedge.distant(m,r,p.length()))return
    // Only the occupied deck is protected from the near-camera cut.
    // A remote walkway can pass between the camera and an inverted dock.
    if(m.userData.lane&&!g.boundingBox)g.computeBoundingBox()

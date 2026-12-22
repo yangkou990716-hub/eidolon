@@ -1,15 +1,17 @@
+import {isWedge,wedgeNames,wedgePoses} from './wedge-zone-rules.js'
+import {wedgeEdges,wedgeOps} from './wedge.js'
 // World distances are metres. A surface has its own up vector Rz(r * pi/2) Y.
 // The horizontal bearing a is applied in this local frame, never to the sky.
-export const regions=['懸石倒庭','青銅星室','懸河花園','雙穹之屋','無聲歸途','初日之階']
-export const titles=['The Reverse Court','The Celestial Engine','The Hanging River','House of Two Skies','The Silent Connection','The First Light']
+export const regions=['懸石倒庭','青銅星室','懸河花園','雙穹之屋','無聲歸途','初日之階','楔岩索廊']
+export const titles=['The Reverse Court','The Celestial Engine','The Hanging River','House of Two Skies','The Silent Connection','The First Light','楔岩索廊']
 export const names={
  a:'白石長橋',o:'初始鉸橋',w:'側廊',c:'牽引栓',b:'倒庭',v:'下弦門',
  n:'月舟',l:'離合臺',u:'水斗輪',p:'取水口',j:'空心軸',y:'八刻壺',t:'螺旋塔',d:'逆齒廊',
  g:'分水盤',s:'泉眼',f:'北渠',m:'渡槽',r:'蓄水池',e:'水車',h:'花園鉸橋',i:'倒影廳',k:'槽底',x:'底閘',z:'棲星庭',
  door:'天窗',room:'雙穹室',key:'壁上曲柄',bolt:'天井配重',
- out:'東壁',turn:'歸途鉸橋',hub:'迴流臺',arc:'星弧',end:'日心',cup5:'五刻壺',cup3:'三刻壺',tower8:'大浮鐘',tower5:'中浮鐘',tower3:'小浮鐘',chime:'雙星鐘樓'
+ out:'東壁',turn:'歸途鉸橋',hub:'迴流臺',arc:'星弧',end:'日心',cup5:'五刻壺',cup3:'三刻壺',tower8:'大浮鐘',tower5:'中浮鐘',tower3:'小浮鐘',chime:'雙星鐘樓',...wedgeNames
 }
-export const zones=Object.keys(names).reduce((a,id,i)=>(a[id]=i<6?0:i<14?1:i<25?2:i<29?3:i<33?4:id==='end'?5:1,a),{})
+export const zones=Object.keys(names).reduce((a,id,i)=>(a[id]=isWedge(id)?6:i<6?0:i<14?1:i<25?2:i<29?3:i<33?4:id==='end'?5:1,a),{})
 export const initial={roll:0,claw:0,orbit:0,flip:0,gear:1,wheel:1,water:0,lift:0,reverse:0,
  valve:1,slide:0,tank:0,garden:0,gate:0,siphon:0,house:0,inside:0,rail:0,hook:0,shutter:0,return:0,link:0,duet:0,sun:0,final:0,v8:8,v5:0,v3:0}
 // Legacy saves keep their original graph. These fields travel with every
@@ -72,6 +74,7 @@ export function poses(s){
  put('tower5',36,20+(s.v5-4)*1.72,-26,0,s.v5)
  put('tower3',48,20+s.v3*1.72,-26,0,s.v3)
  put('chime',60,20,-26)
+ wedgePoses(s,put)
  return p
 }
 // Explicit sockets avoid accidental bridges between nearby but unrelated storeys.
@@ -119,6 +122,7 @@ export function bridges(s,p=poses(s),catalog=false){
  const aligned=s.v8===4&&s.v5===4&&s.v3===0
  port('cup3','tower8',aligned);port('tower8','tower5',aligned)
  port('tower5','tower3',aligned);port('tower3','chime',aligned)
+ wedgeEdges(s,port)
  return arr
 }
 export function area(edges,id){
@@ -139,6 +143,7 @@ export function options(s,id,access=''){
  let out=[],F=flow(s)
  const cmd=(label,change,kind,blocked='',dir=1)=>out.push({label,kind,blocked,dir,next:blocked?null:{...s,...change}})
  if(s.final)return out
+ if(isWedge(id)){wedgeOps(s,id,cmd);return out}
  if(vessels.includes(id)&&s.water===2){
    let src=capacities[vessels.indexOf(id)]
    for(let dst of capacities)if(src!==dst){

@@ -20,7 +20,7 @@ export function wedgeEdges(s,port){
  if(!wedgeOpen(s))return
  const n=s.wedgeStage||0,cross=wedgeCrossedSupport(s),relay=wedgeRelayCheck(s)
  const docked=s.wedgeView===0&&viewRead(0).dockable
- port('hub','wedgeSill')
+ port('hub','wedgeSill',true,'wedge')
  port('wedgeSill','wedgeSaddle',cross.ground&&(n!==2||s.wedgeSocket===1))
  port('wedgeLoad','wedgeSaddle',n===2&&s.wedgeSocket>=3||n>=5)
  port('wedgeSill','wedgeLoad',n>=2)

@@ -1,7 +1,7 @@
 import * as T from './three.module.min.js'
 import * as sound from './echo.js'
 import {runFrames} from './frame.js'
-import {inertiaStages} from './inertia.js'
+import {hingeReady,inertiaStages} from './inertia.js'
 import {InertiaWalk} from './inertiaWalk.js'
 import {inertiaModel} from './inertiaModel.js'
 
@@ -159,10 +159,11 @@ function hud(){
   const value=(a,b)=>a+'　目標 '+b
   if(board.teeth.length)rows.push((board.outer?inside+'排 ':'')+'水斗　'+value(predicted.wheel,board.wheel)+(!predicted.gear?'　分離':predicted.reverse?'　逆轉':''))
   if(board.outer)rows.push(outside+'排 副輪　'+value(predicted.second,board.second))
+  if(board.latch!==undefined)rows.push('鉸橋　水斗 '+board.latch+(board.back?'・逆轉':'')+(hingeReady(predicted)?'　已對齊':'　未對齊'))
   $('meter').hidden=!rows.length
   const status=rows.join('\n')
   if($('meter').textContent!==status)$('meter').textContent=status
-  const title=done?'對岸的燈還沒亮。':forecast?'預演':motion?motion.action.label:''
+  const title=done?'水面上，多了一點燈光。':forecast?'預演':motion?motion.action.label:''
   if($('name').textContent!==title)$('name').textContent=title
   const key=[stage,at,bridge,!!motion,done,s.gear,s.reverse,s.garden].join('/')
   if(layout===key)return

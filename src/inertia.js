@@ -9,9 +9,10 @@ export const inertiaStages = [
   {exit:11, maxPush:3, teeth:[1,7],   wheel:3, docks:{d:4}},
   {exit:11, maxPush:3, teeth:[3,5,8], wheel:0, docks:{d:5}},
   // 內圈接水斗，外圈接另一只輪。離合與逆齒只控制水斗，翻橋交換兩條傳動路徑。
-  {exit:9,  maxPush:3, teeth:[1,5],     wheel:1, outer:[3,6,8],  second:3, docks:{l:7}},
-  {exit:3,  maxPush:3, teeth:[2,6,9,11],wheel:1, outer:[1,7,10], second:0, docks:{d:8}},
-  {exit:10, maxPush:3, teeth:[3,8],     wheel:1, outer:[1,7],    second:1, docks:{h:11,d:4}}
+  // 第六題兩排一一配對。咬合時同進同停，繞幾圈都無法拉開一格。
+  {exit:7,  maxPush:3, teeth:[6,8,10],  wheel:2, outer:[6,8,10],second:3, docks:{l:2}},
+  {exit:2,  maxPush:3, teeth:[5,9,10], wheel:3, outer:[2,4,8], second:0, docks:{h:7}, latch:1},
+  {exit:3,  maxPush:3, teeth:[9,10,11],wheel:1, outer:[1,3,6], second:2, docks:{h:5,d:8}, latch:2, back:true}
 ]
 
 export function inertiaStart(stage){
@@ -52,10 +53,15 @@ function solved(s){
     (board.docks.h===undefined || s.garden===1)
 }
 
+// 鉸橋借用水斗的刻度。上岸後翻面不改動水斗，退路仍在。
+export function hingeReady(s){
+  const b=inertiaStages[s.stage-1]
+  return b.latch===undefined || (s.wheel===b.latch && (!b.back||!!s.reverse))
+}
 function bridges(s){
   const edges=[]
   for(const [id,tick] of Object.entries(inertiaStages[s.stage-1].docks))
-    if(s.tick===tick)edges.push(['disc','dock-'+id,'span'])
+    if(s.tick===tick && (id!=='h'||hingeReady(s)))edges.push(['disc','dock-'+id,'span'])
   if(solved(s))edges.push(['disc','shore','span'])
   return edges
 }
@@ -65,7 +71,7 @@ function options(s,at){
   if(at==='disc')
     return Array.from({length:board.maxPush},(_,i)=>push(s,board,i+1))
   for(const [id,tick] of Object.entries(board.docks)){
-    if(at!=='dock-'+id || s.tick!==tick)continue
+    if(at!=='dock-'+id || s.tick!==tick || (id==='h'&&!hingeReady(s)))continue
     const [action]=instrumentOptions(s,id)
     return [id==='d' ? {...action,label:'轉動逆齒'} : action]
   }

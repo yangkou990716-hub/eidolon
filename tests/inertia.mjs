@@ -103,6 +103,7 @@ function verify(stage,board){
     }
     if(stage>1)assert(landing,'中段沒有岸可走 '+route)
     assert(graph.goal(u))
+    if(stage===8)assert(route.indexOf('逆')<route.indexOf('翻'))
     checkShape(stage,route)
     checkShape(stage,route.replace(/[123]/g,'推'))
   }
@@ -110,6 +111,27 @@ function verify(stage,board){
   console.log(`第 ${stage} 題　${list.length} 步　${[...solutions].join(' ／ ')}　${wins.size}/${nodes.size} 可解`)
 }
 
+// 禁止走上離合臺，窮舉推動次數不限的所有序列，連繞圈也不能過關。
+const coupled=new Map(),queue=[inertiaStart(6)]
+for(const s of queue){
+  if(coupled.has(graph.code(s)))continue
+  coupled.set(graph.code(s),s)
+  assert(!graph.goal(s),'沒有分離輪軸也能過第六題')
+  assert.equal(s.wheel,s.second)
+  for(const a of graph.options(s,'disc'))queue.push(a.next)
+}
+assert.equal(coupled.size,48)
+console.log('第 6 題禁止分離輪軸，48 態都到不了對岸')
+
+for(const stage of [7,8]){
+  const {docks,latch}=inertiaStages[stage-1]
+  const s={...inertiaStart(stage),tick:docks.h,wheel:latch,reverse:+(stage===8)}
+  assert(area(graph.bridges(s),'disc').has('dock-h'))
+  for(const wrong of [{...s,wheel:0},...(stage===8?[{...s,reverse:0}]:[])]){
+    assert(!area(graph.bridges(wrong),'disc').has('dock-h'))
+    assert.equal(graph.options(wrong,'dock-h').length,0)
+  }
+}
 const contact=inertiaStart(4)
 const glide=push(contact,2),stop=push(push(push(contact,1),1),1)
 assert.equal(glide.tick,stop.tick)

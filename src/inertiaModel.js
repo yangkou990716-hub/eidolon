@@ -74,8 +74,8 @@ export function inertiaModel(scene,stage){
     const axis=group(root)
     axis.rotation.y=angle(i)
     box(axis,white,0,-.36,radius,.23,.16,.72)
-    const outer=board.outer?.includes(i)
-    if(outer||board.teeth.includes(i)){
+    for(const outer of [false,true]){
+      if(!(outer?board.outer:board.teeth)?.includes(i))continue
       const tooth=group(axis,0,0,outer?8.25:3.67)
       teeth.push({tooth,outer})
       box(tooth,teal,0,-.28,0,.9,1,.8)

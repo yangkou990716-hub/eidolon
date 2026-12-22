@@ -4,7 +4,7 @@ from pathlib import Path
 from playwright.sync_api import sync_playwright
 
 url = Path('dist/index.html').resolve().as_uri() + '#inertia'
-routes = ['2','2咬3','12翻3','12逆13','21122','13離11322','2112逆221','1312翻121逆3']
+routes = ['2','2咬3','12翻3','12逆13','21122','1133離112','122翻23123','113逆23翻123']
 walk = {'咬':'走到離合臺','翻':'走上鉸橋','離':'走到離合臺','逆':'走到逆齒廊'}
 actions = {'咬':'咬合輪軸','翻':'翻橋','離':'分離輪軸','逆':'轉動逆齒'}
 with sync_playwright() as pw:
@@ -82,7 +82,8 @@ with sync_playwright() as pw:
         else:
             tap('走向對岸')
         print(stage,path,flush=True)
-    page.get_by_text('對岸的燈還沒亮。',exact=True).wait_for()
+    page.get_by_text('水面上，多了一點燈光。',exact=True).wait_for()
+    assert not page.get_by_text('對岸的燈還沒亮。',exact=True).count()
     assert page.evaluate("localStorage.getItem('eidolon.infinite.3')")==save
     assert not errors,errors
     browser.close()

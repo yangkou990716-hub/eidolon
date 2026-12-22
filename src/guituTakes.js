@@ -1,0 +1,75 @@
+// A recording stores contacts in order, not a destination chosen by the
+// puzzle. Index zero always means no contact. The same codes drive replay,
+// pressure plates, the compass, undo and portable saves.
+export const floors=[[],
+ ['out','tab','turn'],
+ ['turn','part','inlet','sill'],
+ ['sill','beam','cove','stall','catcher'],
+ ['catcher','low','high','heel']
+]
+export function contacts(s){
+ const ids=floors[s.home]
+ return {from:ids[Math.floor(s.tapes%100/10)-1],to:ids[s.tapes%10-1],
+  ghost:ids[s.sounding-1],origin:ids[s.writing-1]}
+}
+const flip=id=>({inlet:'sill',sill:'inlet'})[id]||id
+export function destination(s){
+ const {to}=contacts(s)
+ return s.home===2&&s.pawl!==Math.floor(s.tapes/100)?flip(to):to
+}
+const slot=(h,id)=>floors[h].indexOf(id)+1
+const exits=[null,'turn','sill','catcher','heel']
+export function relayPorts(s,span){
+ const {home:h,pawl:q}=s,{ghost,from,to}=contacts(s)
+ if(h===1){
+  span('out','tab',true)
+  span('out','turn',ghost==='tab')
+ }else if(h===2){
+  span('turn','part',true)
+  span('part','inlet',!q)
+  span('part','sill',q)
+ }else if(h===3){
+  // The stone is a single-person throat. A stopped shadow occupies it.
+  span('sill','beam',ghost!=='beam')
+  span('beam','cove',true)
+  span('beam','stall',ghost!=='beam')
+  span('sill','stall',true)
+  span('beam','catcher',q&&from==='sill'&&ghost==='cove')
+ }else if(h===4){
+  span('catcher','low',q!==1||to!=='low')
+  span('catcher','high',q!==1||to!=='high')
+  span('low','high',q===1)
+  span('high','heel',q===2)
+ }
+}
+export function relayCommands(s,id,cmd,end){
+ const {home:h,pawl:q,tapes:t,writing:r}=s,i=slot(h,id)
+ if(!i)return
+ const {ghost,from,to}=contacts(s)
+ const act=(label,change,kind='switch')=>cmd(label,change,kind)
+ // End platforms with a single retractable entrance only carry the exit.
+ if(id===exits[h]&&h!==2){
+  if(h===1&&ghost==='tab')act('折回',{...end,return:1},'hinge')
+  if(h===3&&q&&ghost==='cove')act('接住橫梁',end,'slide')
+  if(h===4&&q===2)act('轉動背軸',end,'screw')
+  return
+ }
+ if(r){
+  if(i!==r)act('收錄腳步',{writing:0,tapes:10*r+i+(h===2?100*q:0)})
+  act('取消錄製',{writing:0})
+  return
+ }
+ act(t?'重錄腳步':'錄製殘影',{writing:i,tapes:0,sounding:0,pawl:h===4?0:q})
+ if(h===2&&id==='part')act('轉動岔橋',{pawl:1-q,sounding:0},'wheel')
+ if(h===3&&id==='stall')act(q?'放下橫梁':'托起橫梁',{pawl:1-q},'screw')
+ if(!t)return
+ const stop=destination(s)
+ const change={sounding:slot(h,stop)}
+ if(h===4&&from==='catcher'&&['low','high'].includes(to)){
+  if(!q&&id===to)change.pawl=1
+  if(q===1&&id===(to==='low'?'high':'low'))change.pawl=2
+ }
+ if(ghost!==stop||change.pawl)act('回放殘影',change,change.pawl?'slide':'switch')
+ if(ghost)act('收回殘影',{sounding:0,pawl:h===4?0:q})
+ if(h===2&&q&&ghost==='sill'&&to==='inlet'&&id==='sill')act('扳動遠閘',end,'slide')
+}

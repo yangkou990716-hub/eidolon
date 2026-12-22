@@ -40,6 +40,7 @@ for(let bad of ['{','{}',fixture.replace('"v8":8','"v8":1'),fixture.replace('"at
 let file=field('INPUT')
 file.files=[new Blob([fixture],{type:'application/json'})]
 await file.onchange()
+assert.match(item(x=>x.tagName==="P"&&x.textContent.includes("已選取")).textContent,/尚未讀入。請按「讀入並取代進度」確認/)
 assert.equal(field('TEXTAREA').value,fixture)
 assert.equal(localStorage.getItem(key),before)
 apply();assert(!ui.paused);check()

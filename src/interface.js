@@ -568,11 +568,10 @@ function menu(page='pause',back=null){
   button('清除樣本',()=>{timings.length=0;close()});go('回到旅程');return
  }
  if(page==='transfer'){
-  eyebrow('第三章 · 存檔');title('攜帶旅程')
-  para('可下載第三章存檔，或在下方貼上舊紀錄。選檔後仍需按「讀入並取代進度」。','note')
+  eyebrow('第三章 · 攜帶旅程');title('存檔與讀檔')
+  para('按「下載存檔」保留目前進度。要恢復舊進度，先選檔或貼上紀錄，再按「讀入並取代進度」確認。','note')
   let box=el('textarea','','savebox');box.value=JSON.stringify(g.saved);box.setAttribute('aria-label','旅程紀錄')
   button('選取紀錄',()=>{box.focus();box.select()})
-  let warning=para('','note')
   const pair=el('div','','pairs'),file=el('input')
   file.type='file';file.hidden=true;file.accept='.json,.txt,application/json,text/plain'
   button('下載存檔',()=>{
@@ -581,16 +580,30 @@ function menu(page='pause',back=null){
    setTimeout(()=>URL.revokeObjectURL(url),30000)
   },'',pair)
   button('選擇檔案',()=>file.click(),'',pair)
+  const warning=para('','on')
+  warning.setAttribute('role','status')
+  warning.setAttribute('aria-live','polite')
+  warning.style.overflowWrap='anywhere'
+  const pending='尚未讀入。請按「讀入並取代進度」確認。'
+  box.oninput=()=>{warning.textContent=pending}
   file.onchange=async()=>{
    let entry=file.files?.[0]
    if(!entry)return
+   apply.disabled=box.readOnly=true
+   warning.textContent='正在開啟存檔…'
    try{
     if(entry.size>1048576)throw Error()
-    box.value=await entry.text();warning.textContent='已選擇檔案。尚未取代進度。'
-   }catch{warning.textContent='無法讀取這個檔案，請改用小於 1,048,576 位元組 的存檔。'}
+    box.value=await entry.text()
+    warning.textContent='已選取「'+(entry.name||'存檔')+'」。'+pending
+   }catch{
+    box.value=''
+    warning.textContent='無法開啟。請重新選擇不超過 1,048,576 位元組的存檔。'
+   }
+   apply.disabled=box.readOnly=false
+   apply.scrollIntoView?.({block:'nearest'})
    file.value=''
   }
-  button('讀入並取代進度',()=>{
+  const apply=button('讀入並取代進度',()=>{
    try{
     let copy=normalize(JSON.parse(box.value))
     const max={orbit:3,wheel:3,house:3,roll:2,lift:2,water:2,tank:2,rail:2,hook:2,v8:8,v5:5,v3:3}
@@ -684,7 +697,7 @@ function menu(page='pause',back=null){
  }
  opt('聲音　'+(sound.muted?'關':'開'),()=>{sound.mute();menu()})
  opt('畫質　'+['自動','精細','流暢'][quality],()=>{quality=(quality+1)%3;timings.length=0;try{localStorage.setItem('eidolon.living.quality',quality)}catch{}shadows(quality===1?2048:1024);resize();menu()})
- opt('顯示效能',()=>menu('timing'));if(!g.anim&&!g.ending)opt('攜帶旅程',()=>menu('transfer'))
+ opt('顯示效能',()=>menu('timing'));if(!g.anim&&!g.ending)opt('存檔與讀檔',()=>menu('transfer'))
  opt('重新開始',()=>menu('new'));opt('回到標題',()=>location.reload())
  if(g.stack.length&&!g.anim&&!g.ending)button('復原上次操作',()=>{g.undo();close()})
 }

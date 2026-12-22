@@ -1,4 +1,4 @@
-import {names,search,options,flow} from './instrument.js'
+import {names,search,options,flow,modelAligned} from './instrument.js'
 import {halls,activeHall} from './shuangqiong.js'
 
 const clues=['',
@@ -43,4 +43,11 @@ export function railPull(s){
  if(!turn?.next)return flow(s).power?'已到軌端':'水車停了'
  if(!s.hook)return '原地轉動'
  return '拉向第'+(turn.next.rail+1)+'格'
+}
+
+// 只標出機關固定的位置。能走到機關時，導航仍優先指向實橋。
+export function roomCue(s){
+ if(!s.shutter)return s.hook?'配重在地底外側，第2格':'曲柄在西牆外側，第1格'
+ if(!modelAligned(s))return '東窗在東牆外側，第3格'
+ return s.latch?'東窗已開':'窗榫在模型裡的東窗背面'
 }

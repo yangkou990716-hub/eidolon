@@ -1,5 +1,5 @@
 import {bays,activeHall,layout} from './shuangqiong.js'
-import {hallTitle,reading,hintHall,hallCue} from './shuangqiongView.js'
+import {hallTitle,reading,hintHall,hallCue,roomCue} from './shuangqiongView.js'
 // 所有通路判斷來自同一份插槽定義。catalog 只用來找斷點，絕不交給碰撞或自動行走。
 import {gardenWater,modelAligned,initial,names,zones,regions,options,poses,bridges,path,area,mod,milestone,clues,ready,flow,demands,nextStep,search,vessels,measure} from './instrument.js'
 import {manual,lesson,outcome,wheelClue,purpose,pinReading} from './guide.js'
@@ -172,7 +172,7 @@ export function directions(g){
   g:s.tank?'比較水流與渡槽的方向':'對照水流與西渠',
   k:s.gate?'把槽底帶回北側':s.siphon?'找南側下層的水門':s.slide?'讓槽底降到水門高度':'先找能取水的河道',
   h:s.garden?'找回上層的水車':'找通往橋下的路',
-  room:s.hook?'留意繩索的移動方向':'找牆上的另一個出口',
+  room:at==='room'&&roomCue(s),
   x:'用儲存的水壓開閘',hub:s.link?(s.lift===2&&!s.gear?'比較降塔的兩種結果':'觀察螺旋塔的高度'):s.study?'三銷全落接橋　'+pinReading(s):'找接回長橋的路'
  }
  const cue=next?'可走到 · '+names[next]:dockCue(s,at)||local[at]||'觀察 · '+names[at]

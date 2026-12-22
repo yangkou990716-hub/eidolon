@@ -180,3 +180,17 @@ for(const size of [[390,844],[844,390],[1366,768]]){
  assert.ok(g.city.workshop.model.visible&&g.city.nodes.room.children[1].visible)
 }
 console.log('雙穹室視線',sightlines)
+
+// 不開星圖，從到站到入模只看一般操作畫面。橋一接通應改指目的地。
+resize(390,844)
+for(const [s,expect] of [
+ [arrival,/曲柄在西牆外側，第1格/],
+ [{...first,hook:0},/可走到 · 壁上曲柄/],
+ [first,/配重在地底外側，第2格/],
+ [{...first,house:2,rail:1},/可走到 · 天井配重/],
+ [{...entry,hall:0,latch:0},/窗榫在模型裡的東窗背面/]
+]){
+ g.resetTo({at:'room',s});g.step(.05)
+ ui.refresh();ui.pins()
+ assert.match(ui.paint().svg,expect)
+}

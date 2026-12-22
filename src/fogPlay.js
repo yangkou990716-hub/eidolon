@@ -24,6 +24,9 @@ function button(label,action){
  return b
 }
 const bell=button('敲鐘',()=>act(0))
+// The touch dock is right-aligned. Keep the bell under the same thumb
+// when landing makes a bridge or the next shore available.
+bell.style.order='1'
 const drive=button('',e=>{if(!e.detail)act(1)})
 const onward=button('走向下一岸',()=>{
  if(!game.done)return

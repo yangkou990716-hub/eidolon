@@ -57,11 +57,11 @@ for(let n=1;n<=8;n++){
 assert(!inPool(g.s)&&g.edges.some(([a,b])=>a==='g'&&b==='s'))
 console.log('八潭預演、實走、讀檔、返回泉眼，最久步行秒數',longest)
 
-// 每一種橋姿在通關時都可用。逐點比對碰撞平面與真正的橋面三角形。
+// 連荷實閘有翻面前及落水後兩種橋姿，兩者都要測。
 for(let pool=1;pool<=8;pool++)for(const under of [0,1]){
- const u={...s,pool,under,bloom:1,bud:1},p=poses(u)
+ const u={...s,pool,under,bloom:1,bud:pool===5?under:1},p=poses(u)
  for(const [a,b,kind] of bridges(u)){
-  if(under&&a!=='lotus')continue
+  if(under&&p[a].r!==2)continue
   for(const [from,to] of [[a,b],[b,a]]){
    g.resetTo({s:u,at:from,count:1});g.intro=0;g.step(.03)
    const root=g.city.links.get([a,b,kind].join('-'))

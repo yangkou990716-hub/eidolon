@@ -11,19 +11,21 @@ const layouts=[null,
 export function gardenPoses(s,put){
  const [x,z,b,c,h,k]=layouts[s.pool]||layouts[1],u=s.under||0
  put('lotus',12+x,20-6*u,-86+z,2*u)
- put('bank',12+b,20,-86+c)
+ const raft=s.pool===5?s.bud:0
+ put('bank',12+b,20-6*raft,-86+c,2*raft)
  put('shade',12+h,14,-86+k,2)
 }
 export function gates({pool:p,rill:a,eddy:b,bud:c,bloom}){
- const low=[false,a<2,a===2||b===3,(a>=2)===!!c,a===1+2*c,b!==3||a===2,a%2===c,a===3||a===0,a!==b][p]
- const high=[false,b===1,b===2,a===1&&b===2,b===2,b===1||b===2,b===1,b===2,b!==0&&(a+b)%4===2][p]
+ const low=[false,a<2,a===2||b===3,(a>=2)===!!c,a===1+2*c,c?b===0||a===1:b!==3||a===2,a%2===c,a===3||a===0,a!==b][p]
+ const high=[false,b===1,b===2,a===1&&b===2,b===2,c||a===2&&(b===1||b===2),b===1,b===2,b!==0&&(a+b)%4===2][p]
  return {low:!!(low||bloom),high:!!(high||bloom)}
 }
 export function gardenPorts(s,port){
  const {low,high}=gates(s)
  port('s','lotus',!s.under,'aqua')
  const shared=[2,3,5,8].includes(s.pool)
- port(shared?'lotus':'s','bank',(!shared||!s.under)&&high,'aqua')
+ if(s.pool===5&&s.bud)port('bank','shade',true,'aqua')
+ else port(shared?'lotus':'s','bank',(!shared||!s.under)&&high,'aqua')
  port('lotus','shade',s.under&&low,'aqua')
 }
 export function gardenCommands(s,id,cmd){
@@ -48,11 +50,17 @@ export function gardenCommands(s,id,cmd){
   if(rate===2&&d<0)continue
   turn(rate===2?'撥響雙瓣':d>0?'右撥影輪':'左撥影輪',{eddy:(b+4+d*rate)%4},d)
  }
- if(id==='bank')turn(c?'闔閘':'提閘',{bud:1-c,eddy:p===5?(b+(c?3:1))%4:b})
+ if(id==='bank'){
+  if(p!==5)turn(c?'闔閘':'提閘',{bud:1-c})
+  else{
+   // 上閘落水時成為影岸的渡船。翻荷也隨之下沉，影輪回零才有回程。
+   cmd(c?'收荷':'翻荷',{bud:1-c,under:1-c,eddy:(b+(c?3:1))%4},'hinge','',c?-1:1)
+  }
+ }
 }
 
 export const whispers=['','水高時留意沒入水裡的下橋。','上下兩岸借用同一條槽。',
- '提閘後，影橋隨潮升高。看看輪葉轉向。','實閘改變倒影露出的水位。','荷葉帶著影輪一起轉。',
+ '提閘後，影橋隨潮升高。看看輪葉轉向。','實閘改變倒影露出的水位。','荷葉載人入影，影輪回零接荷臺。',
  '提閘後，一撥跨過兩瓣。','影輪離開原位後，滿水漫堤會推它一格。','兩岸讀數相加，留意上橋。']
 export function reading(s,goal=false){
  const [a,b]=goal?targets[s.pool]:[s.rill,s.eddy]
@@ -69,7 +77,7 @@ export function gardenFields(s,id){
   if(id in shores||keys.slice(1).some(k=>s[k]))throw Error('水庭未開')
  }else{
   if(!s.study||s.lift!==2||s.link||s.final||!['s',...Object.keys(shores)].includes(id)||
-    id!=='lotus'&&s.under!==Number(id==='shade')||
+    id!=='lotus'&&s.under!==Number(id==='shade'||id==='bank'&&s.pool===5&&s.bud)||
     !!s.bloom!==(reading(s)===reading(s,true)))throw Error('水庭位置不合')
  }
  return keys

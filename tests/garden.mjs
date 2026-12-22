@@ -49,6 +49,11 @@ for(let pool=1;pool<pools.length;pool++){
   for(const alt of commands)if(visit(alt.next,id).distance>=node.distance)errors.add(id+alt.label)
   const {label,next}=commands[index]
   if(!next.bloom&&id!=='lotus'&&JSON.stringify(gates(s))!==JSON.stringify(gates(next)))changed=true
+  if(pool===5&&id==='bank'&&!s.bud){
+   assert.equal(poses(next).bank.r,2)
+   assert(area(bridges(next),'bank').has('shade'))
+   assert(!area(bridges(next),'bank').has('s'))
+  }
   words.push(label);steps.push(id);s=next;at=id
  }
  if(pool===3)assert.deepEqual([...tides],[false,true])

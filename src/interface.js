@@ -1,3 +1,4 @@
+import {courtFields} from './xuanshi.js'
 import {runFrames} from './frame.js'
 import {canRecord,recordPartner,playPartner,cancelPartner,partnerText} from './partner.js'
 import {mapState,mapView,chartAction,chartClick,glyph} from './chart.js'
@@ -551,7 +552,7 @@ function menu(page='pause',back=null){
      let q=d.s
      if(q.duet&&!q.link)throw Error()
      if(!Object.hasOwn(names,d.at)||!Object.keys(initial).every(k=>Number.isInteger(q[k])&&q[k]>=0&&q[k]<=(max[k]||1))||q.v8+q.v5+q.v3!==8)throw Error()
-     const keys=Object.keys(initial)
+     const keys=Object.keys(initial).concat(courtFields(q,d.at))
      if(q.study){
       if(q.study!==1||q.mirror&&d.at!=='i'||q.small&&d.at!=='room')throw Error()
       for(const k of Object.keys(workshop)){

@@ -1,7 +1,7 @@
 import assert from 'node:assert/strict'
-import {install,load,ready} from './runtime.mjs'
+import {install,load,ready,$} from './runtime.mjs'
 import {journeyStart,search,bridges,path,options} from '../src/instrument.js'
-import {courtStart,courts} from '../src/xuanshi.js'
+import {courtStart,courts,courtFields} from '../src/xuanshi.js'
 import {forecast} from '../src/navigation.js'
 import {normalize} from '../src/migration.js'
 
@@ -45,7 +45,7 @@ for(const [i,[title,word]] of expected.entries()){
  assert.equal(list.map(([j,k])=>j===id?'左右轉'[k]:'?').join(''),word)
  assert(!lengths.has(list.length));lengths.add(list.length)
  g.resetTo({s,at:id,count:4+g.count})
- for(const [,k] of list){
+ for(const [j,[,k]] of list.entries()){
   const snapshot=structuredClone(g.snapshot())
   const preview=forecast(s,id,k)
   assert.deepEqual(g.snapshot(),snapshot)
@@ -54,6 +54,15 @@ for(const [i,[title,word]] of expected.entries()){
   assert.deepEqual(g.s,s)
   assert.deepEqual(g.edges,preview.edges)
   reload()
+  if(j===Math.floor(list.length/2)){
+   const depth=g.stack.length
+   ui.menu('transfer')
+   $('menu').children.find(b=>b.textContent==='讀入並取代進度').click()
+   assert(!ui.paused);assert.equal(g.stack.length,depth)
+   assert.deepEqual(g.s,s)
+   for(const bad of [{stone:25},{copper:s.stone},{stop:7},{tilt:0.5}])
+    assert.throws(()=>courtFields({...s,...bad},id))
+  }
   g.undo()
   assert.deepEqual(g.snapshot(),snapshot)
   play(k)

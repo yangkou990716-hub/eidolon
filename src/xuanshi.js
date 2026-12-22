@@ -74,3 +74,35 @@ export function courtPorts(s,port){
   if(next||id==='wick')port(id,next?.id??'v',s.court===i+1&&s.tilt===target[0])
  })
 }
+
+// Validate portable snapshots, including undo and region marks. Checking
+// membership excludes impossible overlaps and weights suspended in midair.
+const legal=new Map()
+function reachable(board,i){
+ if(legal.has(board))return legal.get(board)
+ const start=courtStart(i),states=new Map([[courtKey(start),start]])
+ for(const s of states.values())courtCommands(s,board,(_,change,kind,blocked)=>{
+  if(blocked||change.court!=null)return
+  const next={...s,...change}
+  states.set(courtKey(next),next)
+ })
+ legal.set(board,states)
+ return states
+}
+export function courtFields(s,at){
+ const dock=courts.findIndex(b=>b.id===at)
+ if(!Object.hasOwn(s,'court')){
+  if(dock>0)throw Error('舊旅程沒有這座橋')
+  return []
+ }
+ const keys=Object.keys(courtStart())
+ const i=s.court,board=courts[i]
+ if(!s.study||!keys.every(k=>Number.isInteger(s[k])))throw Error('配重紀錄不完整')
+ if(i===courts.length){
+  if(courtKey(s)!==courtKey(courtStart(i))||dock>0&&(s.link||dock!==i-1))throw Error('無法停在這座橋')
+ }else{
+  if(!board||s.link||!reachable(board,i).has(courtKey(s)))throw Error('配重偏離石槽')
+  if(i>0&&(!currentCourt(s)||!(dock===i||dock===i-1&&s.tilt===board.start[0])))throw Error('橋面已經轉開')
+ }
+ return keys
+}

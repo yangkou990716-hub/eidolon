@@ -1,3 +1,4 @@
+import {courtFields,currentCourt} from './xuanshi.js'
 import {runFrames} from './frame.js'
 import {canRecord,recordPartner,playPartner,cancelPartner,partnerText} from './partner.js'
 import {mapState,mapView,chartAction,chartClick,glyph} from './chart.js'
@@ -11,7 +12,7 @@ import {sightView} from './sightView.js'
 import {beginSight,steerSight} from './sighting.js'
 import {T,v,cam,ren,shadows,clamp,H} from './world.js'
 import {Passage} from './passage.js'
-import {sidePath,measure,names,zones,regions,titles,milestone,clues,flow,area,options,demands,initial,workshop,search} from './instrument.js'
+import {sidePath,measure,names,zones,regions,titles,milestone,clues,flow,area,options,demands,initial,workshop,search,modelAligned} from './instrument.js'
 import * as sound from './echo.js'
 const $=id=>document.getElementById(id),small=()=>innerWidth<760||matchMedia('(pointer: coarse)').matches
 let lastState,margin=[0,0,0,0],lastSvg,readout=[],press=-1
@@ -330,7 +331,7 @@ $('third').onclick=()=>start()
 $('third').textContent=location.hash==='#duet'?'進入雙弦橋':g.saved?'繼續第三章':'進入第三章'
 for(let [btn,hash] of [['begin','I'],['part','II']])$(btn).onclick=()=>{location.hash=hash;location.reload()}
 for(let id of ['begin','part','third'])$(id).disabled=false
-$('help').ariaLabel='提示 H';$('overview').ariaLabel='俯瞰 Space';$('pause').ariaLabel='暫停 Esc'
+$('help').ariaLabel='查看提示';$('overview').ariaLabel='俯瞰';$('pause').ariaLabel='暫停'
 function status(){
  const s=g.s,r=zones[g.at]
  if(sidePath.includes(g.at)||g.at==='y')return s.water===2?'八刻壺 '+s.v8+'　五刻壺 '+s.v5+'　三刻壺 '+s.v3+'\n'+(s.v8===4&&s.v5===4?'鐘橋已開':'刻度目標　4   /   4   /   0'):'空心軸尚未充水'
@@ -355,7 +356,7 @@ function toggleSight(parallax=false){
 }
 function refresh(){
  let id=g.at,z=g.s.final?5:zones[id],a=g.anim
- const simple=compactHUD(g),travelling=(simple||intro(g)&&goal(g).stage===5&&!g.route.length)&&!atLanding(g)
+ const simple=compactHUD(g),travelling=(simple||g.s.small||intro(g)&&goal(g).stage===5&&!g.route.length)&&!atLanding(g)
  // The station only changes halfway across a bridge. Retire its device
  // message at the rim, even if the player immediately turns back.
  if(travelling&&(notice?.kind==='blocked'||notice?.kind==='result'))notice=null
@@ -363,7 +364,7 @@ function refresh(){
  let k=[id,travelling,showSurvey,g.partner?.mode,g.count,!!a,!!g.ending,!!g.sight,g.survey,g.route.at(-1),g.memories.length,g.prefs.mode,g.prefs.guide].join('/')
  if(changed===k&&lastState===g.s)return
  changed=k;lastState=g.s
- $('number').textContent=['I','II','III','IV','V','VI'][z]+'  ·  '+titles[z]
+ $('number').textContent='第'+'一二三四五六'[z]+'區'+'  ·  '+titles[z]
  $('name').textContent=regions[z];el('small','　'+names[id]+'  ›','',$('name'))
  $('meter').textContent=a?'':status()
  const align=$('align')
@@ -385,23 +386,24 @@ function refresh(){
    if(intro(g)&&id==='o'&&!g.s.roll&&i===0)return
    let b=button('',()=>{},a.blocked?'locked':'',dock)
    arm(b,i)
-   el('b',acts.length===1?'E':['Q','E','F','V'][i],'',b);b.append(document.createTextNode(a.label))
+   el('b',acts.length===1?'ㄍ':'ㄆㄍㄑㄒ'[i],'',b);b.append(document.createTextNode(a.label))
    const effect=outcome(g.s,id,a)
+   if(currentCourt(g.s)?.id===id)effect.short=''
    if(id==='g')effect.short=a.blocked?'西渠還有水':i===0?'改水流 · 橋不動':'移水橋 · 水流不變'
    if(id==='n'&&a.blocked)effect.short='水斗不在底部'
    b.title=a.blocked||'預計效果　'+effect.short
    b.setAttribute('aria-disabled',String(!!a.blocked))
    b.setAttribute('aria-label',a.label+'。'+b.title)
-   readout.push({label:a.label,index:i,short:effect.short,blocked:a.blocked,key:acts.length===1?'E':['Q','E','F','V'][i]})
+   readout.push({label:a.label,index:i,short:effect.short,blocked:a.blocked,key:acts.length===1?'ㄍ':'ㄆㄍㄑㄒ'[i]})
   })
   if(id==='g'){
    const b=button('對景接橋',toggleSight,'',dock)
    b.setAttribute('aria-label','對景接橋，拖曳或按左右鍵對準河岸')
-   readout.push({label:'對景接橋',short:'轉動視角',key:'F'})
+   readout.push({label:'對景接橋',short:'轉動視角',key:'ㄑ'})
   }
   if(g.s.study&&g.s.tank===1&&['g','f'].includes(id)){
    button('三環斜橋',()=>toggleSight(true),'',dock)
-   readout.push({label:'三環斜橋',short:id==='f'?'高處眺望':'低處眺望',key:id==='f'?'F':'V'})
+   readout.push({label:'三環斜橋',short:id==='f'?'高處眺望':'低處眺望',key:id==='f'?'ㄑ':'ㄒ'})
   }
  }else if(showSurvey&&!canRecord(g)&&!g.partner)button('俯瞰',survey,'',dock)
  if(!a&&!g.sight&&!g.route.length&&(canRecord(g)||g.partner)){
@@ -410,12 +412,12 @@ function refresh(){
    button(label,()=>{release();fn(g);changed=''},'',dock)
    readout.push({label,short,key})
   }
-  if(!mode)extra('錄製殘影','合作折橋','X',recordPartner)
+  if(!mode)extra('錄製殘影','合作折橋','ㄌ',recordPartner)
   else if(mode==='ready'){
-   extra('回放','踩住雙環','X',playPartner)
-   extra('重錄','重新計時','C',recordPartner)
-   extra('離開','回到東壁','G',cancelPartner)
-  }else extra('停止合作','回到東壁','X',cancelPartner)
+   extra('回放','踩住雙環','ㄌ',playPartner)
+   extra('重錄','重新計時','ㄏ',recordPartner)
+   extra('離開','回到東壁','ㄕ',cancelPartner)
+  }else extra('停止合作','回到東壁','ㄌ',cancelPartner)
  }
 }
 let tags={}
@@ -461,6 +463,8 @@ function pins(){
  let order=Object.keys(names).sort((a,b)=>Number(reach.has(b))-Number(reach.has(a)))
  for(let id of order){
   let tag=tags[id];tag.hidden=true
+  if(g.s.small||id==='pin')continue
+  if(id==="wing"&&g.at==="fork"&&g.s.tilt===2&&!all)continue // Keep the recessed latch in view.
   if(simple||g.anim||g.ending||g.route.length||g.sight)continue
   if(!all&&(!open.includes(id)||g.speed>.35&&g.at!=='w'))continue
   if(!all&&intro(g)&&g.s.roll===1&&g.s.claw&&(id==='c'||g.at==='o'))continue
@@ -493,7 +497,28 @@ function pins(){
  }
 }
 function release(){pointers.clear();tap=null;tabDown=false;cancelPress();if(g.observe)observe(false);g.keys={};g.stick=[0,0];$('stick').firstChild.style.transform=''}
-function close(){paused=false;returnPage=null;$('menu').hidden=true;last=performance.now();sound.pause(false);changed='';if(document.activeElement?.tagName==='BUTTON')document.activeElement.blur()}
+let menuTrigger
+function close(){
+ paused=false;returnPage=null;$('menu').hidden=true;$('hud').inert=false
+ last=performance.now();sound.pause(false);changed=''
+ const trigger=menuTrigger
+ menuTrigger=null
+ if(trigger?.isConnected&&!trigger.hidden&&trigger.getClientRects().length)trigger.focus({preventScroll:true})
+ else if(document.activeElement?.tagName==='BUTTON')document.activeElement.blur()
+}
+function cycleFocus(e){
+ const pane=$('menu')
+ if(!paused||sheet||pane.hidden||e.code!=='Tab'||e.ctrlKey||e.altKey||e.metaKey)return false
+ const items=[...pane.querySelectorAll('button,textarea,input,select,a[href],summary,[tabindex]')]
+  .filter(el=>el.tabIndex>=0&&!el.disabled&&!el.closest('[hidden],[inert]')&&el.getClientRects().length)
+ const i=items.indexOf(document.activeElement)
+ if(i<0||(e.shiftKey?i===0:i===items.length-1)){
+  e.preventDefault()
+  const next=e.shiftKey?items.at(-1):items[0]
+  ;(next||pane).focus()
+ }
+ return true
+}
 function survey(){
  if(!g.live||paused||g.ending||g.anim)return
  g.survey=!g.survey
@@ -503,16 +528,21 @@ function survey(){
 function menu(page='pause',back=null){
  if(!g.live)return
  if(sheet)closeMap()
+ if(!paused)menuTrigger=document.activeElement?.closest?.('#hud')?document.activeElement:$('pause')
  returnPage=back
  g.sight=null
  paused=true;release();hidden=false;$('hud').hidden=false
  let pane=$('menu');pane.dataset.page=page;pane.hidden=false;pane.replaceChildren();pane.scrollTop=0
+ $('hud').inert=true
+ pane.tabIndex=-1
+ pane.setAttribute('role','dialog');pane.setAttribute('aria-modal','true')
+ pane.setAttribute('aria-label','旅程選單');pane.focus({preventScroll:true})
  if(page!=='win')sound.pause(true)
  const z=zones[g.at],s=g.s,m=milestone(s)
  let eyebrow=txt=>el('div',txt,'caps'),title=txt=>el('h2',txt),para=(txt,cls)=>el('p',txt,cls),go=txt=>button(txt,close,'word')
  if(extra(page,{eyebrow,title,para,go}))return
  if(page==='win'){
-  eyebrow('E I D O L O N   ·   I I I . 2')
+  eyebrow('雲上天文臺 · 第三章')
   title('日出，從橋下升起')
   para(sunrise)
   if(g.memories.length)para(g.memories.includes('duet')?'雙弦橋的兩聲鐘響，一路跟到日出。':g.memories.length===2?'這一次，兩座花園都聽見了回音。':'遠方傳來一聲鐘響。')
@@ -520,16 +550,16 @@ function menu(page='pause',back=null){
   go('停留在晨光裡');button('回到終演前',()=>{g.undo();close()});button('回到標題',()=>location.reload());return
  }
  if(page==='timing'){
-  eyebrow('F R A M E   /   '+timings.length);title('顯示效能')
+  eyebrow('取樣幀數　'+timings.length);title('顯示效能')
   let a=timings.slice().sort((x,y)=>x-y)
-  para((ren.soft?'WASM 軟體繪圖':'WebGL 2')+'　'+$('view').width+' × '+$('view').height)
-  if(a.length>1)para('最近 '+a.length+' 幀　'+(a.length*1000/a.reduce((s,i)=>s+i)).toFixed(1)+' FPS\n中位間隔 '+a[Math.floor(a.length*.5)].toFixed(1)+' ms　P95 '+a[Math.floor(a.length*.95)].toFixed(1)+' ms','on')
+  para((ren.soft?'軟體繪圖':'硬體加速繪圖')+'　'+$('view').width+' × '+$('view').height)
+  if(a.length>1)para('最近 '+a.length+' 幀　'+(a.length*1000/a.reduce((s,i)=>s+i)).toFixed(1)+' 幀／秒\n中位間隔 '+a[Math.floor(a.length*.5)].toFixed(1)+' 毫秒　第 95 百分位 '+a[Math.floor(a.length*.95)].toFixed(1)+' 毫秒','on')
   else para('請先在世界中走動一會兒。')
   para('依頁面回呼間隔計算。不同視角、畫質與裝置的結果會不同。','note')
   button('清除樣本',()=>{timings.length=0;close()});go('回到旅程');return
  }
  if(page==='transfer'){
-  eyebrow('S A V E   /   I I I');title('攜帶旅程')
+  eyebrow('第三章 · 存檔');title('攜帶旅程')
   para('可下載第三章存檔，或在下方貼上舊紀錄。選檔後仍需按「讀入並取代進度」。','note')
   let box=el('textarea','','savebox');box.value=JSON.stringify(g.saved);box.setAttribute('aria-label','旅程紀錄')
   button('選取紀錄',()=>{box.focus();box.select()})
@@ -538,7 +568,7 @@ function menu(page='pause',back=null){
   file.type='file';file.hidden=true;file.accept='.json,.txt,application/json,text/plain'
   button('下載存檔',()=>{
    const a=document.createElement('a'),url=URL.createObjectURL(new Blob([JSON.stringify(g.saved)],{type:'application/json'}))
-   a.href=url;a.download='EIDOLON-III-'+g.count+'.json';a.click()
+   a.href=url;a.download='雲上天文臺-第三章-'+g.count+'.json';a.click()
    setTimeout(()=>URL.revokeObjectURL(url),30000)
   },'',pair)
   button('選擇檔案',()=>file.click(),'',pair)
@@ -548,7 +578,7 @@ function menu(page='pause',back=null){
    try{
     if(entry.size>1048576)throw Error()
     box.value=await entry.text();warning.textContent='已選擇檔案。尚未取代進度。'
-   }catch{warning.textContent='無法讀取這個檔案，請改用小於 1 MB 的存檔。'}
+   }catch{warning.textContent='無法讀取這個檔案，請改用小於 1,048,576 位元組 的存檔。'}
    file.value=''
   }
   button('讀入並取代進度',()=>{
@@ -559,9 +589,10 @@ function menu(page='pause',back=null){
      let q=d.s
      if(q.duet&&!q.link)throw Error()
      if(!Object.hasOwn(names,d.at)||!Object.keys(initial).every(k=>Number.isInteger(q[k])&&q[k]>=0&&q[k]<=(max[k]||1))||q.v8+q.v5+q.v3!==8)throw Error()
-     const keys=Object.keys(initial)
+     const keys=Object.keys(initial).concat(courtFields(q,d.at))
+     if(d.at==='pin'&&(!q.small||!modelAligned(q)))throw Error()
      if(q.study){
-      if(q.study!==1||q.mirror&&d.at!=='i'||q.small&&d.at!=='room')throw Error()
+      if(q.study!==1||q.mirror&&d.at!=='i'||q.small&&d.at!=='room'&&d.at!=='pin')throw Error()
       for(const k of Object.keys(workshop)){
        if(!Number.isInteger(q[k])||q[k]<0||q[k]>(k==='lens'?2:1))throw Error()
        keys.push(k)
@@ -581,14 +612,14 @@ function menu(page='pause',back=null){
  }
  if(page==='clock'){
   let seq=measure(s),step=seq?.[0]
-  eyebrow('T H E   T W I N   B E L L S');title('八刻水，兩口鐘')
+  eyebrow('雙星鐘樓');title('八刻水，兩口鐘')
   para('將水在三壺之間傾倒，直到來源流空或另一壺裝滿。兩座大鐘各得四刻水時，三座浮鐘將接成橋。')
   para(status(),'on')
   if(step){let [i,k]=step;button('顯示一步',function(){this.textContent=names[i]+' · '+options(s,i)[k].label})}
   button('主線提示',()=>menu('guide'));go('回到旅程');return
  }
  if(page==='atlas'){
-  eyebrow('M E R I D I A N   /   '+g.count)
+  eyebrow('星儀 · 操作次數　'+g.count)
   title(names[g.at]);para(clues[m][0])
   if(!s.final){
    const text=[
@@ -610,14 +641,14 @@ function menu(page='pause',back=null){
   if(g.s.water===2&&(sidePath.includes(g.at)||g.at==='y'))button('浮鐘謎題',()=>menu('clock'));if(!g.anim)button('羅盤提示',()=>menu('guide'));go('繼續');return
  }
  if(page==='new'||page==='reset'){
-  eyebrow('R E W I N D')
+  eyebrow('旅程回溯')
   title(page==='new'?'重新啟程？':'重返這一區的起點？')
   para(page==='new'?(location.hash==='#duet'?'雙弦橋試玩將從離合臺重來。一般旅程的進度會保留。':'第三章的旅程將從頭開始。前兩章的紀錄會保留。'):'整座星儀將還原到你第一次抵達這一區時的位置，回憶會保留。可以用復原返回。')
   button('確定',()=>{if(page==='new')start(true);else{g.rewind();close()}});go('取消');return
  }
- eyebrow('E I D O L O N   /   I I I . 2')
+ eyebrow('雲上天文臺 · 第三章')
  title(g.done?'初日之階':regions[z]);go('繼續旅程')
- para(small()?'左下搖桿行走。拖曳環視，雙指縮放。長按機關可預演。':'WASD 移動　拖曳環視　滾輪縮放　點地名看地圖\nQ / E / F / V 操作　M 地圖　Tab 觀察　空白鍵俯瞰　H 提示　Z 復原　P 攝影\nT 任務　J 圖鑑　B 回看變化　L 合軸','note')
+ para(small()?'左下搖桿行走。拖曳環視，雙指縮放。長按機關可預演。':'方向鍵移動，拖曳環視，滾輪縮放。按空白鍵俯瞰，按定位鍵觀察。\n快捷鍵依注音鍵位標示。ㄆ、ㄍ、ㄑ、ㄒ操作機關。\nㄩ地圖　ㄘ提示　ㄈ復原　ㄣ攝影\nㄔ任務　ㄨ圖鑑　ㄖ回看變化　ㄠ合軸','note')
  let pair=el('div','','pairs')
  const symbols={旅人:'journal',引導:'prefs',星儀:'map',俯瞰:'overview',朝向:'obj',略過:'close',鏡頭:'me',羅盤:'home',重置:'undo',聲音:'sound',畫質:'floor',顯示:'timing',攜帶:'transfer',重新:'undo',回到:'back'}
  const opt=(txt,cb)=>{
@@ -646,6 +677,7 @@ function menu(page='pause',back=null){
 }
 $('chapter').onclick=()=>menu('journal');$('overview').onclick=survey;$('undo').onclick=()=>g.undo();$('help').onclick=()=>menu(g.anim?'pause':g.s.water===2&&(sidePath.includes(g.at)||g.at==='y')?'clock':'guide');$('pause').onclick=()=>menu()
 addEventListener('keydown',e=>{
+ if(cycleFocus(e))return
  if(e.target?.tagName==='TEXTAREA'&&e.code!=='Escape')return
  if(e.repeat||e.ctrlKey||e.metaKey||e.altKey)return
  let k=e.code

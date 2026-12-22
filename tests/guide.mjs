@@ -2,7 +2,7 @@
 import assert from 'node:assert/strict'
 import {mkdirSync} from 'node:fs'
 import {install,load,ready,emit,$,resize,compose,sharp} from './runtime.mjs'
-import {goal,has} from '../src/navigation.js'
+import {goal,has,hints} from '../src/navigation.js'
 import {book,lastAction} from '../src/guide.js'
 import {plates} from '../src/plates.js'
 import {names} from '../src/instrument.js'
@@ -144,12 +144,19 @@ ui.closeMap()
 walk('w');stage(5);walk('o');stage(6);act(2);stage(6);act(1);stage(7)
 assert(has(g.result.added,'o','b'))
 await snap('inverted',1280,720)
-walk('b');stage(7);walk('v');stage(7);walk('n');stage(0)
+walk('b');stage(7)
+while(!has(g.edges,'b','v')){
+ assert(g.count<89)
+ const {id,index}=hints(g)
+ if(g.at!==id)walk(id)
+ stage(7);act(index)
+}
+walk('v');stage(7);walk('n');stage(0)
 emit('keydown','KeyT')
 click('重看新手任務')
 assert.equal(nodes().filter(n=>n.textContent==='✓').length,7)
 click('回到遊戲')
-assert.equal(g.count,4)
+assert.equal(g.count,89)
 console.log('Guide passed: 7 stages, 3 gravity frames, 28 photos, skip/review, long press, undo/reload and hook links')
 
 // Continue from the actual lesson exit, using the same stick and controls.

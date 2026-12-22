@@ -80,8 +80,21 @@ export function buildWedgeScene(parent,nodes){
  for(let k=0;k<=4;k++)solid('wedgeLoad',-3.6+k*1.8,3.78,.94,s=>(s.wedgeSocket??0)===k)
  solid('wedgeLoad',-1.65,-7.05,1.01)
  solid('wedgePocket',1.78,1.84,.69,s=>!!s.wedgeKeyDone)
- region.traverse(m=>{if(m.isMesh)m.userData.landmark=true})
+ region.traverse(m=>{if(m.isMesh)Object.assign(m.userData,{landmark:true,wedge:true})})
+ // Keep the skyline and all long beams. In the opposite district, fittings
+ // behind the existing haze need neither a colour pass nor a shadow pass.
+ const hidden=[]
+ let inside=false
+ function distant(mesh,r,d){
+  if(!region.visible||inside===!!mesh.userData.wedge||r>22||d-r<82)return false
+  hidden.push(mesh)
+  mesh.visible=false
+  return true
+ }
  function update(s,t,id,anim,stable){
+  for(const m of hidden)m.visible=true
+  hidden.length=0
+  inside=Object.hasOwn(wedgeNames,id)
   region.visible=wedgeOpen(stable)||!!(anim&&wedgeOpen(anim.next))
   if(!region.visible)return
   nodes.wedgeSight.visible=wedgeRelayCheck(stable).tension
@@ -92,5 +105,5 @@ export function buildWedgeScene(parent,nodes){
   witness.update({s:stable,g:{edges:wedgeGraph.bridges(stable)},bearing:bearingForces(s)})
  }
  region.visible=false
- return {update,region}
+ return {update,region,distant}
 }

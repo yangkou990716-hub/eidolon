@@ -793,6 +793,7 @@ export function build(){
    if(!g.boundingSphere)g.computeBoundingSphere()
    let r=g.boundingSphere.radius*m.matrixWorld.getMaxScaleOnAxis()
    let p=center.copy(g.boundingSphere.center).applyMatrix4(m.matrixWorld).sub(focus),h=p.dot(along)
+   if(wedge.distant(m,r,p.length()))return
    // Only the occupied deck is protected from the near-camera cut.
    // A remote walkway can pass between the camera and an inverted dock.
    if(m.userData.lane&&!g.boundingBox)g.computeBoundingBox()

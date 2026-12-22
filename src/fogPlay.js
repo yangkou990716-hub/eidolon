@@ -31,7 +31,7 @@ const drive=button('',e=>{if(!e.detail)act(1)})
 const onward=button('走向下一岸',()=>{
  if(!game.done)return
  if(index+1<basins.length){index++;enter()}
- else{location.hash='#III';location.reload()}
+ else{location.replace('#fog-return');location.reload()}
 })
 function center(){
  view.yaw=0;view.zoom=1;view.overhead=false

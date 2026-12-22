@@ -7,5 +7,11 @@ if(legacy){
 }else{
  document.body.classList.add('iii')
  if(location.hash==='#fog')await import('./fogPlay.js')
- else await import('./interface.js')
+ else{
+  const {ui}=await import('./interface.js')
+  if(location.hash==='#fog-return'){
+   history.replaceState(null,'','#III')
+   ui.start()
+  }
+ }
 }

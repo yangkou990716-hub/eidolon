@@ -119,13 +119,19 @@ pane.onpointermove=e=>{
  }
  sheet.dirty=true
 }
+let closingMapTap=false
 function finishPointer(e,cancelled){
  const p=fingers.get(e.pointerId)
  if(!p||!sheet)return
  fingers.delete(e.pointerId)
  if(sheet.dirty)redraw()
  if(cancelled||p.drag||p.pan||Math.hypot(e.clientX-p.x0,e.clientY-p.y0)>=6)return
- mapCommand(chartClick(g,sheet,p.x0,p.y0))
+ const command=chartClick(g,sheet,p.x0,p.y0)
+ if(command==='close'){
+  e.preventDefault?.()
+  closingMapTap=true
+ }
+ mapCommand(command)
 }
 pane.onpointerup=e=>finishPointer(e,false)
 pane.onpointercancel=e=>finishPointer(e,true)
@@ -674,7 +680,14 @@ function menu(page='pause',back=null){
  opt('重新開始',()=>menu('new'));opt('回到標題',()=>location.reload())
  if(g.stack.length&&!g.anim&&!g.ending)button('復原上次操作',()=>{g.undo();close()})
 }
-$('chapter').onclick=()=>menu('journal');$('overview').onclick=survey;$('undo').onclick=()=>g.undo();$('help').onclick=()=>menu(g.anim?'pause':g.s.water===2&&(sidePath.includes(g.at)||g.at==='y')?'clock':'guide');$('pause').onclick=()=>menu()
+$('chapter').onclick=()=>menu('journal');$('overview').onclick=survey;$('undo').onclick=()=>g.undo();$('help').onclick=()=>menu(g.anim?'pause':g.s.water===2&&(sidePath.includes(g.at)||g.at==='y')?'clock':'guide')
+// The map disappears on pointerup. Safari can send the matching click to the
+// control underneath it. A new pointerdown or keyboard activation is independent.
+$('pause').onpointerdown=()=>{closingMapTap=false}
+$('pause').onclick=e=>{
+ if(closingMapTap&&e?.detail){closingMapTap=false;return}
+ menu()
+}
 addEventListener('keydown',e=>{
  if(cycleFocus(e))return
  if(e.target?.tagName==='TEXTAREA'&&e.code!=='Escape')return

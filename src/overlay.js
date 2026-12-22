@@ -394,6 +394,7 @@ export function dial(g,W,H,mobile,status,caption,actions,labels,press,margin=[0,
   let x=start+(width+7)*(j%cols),Y=bottom-(rows-Math.floor(j/cols))*(height+6)+6
   let active=press===j,bright=guided&&!a.blocked&&a.index!==undefined&&a.index===ob.index&&!g.route.length
   if(!bright&&!a.blocked&&!a.quiet&&!intro(g)&&actions.filter(a=>!a.blocked).length===1)bright=true
+  if(at==='t'&&g.s.lift===2&&ob.id==='g')bright=false
   let c=bright?ink:a.blocked?'#b7c3ca':cream
   o+='<g data-primary="'+bright+'">'
   o+=box(x,Y,width,height,12,bright?gold:active?'#296376':ink,.95,a.blocked?dim:gold,a.blocked?.2:.54)

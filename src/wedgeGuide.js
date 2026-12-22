@@ -66,3 +66,13 @@ export function wedgeResult(s,id,n){
  if(n.wedgeStage===10&&!n.wedgeYoke)return '回到長橋。天快亮了。'
  return wedgeRead(n,id).replace(/。?$/,'。')
 }
+
+// Keep the keeper's answer at sunrise last, even when revisiting the notes.
+export function wedgeJourney({s,at,visited=[]},trail){
+ const id=s.wedgeStage===10?'wedgeUpper':visited.includes('wedgePocket')?'wedgePocket':'wedgeSill'
+ if(!visited.includes(id)&&at!==id&&!(s.wedgeStage===10))return trail
+ const end=trail[0].id==='end'?1:0
+ trail.splice(end,0,{id,title:id==='wedgeUpper'?'兩個小圈':'石顎下的吊索',
+  text:wedgeStories[id],reason:s.wedgeStage===10?'天快亮了。回長橋。':'順著索，看看另一頭。'})
+ return trail
+}

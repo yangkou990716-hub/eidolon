@@ -40,3 +40,12 @@ for(const [id,k] of plan){
 g.resetTo({s:{...s,sun:1},at:'a'})
 assert(!render(mapState(g,2)).includes('data-site="楔岩索廊"'))
 console.log('舊地圖、區域切換、懸錘、斷橋、49 次觸控區與預演通過')
+const {journey}=await load('guide.js'),{relationships}=await load('navigation.js')
+const visited=Object.keys(g.p)
+const log=journey({s,at:'hub',visited})
+assert.equal(log[0].id,'wedgeUpper')
+assert.equal(journey({s:{...s,final:1},at:'end',won:true,visited})[0].id,'end')
+assert(relationships({s,visited}).some(([a,b,,on])=>a==='wedgeUpper'&&b==='wedgeCurl'&&on))
+g.resetTo({s,at:'hub'})
+g.visited=visited
+assert(render(mapState(g,3,'wedgeCurl')).includes('回索牽動鉸座'))

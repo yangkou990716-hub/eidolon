@@ -1,4 +1,4 @@
-import {wedgeBook,wedgePurpose,wedgeResult,wedgeStories} from './wedgeGuide.js'
+import {wedgeBook,wedgeJourney,wedgePurpose,wedgeResult,wedgeStories} from './wedgeGuide.js'
 import {isWedge} from './wedge-zone-rules.js'
 // Read only the current puzzle state. Photos never determine progress or routes.
 import {flow,names,bridges,ready,vessels,capacities,options} from './instrument.js'
@@ -228,6 +228,6 @@ export function journey(g){
   s.hook||s.shutter||reached('door','room','key','bolt')?4:
   s.tank||reached('g','f','s','m','e','h','i','k','x','r')?3:
   s.water||s.lift||reached('n','l','u','j','p','t','d')?2:reached('b','v')?1:0
- return discoveries.slice(0,last+1).reverse().map(([id,title,text,reason])=>({id,title,text,reason}))
+ return wedgeJourney(g,discoveries.slice(0,last+1).reverse().map(([id,title,text,reason])=>({id,title,text,reason})))
 }
 export const discovery=id=>discoveries.find(row=>row[0]===id)?.[2]

@@ -1,4 +1,4 @@
-import {filterQuarry} from './wedgeMap.js'
+import {filterQuarry,wedgeLinks} from './wedgeMap.js'
 import {isWedge} from './wedge-zone-rules.js'
 import {wedgeHint} from './wedgeHints.js'
 import {wedgeRead} from './wedgeGuide.js'
@@ -190,7 +190,7 @@ export function relationships(g){
   rel.push(['l','o',s.gear?'雙輪咬合 · 倒弦':'雙輪分離 · 左弦',true])
   rel.push(['v','l','雙弦橋',!!s.duet])
  }
- return rel
+ return rel.concat(wedgeLinks(g))
 }
 // The skylight has two independent sockets. Derive the visible reason
 // from the live state, never from a remembered hint or the last action.

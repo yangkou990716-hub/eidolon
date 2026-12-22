@@ -3,17 +3,17 @@
 export const courts=[
  {id:'b',title:'折角',at:[0,0,-14],start:[2,0],target:[1,22],
   walls:[10,7,23,20,24],hint:'白石碰到牆才會停。'},
- {id:'ledge',title:'承閘',at:[0,-10,-14],start:[1,4],target:[0,17],
+ {id:'ledge',title:'承閘',at:[0,-8,-14],start:[1,4],target:[0,17],
   walls:[7,1,18],shutter:[20,22],hint:'閘在實心格，轉到空框。'},
- {id:'reed',title:'逆口',at:[12,-10,-14],start:[0,8],target:[2,23],
+ {id:'reed',title:'逆口',at:[-8,-8,-14],start:[0,8],target:[2,23],
   walls:[18,9,11,13],arrow:[22,0],hint:'順著箭頭才能進槽。'},
- {id:'rest',title:'借石',at:[24,-10,-14],start:[2,2,13],target:[3,22],
+ {id:'rest',title:'借石',at:[-21,-8,-14],start:[2,2,13],target:[3,22],
   walls:[20,3,8],hint:'銅石也能擋住白石。'},
- {id:'fork',title:'分星',at:[24,-10,-26],start:[3,20,2],target:[1,0,16],
+ {id:'fork',title:'分星',at:[-21,-8,-22],start:[3,20,2],target:[1,0,16],
   walls:[17,8,11,10,1],hint:'白石對菱，銅石對圓。'},
- {id:'well',title:'疊落',at:[24,0,-26],start:[1,9,19],target:[0,5,10],
+ {id:'well',title:'疊落',at:[-21,0,-22],start:[1,9,19],target:[0,5,10],
   walls:[15,14,16],shutter:[21,13],hint:'兩石疊起來，誰在下面？'},
- {id:'wick',title:'雙芯',at:[12,0,-26],start:[0,24,23],target:[2,13,17],
+ {id:'wick',title:'雙芯',at:[-8,0,-25],start:[0,24,23],target:[2,13,17],
   walls:[8,18,22,7],shutter:[6,12],arrow:[14,2],hint:'一顆留在閘後，另一顆穿過箭頭。'},
 ]
 export const arrows='↓→↑←'

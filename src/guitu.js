@@ -1,10 +1,10 @@
-import {relayCommands,relayPorts,floors} from './guituTakes.js'
+import {relayCommands,relayPorts} from './guituTakes.js'
 // A take records two real pressure contacts, never a duration. Each row
 // lists the possible walks between contacts. The recorder never moves you.
 export const homeStart=(home=1)=>({home,writing:0,tapes:0,sounding:0,pawl:0})
 export const homeKey=s=>s.home?'/'+[s.home,s.writing,s.tapes,s.sounding,s.pawl].join('.'):''
 export const homeNames={
- spur:'外臂',weight:'懸錘',tab:'留步臺',cove:'讓石',stall:'支架',knock:'懸槌',part:'分岔臺',inlet:'近岔',sill:'遠岔',beam:'承石',catcher:'接索臺',
+ eye:'中銷臺',westPin:'左索臺',eastPin:'右索臺',spur:'外臂',weight:'懸錘',tab:'留步臺',cove:'讓石',stall:'支架',knock:'懸槌',part:'分岔臺',inlet:'近岔',sill:'遠岔',beam:'承石',catcher:'接索臺',
  low:'低聲臺',high:'高聲臺',heel:'背軸',axis:'倒懸橋',brake:'牽索岸',
  tooth:'逆齒座',peg:'側栓',raft:'引渡臺',relay:'前栓',shoe:'後栓',blade:'合流橋'
 }
@@ -26,28 +26,40 @@ export function homePoses(s,put){
  // The carriage travels under the inbound span, then across the gap.
  put('raft',-70+30*Math.max(0,stage-2),y-10-y*Math.min(1,Math.max(0,stage-1)),-60-19*Math.min(1,Math.max(0,stage-1)),3)
  put('relay',-40,-10,-68,3);put('shoe',-40,-10,-56,3)
- put('blade',-40,0,-56,3-Math.min(1,Math.max(0,h-7)))
+ const face=Math.min(1,Math.max(0,h-7))
+ const down=h===8?Math.max(0,s.pawl-4):0
+ put('blade',-40,y*(face-down),-56,3-face)
+ put('eye',-40,y,-46,2);put('westPin',-50,y,-46,2);put('eastPin',-30,y,-46,2)
 }
 export function homePorts(s,port,catalog){
  const h=s.home
  if(!h){port('turn','hub',s.return);return}
  if(s.link)return
  const span=(a,b,on)=>{if(on||catalog)port(a,b,on)}
- if(h<8)relayPorts(s,span)
- if(h===8)span('blade','hub',true)
+ relayPorts(s,span)
 }
 export function homeCommands(s,id,cmd){
- if(s.home<8)relayCommands(s,id,cmd,homeStart(s.home+1))
+ relayCommands(s,id,cmd,homeStart(s.home+1))
 }
-const legal=new Set()
+// Validate actual landings, including a stranded side after a bad replay.
+// An isolated floor can still be a valid place to re-record.
+const legal=new Map()
 function indexTakes(){
- const queue=[homeStart()]
- for(const s of queue){
+ const queue=[[homeStart(),'out']]
+ for(const [s,id] of queue){
   const key=homeKey(s)
-  if(legal.has(key))continue
-  legal.add(key)
-  for(const id of ['out','turn',...Object.keys(homeNames)])
-   homeCommands(s,id,(_,change)=>queue.push({...s,...change}))
+  if(!legal.has(key))legal.set(key,new Set())
+  const found=legal.get(key)
+  if(found.has(id))continue
+  const reach=new Set([id])
+  for(const at of reach)homePorts(s,(a,b,on)=>{
+   if(on&&a===at)reach.add(b)
+   if(on&&b===at)reach.add(a)
+  })
+  for(const at of reach){
+   found.add(at)
+   homeCommands(s,at,(_,change)=>queue.push([{...s,...change},at]))
+  }
  }
 }
 export function homeFields(s,id){
@@ -60,11 +72,8 @@ export function homeFields(s,id){
  if(!s.study||!keys.every(k=>Number.isInteger(s[k])&&s[k]>=0&&s[k]<(k==="tapes"?200:10))||
     !legal.has(homeKey(s))||s.return!==+(s.home>1)||s.link&&s.home!==8)
   throw Error('殘影紀錄錯位')
- const live=new Set()
- homePorts(s,(a,b,on)=>{if(on){live.add(a);live.add(b)}})
- if(s.home===6&&s.pawl===2)live.add('raft')
- if(s.home===1)live.add('out')
- if((homeNames[id]||!s.link&&(s.home>1||s.writing||s.tapes))&&!live.has(id))
-  throw Error('踏點已經離開')
+ const live=legal.get(homeKey(s))
+ if((homeNames[id]||!s.link&&(s.home>1||s.writing||s.tapes))&&!live.has(id)||
+    s.link&&(s.pawl!==5||homeNames[id]))throw Error('踏點已經離開')
  return keys
 }

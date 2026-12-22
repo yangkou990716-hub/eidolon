@@ -8,7 +8,8 @@ export const floors=[[],
  ['catcher','low','high','knock','heel'],
  ['heel','axis','tooth','spur'],
  ['axis','brake','weight','raft'],
- ['raft','relay','peg','shoe','blade']
+ ['raft','relay','peg','shoe','blade'],
+ ['blade','eye','westPin','eastPin']
 ]
 export function contacts(s){
  const ids=floors[s.home]
@@ -62,6 +63,13 @@ export function relayPorts(s,span){
   span('relay','peg',!!q)
   span('peg','shoe',q!==2)
   span('shoe','blade',q===2)
+ }else if(h===8){
+  span('blade','eye',q<3)
+  span('eye','westPin',!q&&ghost!=='eye')
+  span('eye','eastPin',q>0&&q<4&&ghost!=='eye')
+  span('blade','westPin',q===2||q===3)
+  span('blade','hub',q===5)
+
  }
 }
 export function relayCommands(s,id,cmd,end){
@@ -84,13 +92,23 @@ export function relayCommands(s,id,cmd,end){
   if(id==='raft')act('拉回配重',end,'slide')
   return
  }
+ if(h===8&&q>=2){
+  if(q===2&&id==='westPin')act('拉左索',{pawl:3,pinLeft:1,pinMiddle:1},'screw')
+  // The left rope brings the recorded face back. The same take now
+  // seats the left clamp, freeing the traveller to lower the carriage.
+  if(q===3&&id==='blade')act('回放殘影',{pawl:4,sounding:3},'slide')
+  if(q===4&&id==='blade')act('放下合流橋',{pawl:5,sounding:0,pinMiddle:0},'lift')
+  if(q===2&&id!=='westPin')act('收回殘影',{pawl:1,sounding:0,pinMiddle:1,pinRight:0})
+  return
+ }
  if(r){
-  if(i!==r)act('收錄腳步',{writing:0,tapes:10*r+i+(h===2?100*q:0)})
+  if(i!==r)act('收錄腳步',{writing:0,tapes:10*r+i+(h===2||h===8?100*q:0)})
   act('取消錄製',{writing:0})
   return
  }
- const reset=h===7&&q?1:h>=4?0:q===2?1:q
+ const reset=h===8?q:h===7&&q?1:h>=4?0:q===2?1:q
  act(h===7&&q?(t?'重錄後段':'錄製後段'):t?'重錄腳步':'錄製殘影',{writing:i,tapes:0,sounding:0,pawl:reset})
+ if(h===8&&id==='eye')act('轉動中銷',{pawl:1-q,sounding:0},'wheel')
  if(h===7&&q)act('收回前段',{sounding:0,pawl:0,tapes:0})
  if(h===2&&id==='part'&&q!==2)act('轉動岔橋',{pawl:1-q,sounding:0},'wheel')
  if(h===3&&id==='beam'&&q===1&&ghost==='cove'&&from==='sill')act('撥開擋桿',{pawl:2},'slide')
@@ -103,6 +121,15 @@ export function relayCommands(s,id,cmd,end){
   else act('扣上止輪',{pawl:0},'screw')
  }
  if(!t)return
+ if(h===8){
+  const shifted=q!==Math.floor(t/100)
+  let target=shifted?({westPin:'eastPin',eastPin:'westPin'})[to]||to:to
+  if(id==='eye'&&from==='blade')target='eye'
+  const linked=id==='blade'&&from==='blade'&&to==='westPin'&&q&&shifted
+  if(ghost)act('收回殘影',{sounding:0})
+  else act('回放殘影',linked?{sounding:4,pawl:2,pinRight:1,pinMiddle:0}:{sounding:slot(h,target)},'slide')
+  return
+ }
  if(h===7){
   if(ghost){act('收回殘影',{sounding:0,pawl:reset});return}
   // Only a walk off the carriage to the first pin keeps the weight

@@ -52,7 +52,7 @@ for(let h=1;h<=8;h++){
  const can=new Set(won)
  for(const node of can)for(const prev of node.prev)can.add(prev)
  assert.equal(can.size,graph.size,'無法離開第 '+h+' 題')
- if(h>1&&h<=7)assert(graph.size-won.length>=30,'可達狀態不足 '+h)
+ if(h>1)assert(graph.size-won.length>=30,'可達狀態不足 '+h)
  const paths=won.flatMap(n=>n.paths).filter(p=>p.length===won[0].depth)
  const {list}=search(s,at,done)
  assert.equal(list.length,won[0].depth)
@@ -67,12 +67,12 @@ for(let h=1;h<=8;h++){
    if(j<p.length-1&&JSON.stringify(bridges(next))!==JSON.stringify(edges))changed=true
    current=next;station=id
   }
-  if(h<=7)assert(changed,'中段沒有開關橋 '+h)
+  assert(changed,'中段沒有開關橋 '+h)
   const key=shape(p)
   assert.equal(shapes.get(key)??h,h,'同形 '+key)
   shapes.set(key,h)
  }
- if(h>1&&h<=7)assert(wrong.size>=2,'錯誤路線不足 '+h)
+ if(h>1)assert(wrong.size>=2,'錯誤路線不足 '+h)
  sections.push({s,at,list,paths})
  console.log(h,(graph.size-won.length)+' 態（不含出口）',paths.length+' 解',list.length+' 步',paths[0].map(([id,l])=>names[id]+'·'+l).join(' → '))
  for(const [id,k] of list){s=options(s,id)[k].next;at=id}

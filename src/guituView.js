@@ -8,7 +8,7 @@ const clues=['',
  '近岔有銅痕，來時的橋上有另一道。',
  '橫梁下只容一人。承石旁多了一塊落腳處。',
  '兩岸的拉索繞在同一根軸上。',
- '逆齒朝著岔口。','空臺和岸邊共用一條索。','兩枚栓隔著一段空槽。','中銷就在回家的路上。']
+ '逆齒朝著岔口。','空臺和岸邊共用一條索。','兩枚栓隔著一段空槽。','左索臺有來時的銅痕。中銷只容一人。']
 const why=['',
  '腳步會停在錄製結束的地方。雙環上要留一個人。',
  '腳步跟著岔橋換岸。另一人要壓著來時的橋。',
@@ -16,10 +16,12 @@ const why=['',
  '站在拉索的另一端，同一段腳步會把橋拉回來。',
  '岔口容不下兩個人。占住原路，才會把影子送到逆齒。',
  '牽索岸有繩頭，懸錘下方有繩尾。移臺少一個人的重量。',
- '從移臺走到前栓，才能把重量留在那裡。另一道腳步要從側栓出發。']
+ '從移臺走到前栓，才能把重量留在那裡。另一道腳步要從側栓出發。',
+ '腳步要從合流橋穿過中銷，隨橋換到另一岸。留下中間的路。']
 export const onReturn=(s,at)=>!!s.home&&!s.link&&zones[at]===4
 export function reading(s){
  const {origin,from,to,ghost}=contacts(s)
+ if(s.home===8&&s.pawl>=2)return ['右索有人守住了','左索帶回了舊橋面','兩岸都扣住了','燈還暗著。迴流臺就在腳下。'][s.pawl-2]
  if(s.home===7&&s.pawl&&!origin&&!from)return '雙聲 · 前栓有人守著'
  if(origin)return '錄製中 · 從'+names[origin]+'出發'
  const title=titles[s.home]
@@ -42,6 +44,10 @@ export function feedback(s,n,result){
  const {from,to,ghost}=contacts(n)
  if(n.writing)return result('錄製中','走到想停下的雙環，再收錄腳步。')
  if(s.writing)return from?result('收錄腳步',reading(n)):result('取消錄製','雙環空了。')
+ if(h===8){
+  if(n.pawl!==s.pawl)return result('歸燈',['橋面轉向左岸。','橋面轉向右岸。','腳步穿過中銷。左岸垂下一條索。','橋面轉回來了。右索仍扣著。','同一串腳步，這次踏在左岸。','對岸還沒亮。只剩中銷了。'][n.pawl])
+  if(ghost)return result('回放',ghost==='eye'?'中銷被堵住了。兩側都沒有路。':'殘影在'+names[ghost]+'。合流橋的索還鬆著。')
+ }
  if(h===2&&n.pawl===2)return result('轉接','你踩住了來時的橋。影子把另一頭帶到遠岔。')
  if(h===2&&n.pawl!==s.pawl&&s.pawl!==2)return result('轉橋','橋板轉向'+(n.pawl?'遠岔。':'近岔。')+'銅痕還在同一面。')
  if(h===3&&n.pawl!==s.pawl)return result('移梁',['橫梁降回原位。','橫梁升起了。支架與遠岔之間的路收起了。','擋桿讓開了，橋接上接索臺。'][n.pawl])

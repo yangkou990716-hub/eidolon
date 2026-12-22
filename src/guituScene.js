@@ -4,10 +4,6 @@ import {homeNames} from './guitu.js'
 import {options} from './instrument.js'
 
 const cyan=0x60e7ed
-const stations=[[],['out','turn'],['turn','part','inlet','sill'],
- ['inlet','part','sill','beam','catcher'],['catcher','low','high'],
- ['heel','axis','tooth'],['axis','brake','raft'],
- ['raft','relay','shoe','peg','blade'],['blade','hub']]
 const point=p=>v(p.x,p.y,p.z)
 // The contacts in the save determine the result. Also keep the actual
 // footfall curve in live snapshots, so off-centre walks replay off-centre.
@@ -92,7 +88,7 @@ export function buildHome(root,nodes,model){
   gate.visible=!!active&&h===3
   const rise=q=>q.sounding===2?0:-1.36
   gate.position.y=rise(s)+(a&&!a.delta.home?(rise(n)-rise(s))*u:0)
-  const visible=active?(floors[h]||stations[h]):[]
+  const visible=active?(h===8&&s.pawl===5?['blade']:floors[h]):[]
   for(const id in rings){
    const shown=visible.includes(id)
    if(homeNames[id])nodes[id].visible=shown
@@ -127,21 +123,21 @@ export function buildHome(root,nodes,model){
    if(s.pawl||n?.pawl&&!done)show(1,'raft','relay',s.pawl?1:u,s.pawl?'front':true)
    if(!s.pawl&&n?.pawl)break
    // Both voices use the same physical recording and playback code.
-  case 1:case 2:case 3:case 4:case 5:case 6:{
+  case 1:case 2:case 3:case 4:case 5:case 6:case 8:{
    const {from,to,ghost}=contacts(s)
    const target=done?ghost:contacts(n||s).ghost||ghost
    if(!target||!from)break
    const launch=a&&(!b||a.label==='回放殘影')
-   const x=h===2&&to!==target
-   if(h===5&&launch&&target!==to){
+   const x=(h===2||h===8)&&to!==target&&target!=='eye'
+   if(h===8&&target==='eye'&&launch)show(0,from,target,u)
+   else if(h===5&&launch&&target!==to){
     // Diverge at the heel, before reaching the occupied pivot.
     if(from==='spur'&&u<.5)show(0,from,'heel',u*2)
     else show(0,'heel',target,from==='spur'?u*2-1:u)
    }else show(0,from,target,launch?u:1,true)
-   if(x&&launch&&paths?.[1]&&u<1)figures[0].position.x=2*p.part.x-figures[0].position.x
+   if(x&&launch&&paths?.[1]&&u<1)figures[0].position.x=2*p[h===2?'part':'eye'].x-figures[0].position.x
    break
   }
-  case 8:show(0,'blade','blade',1)
   }
  }
 }

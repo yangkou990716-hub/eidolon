@@ -434,7 +434,7 @@ function showMenu(page='pause'){
  let a=$('menu');a.replaceChildren();
  function label(el,s,c=''){let n=document.createElement(el);n.className=c;n.textContent=s;a.append(n);return n}
  function button(s,fn,c=''){let el=label('button',s,c);el.onclick=fn;return el}
- if(page==='pause'||page==='home'||page==='end')button('EIDOLON   ·   I   II   III',()=>{location.hash='';location.reload()},'caps');
+ if(page==='pause'||page==='home'||page==='end')button('回到標題',()=>{location.hash='';location.reload()},'caps');
  if(journey.live){
  const j=journey,l=j.l,mem=levels.filter((n,i)=>j.data.found>>i&1);
  label('div',mem.length+text.echoes,'caps');

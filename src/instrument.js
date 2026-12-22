@@ -1,7 +1,7 @@
 // World distances are metres. A surface has its own up vector Rz(r * pi/2) Y.
 // The horizontal bearing a is applied in this local frame, never to the sky.
 export const regions=['懸石倒庭','青銅星室','懸河花園','雙穹之屋','無聲歸途','初日之階']
-export const titles=['The Reverse Court','The Celestial Engine','The Hanging River','House of Two Skies','The Silent Connection','The First Light']
+export const titles=regions
 export const names={
  a:'白石長橋',o:'初始鉸橋',w:'側廊',c:'牽引栓',b:'倒庭',v:'下弦門',
  n:'月舟',l:'離合臺',u:'水斗輪',p:'取水口',j:'空心軸',y:'八刻壺',t:'螺旋塔',d:'逆齒廊',
@@ -86,7 +86,7 @@ export function bridges(s,p=poses(s),catalog=false){
   }
   if(!on)return
   let a=p[i],b=p[j],r=H*a.r
-  if(mod(Math.round(a.r-b.r))||Math.abs((b.y-a.y)*cos(r)-(b.x-a.x)*sin(r))>.02&&kind!=='stair')throw Error('bad socket '+i+j)
+  if(mod(Math.round(a.r-b.r))||Math.abs((b.y-a.y)*cos(r)-(b.x-a.x)*sin(r))>.02&&kind!=='stair')throw Error(names[i]+'和'+names[j]+'的橋面沒有對齊。')
   arr.push([i,j,kind])
  }
  port('a','o',!s.roll&&!s.final)

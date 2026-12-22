@@ -77,7 +77,7 @@ export function inertiaModel(scene,stage){
     for(const outer of [false,true]){
       if(!(outer?board.outer:board.teeth)?.includes(i))continue
       const tooth=group(axis,0,0,outer?8.25:3.67)
-      teeth.push({tooth,outer})
+      teeth.push({tooth,outer,tick:i})
       box(tooth,teal,0,-.28,0,.9,1,.8)
       if(outer){
         for(const x of [-.31,.31])box(tooth,cyan,x,.34,0,.34,.39,1.07)
@@ -114,10 +114,12 @@ export function inertiaModel(scene,stage){
     gap.visible=!!link
     gap.rotation.y=discGroup.rotation.y
     for(const p of ports)p.broken.visible=p.name!==link
-    for(const {tooth,outer} of teeth){
+    for(const {tooth,outer,tick} of teeth){
       const state=forecast?.next??s
-      const active=Boolean(outer)!==Boolean(state.garden)||state.gear
-      tooth.position.y=active?0:-.88
+      const active=outer===!!state.garden?!!state.gear:!!board.outer
+      // 外齒與岸橋共用一個刻度。接通時銅齒沉到橋板下方。
+      tooth.position.y=link&&outer&&s.tick===tick?-1.16:active?0:-.88
+      for(const tip of tooth.children.slice(1))tip.material=materials.get(active?cyan:slate)
     }
     const path=forecast?.trace??motion?.action.trace
     dots.forEach((dot,i)=>{

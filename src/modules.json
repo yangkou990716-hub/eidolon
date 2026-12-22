@@ -24,6 +24,7 @@
   "./portals.js",
   "./living.js",
   "./support.js",
+  "./shuangqiongWorks.js",
   "./shuangqiongScene.js",
   "./workshop.js",
   "./cosmos.js",

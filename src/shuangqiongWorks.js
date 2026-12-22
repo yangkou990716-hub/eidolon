@@ -1,0 +1,98 @@
+import {Batch,group,brass,gold,ivory,teal,ink,light,H,PI} from './world.js'
+const water=0x60e7ed
+// 黃銅的刻度在走道外，青色的活動件跟同一個機關值走。
+export function mechanism(root,h,tiny,points){
+ const b=new Batch(),moves=[]
+ function moving(mesh,move){moves.push((a,c)=>move(mesh,a,c))}
+ function wheel(x,y,z,r){
+  return new Batch().hoop(brass,0,0,0,r,.12,0,0,24)
+   .box(teal,0,0,0,r*2,.19,.23).box(teal,0,0,0,.19,r*2,.23)
+   .ball(water,0,0,0,.29).bake(root,x,y,z)
+ }
+ function lintel(x,z,n){
+  for(const d of [-1,1])b.cyl(ivory,x+d*2.2,1.6,z,.27,3.2,12,.2)
+  b.hoop(brass,x,3.2,z,2.2,.19,0,0,24,PI)
+   .box(ink,x,4.46,z,2,.84,.36)
+  for(let j=0;j<n;j++)b.box(water,x+(j-(n-1)/2)*.57,4.46,z,.23,.55,.48)
+ }
+ if(h===1){
+  if(tiny){
+   b.box(teal,8,.31,-3.48,4.6,.62,.56)
+   for(let x of [6.5,8,9.5])b.box(brass,x,.68,-3.48,.19,.15,.69)
+   const stone=new Batch().box(ivory,0,0,0,1.3,.93,1.1)
+    .box(water,0,0,0,.21,1,1.16).bake(root,0,1.18,-3.71)
+   moving(stone,(m,a)=>m.position.x=6.5+1.5*a)
+  }else{
+   lintel(13,-2.5,1)
+   const beam=new Batch().box(ivory,0,0,0,8,.72,2.52)
+    .box(teal,3.86,0,0,.43,.78,2.61).bake(root)
+   moving(beam,(m,a)=>m.position.set(.4+a*3,-1.2+.29*a,0))
+  }
+ }
+ if(h===2){
+  if(tiny){
+   const wall=new Batch().box(ivory,-2,0,0,4,.42,3.12)
+    .box(teal,-2,.02,0,3.62,.43,.48).bake(root,-2.92,-.35,0)
+   moving(wall,(m,a)=>m.rotation.z=(a-1)*H)
+   b.hoop(water,-9,.13,-8,1.56,.09)
+  }else moving(wheel(9,1.24,-3.34,1.3),(m,a)=>m.rotation.z=a*H)
+ }
+ if(h===3){
+  if(tiny){
+   b.box(teal,4,1.48,0,.46,2.96,4.3)
+   for(let i=-1;i<=1;i++)b.box(water,4.24,1.7,i*.83,.12,1.77,.33)
+   const cover=new Batch().box(brass,0,0,0,.16,2.44,3.47).bake(root,4.47,1.62,0)
+   moving(cover,(m,a,c)=>m.position.y=1.62-3*c)
+  }else{
+   for(const [j,id] of ['leaf','spur','seal'].entries()){
+    const [x,z]=points[id]
+    b.save(x-2.56,0,z,0,H);lintel(0,0,j+1);b.restore()
+   }
+  }
+ }
+ if(h===4){
+  if(tiny)moving(wheel(-7,1.12,3.66,1.02),(m,a,c)=>m.position.y=a||c?1.12:-1.6)
+  else{
+   for(const z of [-6,6])b.cyl(teal,13.4,2,z,.21,6,12).ball(brass,13.4,5,z,.46)
+   const rope=new Batch().box(brass,0,0,0,.11,.11,12).bake(root,13.4,5,0)
+   const block=new Batch().box(brass,0,3.2,0,.15,6.4,.15)
+    .box(ivory,0,0,0,1.46,1.66,1.46).bake(root,13.4,0,6)
+   moving(rope,(m,a,c)=>m.position.y=a||c?5:3.6)
+   moving(block,(m,a,c)=>m.position.y=c===2?1:-2+a)
+  }
+ }
+ if(h===5){
+  const x=tiny?-8:-6,z=tiny?-7:0
+  b.cyl(teal,x,-1.81,z,3.4,.5,32).rim(brass,x,-1.45,z,3.42,.18,.36,32)
+  const float=new Batch().cyl(water,0,0,0,3.25,.15,32)
+   .rim(light,0,.08,0,2.85,.09,.1,32).bake(root,x,0,z)
+  moving(float,(m,a,c)=>m.position.y=(tiny?a===1:a===2&&c)?-.22:-1.43)
+ }
+ if(h===6){
+  if(tiny){
+   moving(wheel(8,1.4,-3.34,1.46),(m,a)=>m.rotation.z=a*PI/3)
+   moving(wheel(-8,1,-3.34,.89),(m,a,c)=>m.position.x=-9+2*c)
+  }else{
+   const axle=group(root,9,-.64,0)
+   b.cyl(teal,9,-1.86,0,1,2.4,12)
+   new Batch().box(brass,0,0,3,1.37,.46,12).cyl(water,0,0,9,1,.68,12).bake(axle)
+   moving(axle,(m,a,c)=>{m.rotation.y=(a-2)*H;m.position.x=10.7-1.7*c})
+  }
+ }
+ if(h===7){
+  for(const d of [-1,1]){
+   if(!tiny){
+    lintel(9*d,-2.5,d===1?2:1)
+    moving(wheel(9*d,2.74,-3.36,1.37),(m,a)=>m.rotation.z=d*a*.62)
+   }else{
+    const wing=group(root,d*4,0,d*3)
+    wing.rotation.y=Math.atan2(4,3)
+    const leaves=new Batch()
+    for(let j=0;j<5;j++)leaves.box(j===2?water:ivory,0,.35+j*.65,0,4,.51,.25)
+    moving(leaves.bake(wing),(m,a,c)=>m.position.y=a===(d<0?1:2)?-3.75:0)
+   }
+  }
+ }
+ if(b.p.length)b.bake(root)
+ return s=>{for(const move of moves)move(s.lever,s.catch)}
+}

@@ -1,4 +1,4 @@
-import {bays} from './shuangqiong.js'
+import {bays,activeHall} from './shuangqiong.js'
 import {profile,widthOf,steps,pierRadius} from './support.js'
 import {doorway,drumPortals} from './portals.js'
 import {tools,intro} from './navigation.js'
@@ -673,7 +673,7 @@ export function build(){
    for(let b of beacons){
     const o=options(g.s,b.id)
     b.available=o.some(a=>a.next)
-    b.m.visible=!!o.length&&near.has(b.id)
+    b.m.visible=!activeHall(g.s)&&!!o.length&&near.has(b.id)
    }
   }
   for(let b of beacons){

@@ -1,3 +1,4 @@
+import {mechanism} from './shuangqiongWorks.js'
 import {Batch,group,v,teal,ivory,brass,gold,light,red,smooth} from './world.js'
 import {activeHall,layout,extension} from './shuangqiong.js'
 import {modelScale} from './instrument.js'
@@ -35,7 +36,9 @@ function buildFloor(root,s,tiny){
   for(let k=0;k<6;k++)gap.box(red,0,.06,(k-2.5)*len/6,.11,.044,len/11)
   return [deck.bake(g),gap.bake(g)]
  })
- return {floor,show(s){
+ const adjust=mechanism(floor,s.hall,tiny,plan.points)
+ return {floor,show(s,motion){
+  adjust(motion)
   layout(s,tiny).links.forEach(([,id,on],i)=>{
    const [span,breaks]=decks[i]
    span.visible=on;breaks.visible=!on
@@ -72,7 +75,7 @@ export function buildHalls(room,model){
   }
   if(current)for(const part of current)part.floor.visible=false
   current=cache.get(state.hall)
-  for(const part of current){part.floor.visible=true;part.show(state)}
+  for(const part of current){part.floor.visible=true;part.show(state,s.hall===state.hall?s:state)}
   model.visible=true;model.position.set(0,1.13,-4.5)
   for(const obj of original)obj.visible=false
  }

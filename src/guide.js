@@ -126,6 +126,8 @@ export function outcome(s,id,a){
    return result('沿'+marks[s.channel]+'槽落下',n.final?'配重扣住日銷，天階升起了。':
     '配重落在水中'+slot+'紋，日銷在'+marks[s.brace]+'紋。配重已回到原位。')
   }
+  if(s.sun&&a.label==='切換導軌')return result(n.channel?'轉向菱槽':'轉向圓槽',
+   '配重已移到'+(n.channel?'菱槽':'圓槽')+'，水中日銷仍在'+(s.brace?'菱紋':'圓紋')+'。')
   if(a.label==='切換導軌')return result(n.channel?'轉向菱槽':'轉向圓槽','導軌已對準'+(n.channel?'菱形':'圓形')+'凹槽。翻橋時配重會順著它滑下。')
   if(id==='o'&&n.roll===2&&n.claw&&!n.channel&&!n.final)return result('落在圓板','配重落在圓板，倒庭仍有缺口。回到左牆可以換軌。')
   if(id==='bolt')return result('拉開百葉','東窗露出金線。比較模型和外景的方向。')

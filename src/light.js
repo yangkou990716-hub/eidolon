@@ -9,6 +9,8 @@ const keys=[
  [1.24,.863,.835, .46,.191,.31,.035,.17],
  [1.11,1.04,.982, .989,.786,.638,.012,.138]
 ]
+keys[6]=keys[4].slice()
+keys[6][6]=.016
 export function exposure(cam,zone,dt){
  let a=cam.userData.light??=keys[zone].slice(),b=keys[zone],blend=1-Math.exp(-dt*1.43)
  for(let j=0;j<a.length;j++)a[j]+=(b[j]-a[j])*blend

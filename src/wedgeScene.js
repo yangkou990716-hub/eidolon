@@ -1,3 +1,4 @@
+import {buildYard} from './wedgeYard.js'
 import {group,Batch,PI,TAU,pearl,ivory,brass,slate,teal,old,gold,light,ink} from './world.js'
 import {wedgeOpen,wedgeGraph} from './wedge.js'
 import {wedgeNames,wedgeRadii,quarryOrigin,bearingForces,wedgeRelayCheck} from './wedge-zone-rules.js'
@@ -71,6 +72,7 @@ export function buildWedgeScene(parent,nodes){
  root.rotation.z=PI
  for(const id in wedgeNames)nodes[id]=landing(region,id)
  stoneShears(nodes.wedgeSill)
+ buildYard(nodes.wedgeSill)
  const args={root,nodes,Batch,group},cut=buildWedgeZoneModel(args)
  const witness=buildWedgeWitness(args),yoke=buildWedgeYokeModel(args)
  const relay=buildWedgeRelay(args),sight=buildVantageModel(args)

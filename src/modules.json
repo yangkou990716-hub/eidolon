@@ -40,6 +40,7 @@
   "./wedge-cut.js",
   "./wedge-balance.js",
   "./wedge-zone-model.js",
+  "./wedgeYard.js",
   "./wedgeScene.js",
   "./cosmos.js",
   "./migration.js",

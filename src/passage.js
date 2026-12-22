@@ -17,7 +17,7 @@ const quat=(axis,a)=>new T.Quaternion().setFromAxisAngle(axis,a)
 const pt=p=>v(p.x,p.y,p.z)
 const angle=(a,b)=>Math.atan2(Math.sin(b-a),Math.cos(b-a))
 const duration={switch:1.2,reflection:1.6,model:1.45,balance:4.35,swing:5.04,vault:5.52,pour:2.39,screw:2.22,hinge:3.24,slide:1.89,leaf:1.73,wheel:2.13,house:3.16,orbit:2.62,lift:2.31,link:4.58,duet:5.2,final:13}
-const scale=[.145,.28,.11,.57,.48,.14]
+const scale=[.145,.28,.11,.57,.48,.14,.36]
 function read(){try{let data=JSON.parse(localStorage.getItem(key));normalize(data)
  if(names[data.at]&&Object.keys(initial).every(k=>Number.isInteger(data.s[k])))return data}catch{}}
 export class Passage{
@@ -401,7 +401,7 @@ export class Passage{
   body.position.copy(this.foot);body.quaternion.copy(q).multiply(quat(Y,this.face))
   let look=this.destination?.clone().sub(this.pos).applyQuaternion(q.clone().invert())
   this.pilot.update(this.time,dt,this.speed,wind,this.odometer,look?clamp(angle(this.face,Math.atan2(-look.x,-look.z)),-1,1)*Math.min(1,this.watch):0)
-  let zone=this.phase>.12?5:isWedge(this.at)?4:this.s.link&&(zones[this.at]===0||['n','l'].includes(this.at))?4:zones[this.at]
+  let zone=this.phase>.12?5:this.s.link&&(zones[this.at]===0||['n','l'].includes(this.at))?4:zones[this.at]
   if(this.baseFog!=null)cam.userData.light[6]=this.baseFog
   exposure(cam,zone,dt)
   this.dusk=mix(this.dusk,this.live?scale[zone]+.14*(1-up.y):.16,1-Math.exp(-dt*1.2))

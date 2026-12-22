@@ -26,6 +26,8 @@ export function starGoal(s,at){
  return hit
 }
 export function starResult(s,next){
+ if(s.driver!=null&&!s.sluice&&!s.lift&&next.lift===1)
+  return {short:'斗落一格',note:'斗落到底。塔升到中層。',links:[['u','t']]}
  if(s.driver!=null&&!s.sluice&&!s.lift&&s.wheel!==next.wheel&&s.orbit===2&&s.flip)
   return {short:'空斗換位',note:'塔腳絞輪只牽水斗。斗在'+['底刻','取水口','最高點','空心軸'][next.wheel]+'。',links:[['t','u']]}
  const k=stage(s),after=stage(next)
@@ -39,3 +41,22 @@ export const starBook=Object.fromEntries(Object.keys(stations).map((id,i)=>{
  const [title,clue,read]=facts[[2,2,3,3,4,5,6,4,5,6][i]]
  return [id,[title,clue,s=>s.driver==null?'尚未抵達':read(s)]]
 }))
+
+// Leave the optional compass intact. On the landing itself ask about
+// the observable motion before revealing any suggested destination.
+export function prediction(s,at){
+ if(s.driver==null||s.sluice||s.lift)return
+ if(at==='t'){
+  if(!s.water)return '空心軸裡還沒有水。'
+  if(s.gear)return '絞輪和月舟共用一根軸。'
+  return ['斗已觸底。塔靠什麼升起？','斗懸在取水口。繩子繃緊了。','斗越過塔索了。','斗在繩子的另一側。'][s.wheel]
+ }
+ if(at==='l')return s.gear?'兩針一起走。哪一針該留下？':'水斗停住了。船能走多遠？'
+ if(at==='n'){
+  if(s.water===2)return '塔在北岸。船底的金線朝哪裡？'
+  if(s.orbit===1&&s.flip&&!s.wheel)return
+  if(s.gear)return s.orbit===3&&!s.flip?'西岸有一對能分開的齒。':'船走一格，水斗會停在哪裡？'
+  return s.wheel?'水斗沒到底。哪裡能牽動它？':'水斗停在底部。船在哪一面？'
+ }
+ if(at==='u'&&s.water===2)return s.wheel?'船在下面。哪一轉能搭上？':'斗底和船舷一樣高了。'
+}

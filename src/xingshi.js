@@ -62,7 +62,9 @@ export function starCommands(s,id,cmd){
  if(id==='t'&&s.driver!=null&&!s.sluice&&!s.lift){
   const engaged=s.gear?'先在西岸分離輪軸。':''
   cmd('下降',{},'screw','塔已在底層。')
-  cmd('上升',{lift:1},'screw',s.water!==2?'空心軸還沒有水。':engaged||(s.wheel?'水斗離開了底刻。':''))
+  // The tower rises one level as the intake bucket drops one quarter.
+  const slack=!s.wheel?'斗已觸底，繩子還鬆著。':s.wheel===1?'':'水斗和塔索不在同一側。'
+  cmd('上升',{lift:1,wheel:0},'screw',s.water!==2?'空心軸還沒有水。':engaged||slack)
   cmd('轉塔腳絞輪',{wheel:(s.wheel+1)%4},'wheel',engaged||(s.water===1?'滿斗拉不動。':''))
   return true
  }

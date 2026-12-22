@@ -1,3 +1,4 @@
+import {prediction} from './xingshiGuide.js'
 import {currentCourt} from './xuanshi.js'
 import {zones,names,regions,options,area,path,demands,sidePath} from './instrument.js'
 import {goal,directions,tools,relationships,upName,intro,localModel,compactHUD,atLanding,focusCue,skylightReason,narrowHUD} from './navigation.js'
@@ -36,6 +37,8 @@ function wheelPanel(x,y,width,s,change,id,drag){
   for(let i=0;i<4;i++)svg+=ring(...dot(i),1.6,dim,1,dim)
   const delta=change?.delta?.[key]
   if(delta)svg+=ring(...dot(s[key]-delta),4,color,1.7,ink)
+  if(s.driver!=null&&!s.sluice&&key==='wheel'&&!s.water)
+   svg+=ring(...dot(0),7,gold,1.5,'none')
   svg+=ring(...dot(s[key]),5,cream,1.2,color)
  }
  scale(x+26,'orbit',gold)
@@ -43,7 +46,7 @@ function wheelPanel(x,y,width,s,change,id,drag){
  svg+=txt(x+51,y+20,'月舟 '+boat,13,gold,'start')
  svg+=txt(x+width-51,y+20,'水斗 '+bucket,13,ice,'end')
  if(s.gear)svg+=line([mid-14,y+15],[mid+14,y+15],gold,2,'2 5')
- const status=s.water===1?'滿斗過重，不能過頂':s.water===2?'已供水':s.orbit===1&&s.flip&&!s.wheel?'月舟已接水斗輪':'東側正面接底部'
+ const status=id==='t'?s.lift?'斗落一格，塔升一層':'塔索牽著取水側':s.water===1?'滿斗過重，不能過頂':s.water===2?'已供水':s.orbit===1&&s.flip&&!s.wheel?'月舟已接水斗輪':'東側正面接底部'
  const action=drag?'放開確認 · 移出取消':['n','u'].includes(id)?'↔ 拖動星盤':['l','d'].includes(id)?'輕點切換':''
  const detail=drag?action:status+(action?'  '+action:'')
  return svg+txt(mid,y+42,coupling+'  '+detail,min(13,(width-92)/(coupling.length+detail.length-(drag?1:action?2:0)+1)),cream)
@@ -76,11 +79,12 @@ export function dial(g,W,H,mobile,status,caption,actions,labels,press,margin=[0,
  const near=(!simple&&ob.stage!==5)||atLanding(g)
  // Explicit blocking reasons replace the ordinary cue. Keep instructions
  // following the first sentence for the optional detailed view.
- const cue=simple?(blocked&&caption?{kind:'blocked',label:caption.split('。')[0]}:focusCue(g,leg,near)):null
+ const guess=simple&&near&&guided&&m===1&&!blocked&&prediction(g.s,at)
+ const cue=guess?{kind:'use',label:guess}:simple?(blocked&&caption?{kind:'blocked',label:caption.split('。')[0]}:focusCue(g,leg,near)):null
  const aim=leg&&!watch&&(!cue||cue.kind==='walk')?bearing(g,cue?.target||leg.target):null
  const inspectMill=watch&&(['e','door'].includes(g.inspect||at)||(g.inspect||at)==='i'&&(!g.s.study||g.s.gate))
  const millGap=inspectMill&&skylightReason(g.s,'i','door')
- const showWheels=near&&guided&&!ob.stage&&!watch&&!g.survey&&!g.anim&&!g.ending&&['n','l','u','p','j','d'].includes(at)
+ const showWheels=near&&guided&&!ob.stage&&!watch&&!g.survey&&!g.anim&&!g.ending&&(['n','l','u','p','j'].includes(at)||at==='d'&&(g.s.driver==null||g.s.sluice)||at==='t'&&g.s.driver!=null&&!g.s.lift&&!g.s.sluice)
  const rack=currentCourt(g.s)?.id===at&&atLanding(g)&&!g.anim&&!g.survey&&!watch
  const rackWidth=low?min(326,Math.max(218,W*.5-left-42)):min(326,right-left)
  const instrument=rack?drawCourt(pr?.landing||g.s,left,y+(low?99:106),rackWidth,low,!!pr?.landing):

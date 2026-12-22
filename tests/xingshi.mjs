@@ -9,7 +9,7 @@ assert.equal(search(old,'n',garden).list.length,12)
 const expected=[
  ['月舟換岸',(_,a)=>a.has('u'),'逆行換岸 分離輪軸 越軸換岸'],
  ['滿斗繞行',s=>s.water===2,'順轉 裝水 逆轉 逆轉 拉開斗底'],
- ['北岸螺塔',s=>stage(s)===1,'順轉 順行換岸 上升'],
+ ['北岸螺塔',s=>stage(s)===1,'順轉 順行換岸 轉塔腳絞輪 上升'],
  ['兩輪分度',s=>stage(s)===2,'順轉內盤 順轉內盤 切換大小齒 轉星盤 轉星盤'],
  ['離合吊橋',s=>stage(s)===3,'切換雙索 順轉絞盤 切換雙索 順轉絞盤 轉橋銷 轉橋銷'],
  ['偏心旋臂',s=>stage(s)===4,'轉旋臂 轉偏心輪 翻棘爪 轉旋臂 轉偏心輪 轉旋臂'],
@@ -45,9 +45,13 @@ for(const [title,goal,word] of expected){
   const a=options(s,id)[k]
   if(id==='t'&&!s.lift){
    const turn=u=>options(u,id).find(b=>b.label==='轉塔腳絞輪').next
-   const off=turn(s)
+   if(a.label==='上升'){
+    assert.equal(s.wheel,1)
+    assert.equal(a.next.wheel,0)
+   }else assert.match(options(s,id)[1].blocked,/觸底/)
+   const off=a.label==='上升'?turn(s):turn(turn(s))
    assert.equal(options(off,id)[1].next,null)
-   assert.deepEqual(turn(turn(turn(off))),s)
+   assert.deepEqual(turn(turn(turn(turn(s)))),s)
   }
   shape.push(a.kind+'/'+a.dir)
   steps.push([s,at,id,k])
@@ -61,7 +65,7 @@ for(const [title,goal,word] of expected){
  shapes.add(shape.join())
  console.log(title,list.length,word)
 }
-assert.equal(steps.length,50)
+assert.equal(steps.length,51)
 assert.equal(search(moon,'n',garden).list.length,steps.length)
 assert(search(s,at).list)
 
@@ -151,6 +155,12 @@ function act(index){
 for(const [state,,id,index] of steps){
  walk(id)
  const before=structuredClone(g.snapshot()),p=forecast(state,id,index)
+ if(id==='t'&&!state.lift||id==='n'&&!state.water){
+  ui.refresh()
+  const {svg}=ui.paint()
+  assert.match(svg,/data-focus="use"/)
+  assert.match(svg,id==='t'?/觸底|繃緊/:/水斗|船在/)
+ }
  assert.deepEqual(before.s,state)
  const k=stage(state)
  if(k&&k<7){

@@ -1,5 +1,5 @@
 import {initial,poses} from './instrument.js'
-import {inertiaGraph as graph,inertiaStages,inertiaStart} from './inertia.js'
+import {inertiaGraph as graph,inertiaStages,inertiaStart,hingeReady} from './inertia.js'
 
 export const radius=6, bank=11.5, pad=1.85, halfSpan=.85
 export const angle=tick=>tick*Math.PI/6
@@ -20,6 +20,32 @@ export function sample(s,action,t){
   return {orbit:value('orbit'),wheel:value('wheel'),second:value('second')}
 }
 
+// 從實際軌跡讀累計，保留跨過零點時的正負號。第一題只看足跡。
+export function readings(s,action){
+  if(s.stage===1)return []
+  const board=inertiaStages[s.stage-1],to=action?.next??s
+  const line=action?.trace,from=line?.[0],last=line?.at(-1)
+  const rows=[]
+  if(line){
+    const beats=Array.from({length:action.power},(_,i)=>action.power-i)
+    rows.push('推力　'+beats.join(' ＋ ')+' ＝ '+(line.length-1)+' 刻')
+  }
+  const stop=board.teeth.includes(to.tick)||board.outer?.includes(to.tick)
+  const start=from?Math.round(from.orbit*3)+' → ':''
+  rows.push('轉臺　'+start+to.tick+'　對岸 '+board.exit+(stop&&line?'　停齒不計':''))
+  const value=key=>{
+    if(!line)return String(to[key])
+    const delta=last[key]-from[key]
+    return from[key]+(delta<0?'－':'＋')+Math.abs(delta)+' → '+to[key]
+  }
+  const mode=!to.gear?'分離':to.reverse?'逆轉':to.garden&&!board.outer?'空排':''
+  const inside=to.garden?'外':'內',outside=to.garden?'內':'外'
+  rows.push((board.outer?inside+'排 ':'')+'水斗　'+value('wheel')+'　目標 '+board.wheel+' '+mode)
+  if(board.outer)rows.push(outside+'排 副輪　'+value('second')+'　目標 '+board.second)
+  if(board.latch!==undefined)rows.push('鉸橋　水斗 '+board.latch+(board.back?'・逆轉':'')+(hingeReady(to)?'　已對齊':'　未對齊'))
+  return rows
+}
+
 export class InertiaWalk {
   constructor(stage=1){
     this.history=[]
@@ -27,6 +53,7 @@ export class InertiaWalk {
   }
   enter(stage){
     this.s=inertiaStart(stage)
+    this.lastPush=null
     this.x=0
     this.r=radius
     this.motion=null
@@ -46,7 +73,7 @@ export class InertiaWalk {
     const action=this.actions[index]
     if(!action)return false
     const {s,x,r}=this
-    this.history.push({s,x,r})
+    this.history.push({s,x,r,lastPush:this.lastPush})
     if(this.history.length>128)this.history.shift()
     this.motion={action,time:0,duration:action.power ? .45*action.power+.22 : .65}
     this.target=null
@@ -68,6 +95,7 @@ export class InertiaWalk {
       m.time=Math.min(1,m.time+dt/m.duration)
       if(m.time===1){
         this.s=m.action.next
+        this.lastPush=m.action.power?m.action:null
         this.motion=null
       }
       return

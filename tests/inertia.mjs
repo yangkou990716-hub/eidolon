@@ -146,7 +146,20 @@ assert.equal(inertiaStages.length,8)
 inertiaStages.forEach((board,i)=>verify(i+1,board))
 console.log({states,edges})
 
-import {InertiaWalk,angle,bank,radius,sample} from '../src/inertiaWalk.js'
+import {InertiaWalk,angle,bank,radius,sample,readings} from '../src/inertiaWalk.js'
+const carry=new InertiaWalk(2)
+assert.deepEqual(readings(inertiaStart(1)),[])
+assert.match(readings(carry.s,carry.actions[2])[0],/3 ＋ 2 ＋ 1 ＝ 6/)
+assert(carry.command(1))
+carry.step(2)
+assert.match(readings(carry.s,carry.lastPush)[2],/0＋0 → 0.*分離/)
+carry.undo()
+assert.equal(carry.lastPush,null)
+const crossed={...inertiaStart(4),wheel:3}
+assert.match(readings(crossed,graph.options(crossed,'disc')[1])[2],/3＋1 → 0/)
+const reverse={...inertiaStart(4),reverse:1}
+assert.match(readings(reverse,graph.options(reverse,'disc')[1])[2],/0－1 → 3/)
+assert.match(readings(reverse,graph.options(reverse,'disc')[0])[1],/停齒不計/)
 for(const hz of [12,60]){
   const game=new InertiaWalk()
   let longest=0

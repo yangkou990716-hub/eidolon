@@ -1,8 +1,8 @@
 import * as T from './three.module.min.js'
 import * as sound from './echo.js'
 import {runFrames} from './frame.js'
-import {hingeReady,inertiaStages} from './inertia.js'
-import {InertiaWalk} from './inertiaWalk.js'
+import {inertiaStages} from './inertia.js'
+import {InertiaWalk,readings} from './inertiaWalk.js'
 import {inertiaModel} from './inertiaModel.js'
 
 const $=id=>document.getElementById(id)
@@ -16,7 +16,7 @@ for(const id of ['hud','undo'])$(id).hidden=false
 document.querySelectorAll('#hud .hit').forEach(e=>e.hidden=true)
 const dock=$('dock'),stick=$('stick'),menu=$('menu'),held=new Set()
 dock.style.cssText='position:absolute;bottom:var(--bottom);right:12px;display:flex;flex-wrap:wrap-reverse;justify-content:flex-end;max-width:calc(100% - 132px);gap:6px'
-$('meter').style.cssText='position:absolute;left:var(--left);top:calc(var(--top) + 58px);font:14px/1.7 sans-serif;white-space:pre;background:#101b28cf;padding:4px 9px;border-radius:8px'
+$('meter').style.cssText='position:absolute;left:var(--left);top:calc(var(--top) + 58px);font:14px/1.48 sans-serif;font-variant-numeric:tabular-nums;white-space:pre;background:#101b28cf;padding:4px 9px;border-radius:8px'
 let stage,model,last=0,forecast,pressed,layout='',yaw=0,pitch=.92,joyX=0,joyZ=0
 const fingers=new Map(),canvas=$('view'),clamp=T.MathUtils.clamp
 const names={l:'離合臺',d:'逆齒廊',h:'鉸橋',shore:'對岸'}
@@ -59,7 +59,7 @@ function frame(c,s){
     port.getWorldPosition(p).project(cam)
     const x=(1+p.x)*innerWidth/2,y=(1-p.y)*innerHeight/2
     const side=y>innerHeight*.52?1:-1
-    tag.style.left=clamp(x,37,innerWidth-37)+'px'
+    tag.style.left=clamp(x,50,innerWidth-50)+'px'
     tag.style.top=(y+side*(2.2*innerWidth*cam.zoom/(cam.right-cam.left)+12))+'px'
     tag.hidden=stage===1||Math.abs(p.x)>1||Math.abs(p.y)>1||cam.zoom>1.5
   }
@@ -72,7 +72,8 @@ function showPorts(){
     const tag=document.createElement('div')
     tag.className='pin'
     tag.style.cssText='white-space:nowrap;pointer-events:none;font:13px sans-serif;color:'+(id==='shore'?'#ffda97':'#60e7ed')
-    tag.textContent=names[id]
+    const board=inertiaStages[stage-1]
+    tag.textContent=names[id]+' '+(id==='shore'?board.exit:board.docks[id])
     port.userData.tag=tag
     pane.append(tag)
   }
@@ -152,14 +153,8 @@ stick.onlostpointercapture=()=>{joyX=joyZ=0;stick.firstChild.style.transform=''}
 addEventListener('blur',()=>{held.clear();cancel();stick.onlostpointercapture()})
 const labels={shore:'走向對岸','dock-h':'走上鉸橋','dock-l':'走到離合臺','dock-d':'走到逆齒廊'}
 function hud(){
-  const {s,bridge,at,motion,done}=game,board=inertiaStages[stage-1]
-  const predicted=forecast?.next??s
-  const rows=[]
-  const inside=predicted.garden?'外':'內',outside=predicted.garden?'內':'外'
-  const value=(a,b)=>a+'　目標 '+b
-  if(board.teeth.length)rows.push((board.outer?inside+'排 ':'')+'水斗　'+value(predicted.wheel,board.wheel)+(!predicted.gear?'　分離':predicted.reverse?'　逆轉':''))
-  if(board.outer)rows.push(outside+'排 副輪　'+value(predicted.second,board.second))
-  if(board.latch!==undefined)rows.push('鉸橋　水斗 '+board.latch+(board.back?'・逆轉':'')+(hingeReady(predicted)?'　已對齊':'　未對齊'))
+  const {s,bridge,at,motion,done}=game
+  const rows=done?[]:readings(s,forecast??motion?.action??game.lastPush)
   $('meter').hidden=!rows.length
   const status=rows.join('\n')
   if($('meter').textContent!==status)$('meter').textContent=status

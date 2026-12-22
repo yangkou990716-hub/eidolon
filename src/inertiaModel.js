@@ -119,13 +119,16 @@ export function inertiaModel(scene,stage){
       const active=Boolean(outer)!==Boolean(state.garden)||state.gear
       tooth.position.y=active?0:-.88
     }
+    const path=forecast?.trace??motion?.action.trace
     dots.forEach((dot,i)=>{
-      const p=forecast?.trace?.[i+1]
+      const p=path?.[i+1]
       dot.visible=!!p
       if(!p)return
       const {x,z}=orbitPoint(p.orbit)
       dot.position.set(x,.31,z)
-      dot.scale.setScalar(i===forecast.trace.length-2?.58:.24)
+      const stop=i===path.length-2
+      dot.material=materials.get(stop?gold:i<path.length-1&&p.time<=.34?cyan:white)
+      dot.scale.setScalar(stop?.58:.32)
     })
     if(forecast?.trace)wheels.forEach((w,j)=>w.rotation.y=(j?forecast.next.second:forecast.next.wheel)*Math.PI/2)
   }

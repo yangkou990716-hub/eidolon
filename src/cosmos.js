@@ -397,9 +397,15 @@ export function build(){
   let b=new Batch();shaft(b,3.7,52);b.cyl(pearl,0,-.44,0,4.29,.93,16)
   leaves(b,4.12,26)
   for(let j=-2;j<=2;j++)pine(b,sin(j*2.8)*2.24,0,cos(j*2.8)*2.24,4.3+2*sin(j*3.7))
-  backdrop(b,x,y,z)
+  const island=[backdrop(b,x,y,z)]
+  // These three background shafts would pierce the new middle landing.
+  if(x>0)events.push(s=>{
+   const travel=s.driver==null?0:1-abs(s.lift-1)
+   for(const part of island)part.position.y=y-travel*39
+  })
   for(let k of sides){
    let o=bg(mesh(new Batch().box(sea,0,-22,0,.58,44,.29).box(blue,k*.36,-20,0,.11,40,.19),root,x+k*1.4,y,z+4.25))
+   island.push(o)
    events.push((s,t)=>o.scale.x=.88+.17*sin(t*1.67+z))
   }
  }

@@ -1,5 +1,5 @@
 // Read only the current puzzle state. Photos never determine progress or routes.
-import {flow,names,bridges,ready,vessels,capacities,options} from './instrument.js'
+import {reflectedSlot,flow,names,bridges,ready,vessels,capacities,options} from './instrument.js'
 const compass=['南','東','北','西'],bucket=['底部','取水口','最高點','空心軸']
 const side=['正面','左牆','倒面'],house=['屋頂','西牆','地底','東牆']
 const ropes=['已鬆開','直繞','交叉繞索']
@@ -121,6 +121,11 @@ export function outcome(s,id,a){
    return result(short,change+'。'+(n.link?'三銷扣合，迴廊接通了。':'迴廊未接通，再拉同一條索可復原。'))
   }
   if(id==='c'&&n.claw)return result('接上銅鏈','倒庭已連到菱形壓板。回橋觀察配重會掉在哪裡。',[['c','o'],['o','b']])
+  if(id==='o'&&s.sun&&a.label==='試放配重'){
+   const marks=['圓','菱'],slot=marks[reflectedSlot(s,s.channel)]
+   return result('沿'+marks[s.channel]+'槽落下',n.final?'配重扣住日銷，天階升起了。':
+    '配重落在水中'+slot+'紋，日銷在'+marks[s.brace]+'紋。配重已回到原位。')
+  }
   if(a.label==='切換導軌')return result(n.channel?'轉向菱槽':'轉向圓槽','導軌已對準'+(n.channel?'菱形':'圓形')+'凹槽。翻橋時配重會順著它滑下。')
   if(id==='o'&&n.roll===2&&n.claw&&!n.channel&&!n.final)return result('落在圓板','配重落在圓板，倒庭仍有缺口。回到左牆可以換軌。')
   if(id==='bolt')return result('拉開百葉','東窗露出金線。比較模型和外景的方向。')
@@ -137,7 +142,7 @@ export function outcome(s,id,a){
  }
  if(a.kind==='final')return result('升起天階','橋已升起。沿著階梯走到日心。')
  if(a.kind==='duet')return result('開啟捷徑','雙弦橋已接通。從下弦門走到離合臺，收集「雙弦合鳴」。')
- if(s.sun!==n.sun)return n.sun?result('鎖定主軸','已扣上日銷。回初始鉸橋就能轉動初日。',[['a','o']]):result('解除鎖定','日銷已鬆開，鉸橋又可以翻面了。',[['a','o']])
+ if(s.sun!==n.sun)return n.sun?result('鎖定主軸',s.study?'回初始鉸橋，比較水中日銷和齒向。':'已扣上日銷。回初始鉸橋就能轉動初日。',[['a','o']]):result('解除鎖定','日銷已鬆開，鉸橋又可以翻面了。',[['a','o']])
  if(a.kind==='pour'){
   const k=capacities.findIndex(c=>n['v'+c]>s['v'+c]),dst=vessels[k],key='v'+capacities[k]
   const amount=n[key]-s[key]

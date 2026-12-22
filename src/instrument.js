@@ -18,7 +18,9 @@ export const hubPins={pinLeft:0,pinMiddle:1,pinRight:0}
 export const workshop={...hubPins,study:1,channel:0,mirror:0,brace:0,small:0,latch:0,lens:0}
 export const journeyStart={...initial,...workshop}
 export const plate=s=>s.roll===2?s.channel:-1
-export const sunriseTrack=s=>s.reverse?s.brace:1-s.brace
+// 水面左右對調，逆齒再反向。從倒影反推導軌也是同一種映射。
+export const reflectedSlot=(s,slot)=>s.reverse?slot:1-slot
+export const sunriseTrack=s=>reflectedSlot(s,s.brace)
 export const mod=q=>(q%4+4)%4
 const H=Math.PI/2, sin=Math.sin,cos=Math.cos
 export function flow(s){
@@ -153,7 +155,8 @@ export function options(s,id,access=''){
  case 'o':
  if(s.sun){
   cmd('鬆開日銷',{sun:0},'lift')
-  cmd('轉動初日',{roll:2,final:1},'final',s.study&&s.channel!==sunriseTrack(s)?'配重會錯過日銷。比較倒影與齒向。':'')
+  if(s.study&&s.channel!==sunriseTrack(s))cmd('試放配重',{},'miss')
+  else cmd(s.study?'試放配重':'轉動初日',{roll:2,final:1},'final')
   if(s.study)cmd('切換導軌',{channel:1-s.channel},'switch')
   break
  }

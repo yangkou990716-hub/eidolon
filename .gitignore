@@ -3,3 +3,9 @@ node_modules/
 *.tmp
 .env*
 .openai/
+
+# Reproducible release-validation outputs (not game source).
+/results/echo-well-desktop/
+/results/new-well-plates/
+/results/notch-desktop/
+/results/notch-plates/

@@ -89,15 +89,16 @@ if(!process.env.SIGNAL_BASELINE){
  const nodes=Object.fromEntries(['a','out','bolt','end','b','o','k','e','j'].map(id=>[id,new T.Group()]))
  const update=lanterns(nodes)
  const [post,keeper]=nodes.end.children
- const arm=keeper.children.at(-1),lens=post.children.at(-1)
+ const arm=keeper.children.at(-1),lens=post.children.at(-1),hand=new T.Group()
  function sample(ending,reduce=false){
-  update({s:g.s,prefs:{reduce},ending})
-  return [arm.rotation.z>.5,lens.scale.y>1.1]
+  update({s:g.s,prefs:{reduce},ending,pilot:{signalHand:hand}})
+  const travelling=hand.getObjectByName('journey.handlantern').children.at(-1)
+  return [travelling.scale.y>1.1,arm.rotation.z>.5,lens.scale.y>1.1]
  }
- for(const t of [.8,2.4])assert.deepEqual(sample(t),[true,false])
- for(const t of [4.2,5.8])assert.deepEqual(sample(t),[false,true])
- for(const t of [0,1.6,3.2,5,6.6,10])assert.deepEqual(sample(t),[false,false])
- for(const t of [.8,4.2])assert.deepEqual(sample(t,true),[false,false])
+ for(const t of [.8,2.4])assert.deepEqual(sample(t),[true,false,false])
+ for(const t of [4.2,5.8])assert.deepEqual(sample(t),[false,true,false])
+ for(const t of [0,1.6,3.2,5,6.6,10])assert.deepEqual(sample(t),[false,false,false])
+ for(const t of [.8,4.2])assert.deepEqual(sample(t,true),[true,true,false])
  assert(keeper.visible&&lens.visible)
 }
 tick(330);assert(g.won)

@@ -1,0 +1,238 @@
+{
+  "test": "Node WASM；3暖12樣、CPU光柵+場景+HUD資料、無瀏覽器合成；.65 解析、每6幀重影，時間不作 iPhone FPS",
+  "runtime": "v24.24.0",
+  "backing": {
+    "objects": 812,
+    "meshes": 553,
+    "geometries": 450,
+    "triangles": 874860,
+    "meshBackingBytes": 61616336
+  },
+  "rows": [
+    {
+      "screen": [
+        390,
+        844
+      ],
+      "buffer": [
+        253,
+        548
+      ],
+      "stage": 12,
+      "station": "j",
+      "route": "water-at-hollow-shaft",
+      "stats": {
+        "n": 12,
+        "p50": 56.36,
+        "p95": 68.85,
+        "mean": 57.73
+      },
+      "calls": 65,
+      "renderedTriangles": 153700,
+      "shadowSamples": [
+        68.6,
+        60.98
+      ]
+    },
+    {
+      "screen": [
+        390,
+        844
+      ],
+      "buffer": [
+        253,
+        548
+      ],
+      "stage": 15,
+      "station": "echoExit",
+      "route": "low-note-carrier",
+      "stats": {
+        "n": 12,
+        "p50": 35.35,
+        "p95": 52.55,
+        "mean": 35.13
+      },
+      "calls": 26,
+      "renderedTriangles": 71820,
+      "shadowSamples": [
+        52.55,
+        30.33
+      ]
+    },
+    {
+      "screen": [
+        390,
+        844
+      ],
+      "buffer": [
+        253,
+        548
+      ],
+      "stage": 14,
+      "station": "echoExit",
+      "route": "high-note-stairs",
+      "stats": {
+        "n": 12,
+        "p50": 30.07,
+        "p95": 65.93,
+        "mean": 34.13
+      },
+      "calls": 26,
+      "renderedTriangles": 71820,
+      "shadowSamples": [
+        38.01,
+        40.58
+      ]
+    },
+    {
+      "screen": [
+        844,
+        390
+      ],
+      "buffer": [
+        548,
+        253
+      ],
+      "stage": 12,
+      "station": "j",
+      "route": "water-at-hollow-shaft",
+      "stats": {
+        "n": 12,
+        "p50": 104.39,
+        "p95": 127.65,
+        "mean": 103.57
+      },
+      "calls": 106,
+      "renderedTriangles": 229284,
+      "shadowSamples": [
+        114.42,
+        127.65
+      ]
+    },
+    {
+      "screen": [
+        844,
+        390
+      ],
+      "buffer": [
+        548,
+        253
+      ],
+      "stage": 15,
+      "station": "echoExit",
+      "route": "low-note-carrier",
+      "stats": {
+        "n": 12,
+        "p50": 33.02,
+        "p95": 40.82,
+        "mean": 32.63
+      },
+      "calls": 27,
+      "renderedTriangles": 73860,
+      "shadowSamples": [
+        37.52,
+        34.76
+      ]
+    },
+    {
+      "screen": [
+        844,
+        390
+      ],
+      "buffer": [
+        548,
+        253
+      ],
+      "stage": 14,
+      "station": "echoExit",
+      "route": "high-note-stairs",
+      "stats": {
+        "n": 12,
+        "p50": 43.83,
+        "p95": 53.79,
+        "mean": 40.91
+      },
+      "calls": 27,
+      "renderedTriangles": 73860,
+      "shadowSamples": [
+        53.79,
+        50.16
+      ]
+    },
+    {
+      "screen": [
+        1366,
+        768
+      ],
+      "buffer": [
+        887,
+        499
+      ],
+      "stage": 12,
+      "station": "j",
+      "route": "water-at-hollow-shaft",
+      "stats": {
+        "n": 12,
+        "p50": 186.82,
+        "p95": 233.05,
+        "mean": 196.21
+      },
+      "calls": 97,
+      "renderedTriangles": 190464,
+      "shadowSamples": [
+        186.82,
+        166.9
+      ]
+    },
+    {
+      "screen": [
+        1366,
+        768
+      ],
+      "buffer": [
+        887,
+        499
+      ],
+      "stage": 15,
+      "station": "echoExit",
+      "route": "low-note-carrier",
+      "stats": {
+        "n": 12,
+        "p50": 83.66,
+        "p95": 119.36,
+        "mean": 89.25
+      },
+      "calls": 26,
+      "renderedTriangles": 71820,
+      "shadowSamples": [
+        105.1,
+        79.77
+      ]
+    },
+    {
+      "screen": [
+        1366,
+        768
+      ],
+      "buffer": [
+        887,
+        499
+      ],
+      "stage": 14,
+      "station": "echoExit",
+      "route": "high-note-stairs",
+      "stats": {
+        "n": 12,
+        "p50": 57.64,
+        "p95": 90,
+        "mean": 63.61
+      },
+      "calls": 26,
+      "renderedTriangles": 71820,
+      "shadowSamples": [
+        90,
+        60.22
+      ]
+    }
+  ]
+}

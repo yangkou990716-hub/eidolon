@@ -133,11 +133,16 @@ for(const hz of [12,30,60]){
 }
 console.log('Hidden deck after undo, return, hook and walk under changing detail levels passed')
 g.city.detail(false,g.foot)
-const seen=new Set()
+const seen=new Set(),normals=new Map(),stairSamples=new Map()
+let wrongEchoMeshRejected=false
 function inspect(s){
  place(s,'a')
  const meshes=[]
  g.city.root.traverseVisible(m=>{
+  // These rays certify static structure and fixtures. The worker is a
+  // dynamic traveller, not a railing or deck; echo-well separately replays
+  // her actual crossing past the player, including a reload before arrival.
+  for(let a=m;a;a=a.parent)if(a===g.city.echoVigil?.parts.person)return
   if(!m.isMesh||!m.geometry.attributes.tint||!m.layers.mask)return
   if(!m.geometry.boundingBox)m.geometry.computeBoundingBox()
   const box=m.geometry.boundingBox.clone().applyMatrix4(m.matrixWorld)
@@ -154,9 +159,18 @@ function inspect(s){
   const lateral=normal.clone().cross(q.clone().sub(p)).normalize()
   for(const offset of [0,-1.09,1.09])for(let j=.04;j<d;j+=.25){
    const foot=p.clone().lerp(q,j/d).addScaledVector(lateral,offset)
+   let stairRise=0
    if(kind==='stair'){
-    const t=Math.max(0,Math.min(1,(-foot.z-16.64)/6.72))
-    foot.y=22-6*t
+    // Independently derive the expected ramp from the real sockets. The
+    // old fixed 6m/dawn slope incorrectly shot rays at y~16 for the well.
+    const delta=q.clone().sub(p), rise=delta.dot(normal)
+    stairRise=rise
+    const base=delta.addScaledVector(normal,-rise),width=base.length()
+    const inA=a==='o'?6.98:2.64,inB=b==='o'?6.98:2.64
+    const fromA=foot.clone().sub(p).dot(base.normalize())
+    const f=Math.max(0,Math.min(1,(fromA-inA)/(width-inA-inB)))
+    const currently=foot.clone().sub(p).dot(normal)
+    foot.addScaledVector(normal,rise*f-currently)
    }
    // Fixed beacons and lamps block a few samples at the very ends.
    if(offset&&!locate(g.ground,j<d/2?a:b,foot.clone()))continue
@@ -164,8 +178,25 @@ function inspect(s){
    const matches=hit.intersectObjects(nearby,false)
    const label=a+'-'+b+' @ '+j.toFixed(2)
    assert(matches.length>0,'missing deck '+label)
-   assert(matches[0].distance>=1.91,'body obstruction '+label)
+   assert(matches[0].distance>=1.91,'body obstruction '+label+' ('+matches[0].object.name+':'+matches[0].object.parent?.name+', ray '+matches[0].distance.toFixed(3)+')')
    assert(locate(g.ground,j<d/2?a:b,foot),'unwalkable '+label)
+   const axis=((Math.round(A.r)%4)+4)%4
+   normals.set(axis,(normals.get(axis)||0)+1)
+   if(kind==='stair'){
+    const row=stairSamples.get(a+'-'+b)||{count:0,rise:stairRise,worldRise:B.y-A.y}
+    assert.equal(row.rise,stairRise);row.count++
+    stairSamples.set(a+'-'+b,row)
+   }
+   if(!wrongEchoMeshRejected&&a==='echoFork'&&b==='echoGauge'&&offset===0&&j>d*.45){
+    const visible=g.city.links.get('echoFork-echoGauge-stair').children[0]
+    assert(hit.intersectObject(visible,false).length,'need a real positive deck sample first')
+    const y=visible.position.y
+    visible.position.y=y-1.4;visible.updateMatrixWorld(true)
+    assert.equal(hit.intersectObject(visible,false).length,0,'ray must reject a real displaced stair')
+    visible.position.y=y;visible.updateMatrixWorld(true)
+    assert(hit.intersectObject(visible,false).length,'same ray should pass after restoring the real mesh')
+    wrongEchoMeshRejected=true
+   }
    samples++
   }
  }
@@ -182,4 +213,9 @@ inspect({...initial,gate:1,valve:1,reverse:1,water:2,wheel:2,v8:4,v5:4})
 for(const lens of [1,2])for(const valve of [0,1])for(const slide of [0,1]){
  inspect({...initial,...workshop,tank:1,water:2,lens,slide,valve})
 }
-console.log('Distinct spans and mesh ray samples',seen.size,samples)
+assert(normals.get(1)>0&&normals.get(2)>0&&normals.get(3)>0,'cover left, inverted, and right instances')
+assert(stairSamples.get('w-c')?.count>40&&stairSamples.get('w-c').rise===6&&stairSamples.get('w-c').worldRise===-6)
+assert(stairSamples.get('echoFork-echoGauge')?.count>180&&stairSamples.get('echoFork-echoGauge').rise===12)
+assert(wrongEchoMeshRejected)
+console.log('Distinct spans and mesh ray samples',seen.size,samples,
+ Object.fromEntries(normals),Object.fromEntries(stairSamples),{wrongEchoMeshRejected})

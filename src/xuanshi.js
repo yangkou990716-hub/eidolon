@@ -5,6 +5,8 @@ export const courts=[
   walls:[10,7,23,20,24],hint:'白石碰到牆才會停。'},
  {id:'ledge',title:'承閘',at:[0,-12,-14],start:[1,4],target:[0,17],
   walls:[7,1,18],shutter:[20,22],hint:'閘在實心格，轉到空框。'},
+ {id:'reed',title:'逆口',at:[12,-12,-14],start:[0,8],target:[2,23],
+  walls:[18,9,11,13],arrow:[22,0],hint:'順著箭頭才能進槽。'},
 ]
 export const arrows='↓→↑←'
 const delta=[5,1,-5,-1]
@@ -61,6 +63,6 @@ export function courtPorts(s,port){
  if(s.court==null||s.link)return
  courts.forEach(({id,target},i)=>{
   const next=courts[i+1]
-  port(id,next?.id??'v',s.court===i+1&&s.tilt===target[0])
+  if(next||id==='wick')port(id,next?.id??'v',s.court===i+1&&s.tilt===target[0])
  })
 }

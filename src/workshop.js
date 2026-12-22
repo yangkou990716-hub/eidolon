@@ -1,3 +1,4 @@
+import {buildHalls} from './shuangqiongScene.js'
 import {Batch,group,halo,v,H,PI,brass,ink,ivory,gold,light,teal,smooth,clamp} from './world.js'
 import {gardenWater,modelScale,modelAligned} from './instrument.js'
 const water=0x60e7ed
@@ -114,7 +115,8 @@ export function buildWorkshop(root,nodes){
  const inlay=new Batch().box(ivory,.46,.487,0,.69,.021,.263)
   .box(gold,.41,.501,0,.81,.014,.073)
   .hoop(gold,0,.505,0,.124,.015).bake(model)
- function update(s,id,anim){
+ const halls=buildHalls(nodes.room,model)
+ function update(s,id,anim,display=s){
   const attaching=id==='c'&&anim?.kind==='slide'&&anim.next.claw
   relay.visible=!!(s.study&&s.roll===1&&!s.final&&['c','w','o'].includes(id)&&(attaching||s.claw))
   rack.visible=!!s.study&&!s.final&&(id==='o'||relay.visible)
@@ -154,10 +156,12 @@ export function buildWorkshop(root,nodes){
    pin.position.set(.835,.51,.35*s.latch)
    inlay.visible=!!s.small&&modelAligned(s)
   }
+  halls.update(s,anim,display)
  }
  // Move the figure and viewpoint into the physical miniature. The room's
  // centre remains the sole return anchor, even if its rail moves meanwhile.
  function focus(g,cam,s,up){
+  if(halls.focus(g,cam,s,up))return
   const tiny=s.small||0,reflection=s.mirror||0
   g.pilot.root.scale.setScalar(1-.84*tiny)
   // Frame the gap on arrival without taking steering from a manual camera.
@@ -198,5 +202,5 @@ export function buildWorkshop(root,nodes){
   ghost.visible=!!(p?.mode==='play'&&p.ghost)
   if(ghost.visible){ghost.position.copy(p.ghost);ghost.rotation.z=3*H}
  }
- return {update,focus,river,ring,pier,east,hand,model,observatory,ball,partner,rack,socket,relay,pulse}
+ return {update,focus,halls,river,ring,pier,east,hand,model,observatory,ball,partner,rack,socket,relay,pulse}
 }

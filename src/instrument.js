@@ -1,4 +1,4 @@
-import {bays,hallStart,hallCommands,hallKey,activeHall,layout} from './shuangqiong.js'
+import {bays,extension,hallStart,hallCommands,hallKey,activeHall,layout} from './shuangqiong.js'
 // World distances are metres. A surface has its own up vector Rz(r * pi/2) Y.
 // The horizontal bearing a is applied in this local frame, never to the sky.
 export const regions=['懸石倒庭','青銅星室','懸河花園','雙穹之屋','無聲歸途','初日之階']
@@ -67,7 +67,7 @@ export function poses(s){
  put('x',0,8+6*s.gate,-86,2)
  put('z',-36,20,-86);put('door',-36,14,-98,2)
  let b=s.house*H
- put('room',-48-8*sin(b),6+8*cos(b),-98+12*s.rail,2+s.house+2*s.inside)
+ put('room',-48-8*sin(b)-extension(s),6+8*cos(b),-98+12*s.rail,2+s.house+2*s.inside)
  // 以入口為原點，短橋沿內室的局部 +X。繪圖時才換算成桌上尺寸。
  const {x,y,z,r}=p.room
  const plan=activeHall(s)&&layout(s).points

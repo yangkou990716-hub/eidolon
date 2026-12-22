@@ -1,3 +1,4 @@
+import {activeHall,bays} from './shuangqiong.js'
 // Physics units are metres. Surface coordinates are independent of the camera.
 // Shrink walkable boundaries and expand obstacles by the traveller's body.
 const radius=.42, H=Math.PI/2
@@ -26,8 +27,9 @@ export function ground(poses,edges,nodes,state){
   const c=Math.cos(yaw),s=Math.sin(yaw)
   const solids=nodes[id].userData.solids.filter(o=>!o.active||o.active(state)).map(({x,z,r})=>
     ({x:c*x+s*z,z:c*z-s*x,rr:(r+radius)**2}))
-  const tiny=state.small&&(id==='room'||id==='pin')
-  floors[id]={p,co,si,tiny,solids:tiny?[]:solids,lanes:[],rr:tiny?.64**2:(pierRadius(id)-radius-.02)**2}
+  const hall=activeHall(state)&&(id==='room'||bays[id])
+  const tiny=!hall&&state.small&&(id==='room'||id==='pin')
+  floors[id]={p,co,si,tiny,solids:tiny||hall?[]:solids,lanes:[],rr:tiny?.64**2:(pierRadius(id)-radius-.02)**2}
  }
  for(const [i,j,kind] of edges){
   const lane=profile(poses[i],poses[j],kind)

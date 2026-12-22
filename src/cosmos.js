@@ -715,7 +715,7 @@ export function build(){
   if(key==='room'){g.rotation.z=PI+s.inside*PI;continue}
   g.position.set(x,y,z);g.rotation.set(0,(key==="g"?-a:a)*H,r*H,'ZYX')
  }
- workshop.update(s,id,anim)
+ workshop.update(s,id,anim,display)
  socket.position.y=s.vaultY||0
  for(let bar of struts){bar.position.y=(socket.position.y+3.6)/2;bar.scale.y=.5+abs(socket.position.y-3.6)}
  sail.rotation.y=s.orbit*H;wheel.rotation.x=-s.wheel*H

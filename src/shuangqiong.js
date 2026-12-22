@@ -3,6 +3,7 @@ export const bays={leaf:'翼臺',spur:'折角',rim:'穹沿',seal:'合印臺'}
 export const halls=['東窗內榫','枕梁','折壁','陰刻','懸索','雙盞','偏心軸','交疊穹']
 export const hallStart=(hall=0)=>({hall,lever:0,catch:0,mark:0})
 export const activeHall=s=>s.hall>0&&s.hall<halls.length
+export const extension=s=>s.hall?36*Math.min(1,s.hall,halls.length-s.hall):0
 export const hallKey=s=>s.hall?'/'+[s.hall,s.lever,s.catch,s.mark].join('.'):''
 export const room='room'
 export function layout(s,tiny=s.small){

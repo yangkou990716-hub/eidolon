@@ -9,6 +9,8 @@ export const courts=[
   walls:[18,9,11,13],arrow:[22,0],hint:'順著箭頭才能進槽。'},
  {id:'rest',title:'借石',at:[24,-12,-14],start:[2,2,13],target:[3,22],
   walls:[20,3,8],hint:'銅石也能擋住白石。'},
+ {id:'fork',title:'分星',at:[24,-12,-26],start:[3,20,2],target:[1,0,16],
+  walls:[17,8,11,10,1],hint:'白石對菱，銅石對圓。'},
 ]
 export const arrows='↓→↑←'
 const delta=[5,1,-5,-1]

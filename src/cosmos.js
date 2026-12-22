@@ -544,6 +544,8 @@ export function build(){
   events.push((s,t,end)=>ring.rotateY((j%2?1:-1)*(.016*t+s.orbit*.14+s.house*.17+end*PI)))
  }
  let corona=bg(orrery(root,0,29,-69,17.5,true))
+ // 逆潮從泉眼看向翻荷臺時，遠處星儀的光暈正好穿過鏡頭。
+ for(const glow of corona.children)if(glow.isSprite)events.push(s=>glow.visible=!inPool(s))
  events.push((s,t,end)=>{corona.position.y=37-end*27;corona.position.z=-69+end*12;corona.rotation.z=end*PI})
  // A second annulus of hanging arcades rises into view at the last turn.
  for(let side of sides){

@@ -23,7 +23,9 @@ export function courtStart(court=0){
  return {court,tilt,stone,copper,stop:0}
 }
 export const courtKey=s=>s.court==null?'':[s.court,s.tilt,s.stone,s.copper,s.stop].join('/')
-export const currentCourt=s=>s.claw&&s.channel&&s.roll===2?courts[s.court]:undefined
+export const lip={...courts[2],id:'lip',at:[-8,-8,-24],hint:'從這邊翻橋，對準菱座。'}
+export const across=s=>s.court===2&&s.stop?lip:null
+export const currentCourt=s=>s.claw&&s.channel&&s.roll===2?(across(s)||courts[s.court]):undefined
 
 // Settle the leading weight first. A shutter cannot close through a weight.
 // An arrow restricts entry only, so a weight can leave the slot sideways.
@@ -56,7 +58,8 @@ export function courtCommands(s,board,cmd){
  const [face,white,bronze]=board.target
  function turn(label,dir,stop=s.stop){
   const landing=fall(board,s,(s.tilt+dir+4)%4,stop)
-  const win=landing.tilt===face&&landing.stone===white&&(bronze==null||landing.copper===bronze)
+  if(s.court===2&&landing.stone===22)landing.stop=1
+  const win=(s.court!==2||s.stop)&&landing.tilt===face&&landing.stone===white&&(bronze==null||landing.copper===bronze)
   const jam=!dir&&[s.stone,s.copper].includes(board.shutter[stop])
   cmd(label,win?courtStart(s.court+1):landing,dir?'hinge':'switch',jam?'閘位有配重。先翻橋。':'',dir)
  }
@@ -68,16 +71,21 @@ export function courtCommands(s,board,cmd){
 // fixed until the traveller stands on it and turns it. Completing the loop
 // returns the original court to the inverted face for the trip home.
 export function courtPoses(s,p,put){
+ put('lip',...lip.at,s.court>2?2:across(s)===lip?s.tilt:0)
  if(currentCourt(s))p.b.r=s.court?courts[0].target[0]:s.tilt
  courts.forEach(({id,at,start,target},i)=>{
-  if(i)put(id,...at,i===s.court?s.tilt:i<s.court?target[0]:start[0])
+  if(i)put(id,...at,i===2&&across(s)===lip?0:i===s.court?s.tilt:i<s.court?target[0]:start[0])
  })
 }
 export function courtPorts(s,port){
  if(s.court==null||s.link)return
  courts.forEach(({id,target},i)=>{
   const next=courts[i+1]
-  if(i+1>=s.court)port(id,next?.id??'v',s.court===i+1&&s.tilt===target[0])
+  if(i===2){
+   if(s.court<=2)port(id,'lip',across(s)===lip&&!s.tilt,'oneway')
+   id='lip'
+  }
+  if(i+1>=s.court)port(id,next?.id??'v',s.court===i+1&&!across(s)&&s.tilt===target[0])
  })
 }
 
@@ -96,7 +104,9 @@ function reachable(board,i){
  return states
 }
 export function courtFields(s,at){
- const dock=courts.findIndex(b=>b.id===at)
+ const dock=at==='lip'?2:courts.findIndex(b=>b.id===at)
+ if(at==='lip'&&s.court!==3&&across(s)!==lip)throw Error('單向橋尚未展開')
+ if(at==='reed'&&(s.court===3||across(s)===lip&&s.tilt))throw Error('逆口已轉開')
  if(!Object.hasOwn(s,'court')){
   if(dock>0)throw Error('舊旅程沒有這座橋')
   return []
@@ -110,7 +120,16 @@ export function courtFields(s,at){
   if(!board||s.link||!reachable(board,i).has(courtKey(s)))throw Error('配重偏離石槽')
   if(!i&&(dock>0||!['a','o','w','c','b'].includes(at)||at==='b'&&!currentCourt(s)||
       at!=='b'&&s.tilt!==board.start[0]))throw Error('倒庭入口尚未接合')
-  if(i>0&&(!currentCourt(s)||!(dock===i||dock===i-1&&s.tilt===board.start[0])))throw Error('橋面已經轉開')
+  if(i>0&&(!currentCourt(s)||!(dock===i||dock===i-1&&!across(s)&&s.tilt===board.start[0])))throw Error('橋面已經轉開')
  }
  return keys
+}
+
+// A save from the first draft may already be past the new threshold.
+export function restoreCourt(d){
+ const s=d.s
+ if(s.court===3&&d.at==='reed')d.at='lip'
+ if(s.court===2&&d.at==='reed'&&!s.stop&&!reachable(courts[2],2).has(courtKey(s))){
+  s.stop=1;d.at='lip'
+ }
 }

@@ -117,6 +117,7 @@ export function outcome(s,id,a){
  const board=currentCourt(s)
  if(id==='o'&&currentCourt(n))return result('接上倒庭','腳印通到橋下。走到倒庭，看看石槽。')
  if(board?.id===id){
+  if(id==='reed'&&n.stop)return result('箭橋翻下','白石穿過箭口。順金箭頭過橋，橋只往前。')
   if(!currentCourt(n))return result('金線接到下弦門','門邊有兩道燈油印。沿金線走到月舟。')
   if(n.court!==s.court)return result('壓板落下','金線接到'+currentCourt(n).title+'。')
   const moved=n.stone!==s.stone||n.copper!==s.copper

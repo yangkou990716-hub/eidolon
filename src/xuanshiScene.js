@@ -49,6 +49,8 @@ export function buildCourts(root,nodes){
    // in place while the traveller walks out to the lower gate.
    nodes[courts[i].id].visible=s.court!=null&&!s.link&&Math.abs(s.court-i)<=1
   }
+  nodes.lip.visible=s.court===2&&!!(s.stop||anim?.next.stop)||s.court===3
+  if(s.court===3)nodes.reed.visible=false
   rack.visible=b?.id===id
   if(!rack.visible)return
   const [u,v,w]=b.at

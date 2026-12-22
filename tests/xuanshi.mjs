@@ -90,14 +90,16 @@ for(const [i,[title,word]] of expected.entries()){
  walk(id)
  const {list}=search(s,id,u=>u.court>i)
  assert(list,title)
- assert.equal(list.map(([j,k])=>j===id?'左右轉'[k]:'?').join(''),word)
+ assert.equal(list.map(([j,k])=>'左右轉'[k]).join(''),word)
  distinct(list)
- for(const [j,[,k]] of list.entries()){
+ for(const [j,[id,k]] of list.entries()){
+  if(g.at!==id)walk(id)
+  if(id==='lip')assert(!path(g.edges,id,'reed'))
   const snapshot=structuredClone(g.snapshot())
   const preview=forecast(s,id,k)
   assert.deepEqual(g.snapshot(),snapshot)
   assert.equal(hints(g).index,k)
-  assert.deepEqual(plan(g,'n').gap,[id,courts[i+1]?.id??'v'])
+  assert.deepEqual(plan(g,'n').gap,[id,id==='reed'?'lip':courts[i+1]?.id??'v'])
   if(!j)for(const [w,h] of [[390,844],[844,390],[320,568],[568,320]]){
    resize(w,h);ui.refresh();ui.pins()
    const {svg,boxes}=ui.paint()

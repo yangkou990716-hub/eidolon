@@ -415,6 +415,7 @@ export function dial(g,W,H,mobile,status,caption,actions,labels,press,margin=[0,
    }
   }
   let a=g.anim,title=a.kind==='duet'?'雙弦橋 · 下弦門與離合臺':a.duration===6.3?'鉸橋翻轉 · 牆面正在轉成地板':a.label
+  if(currentCourt(g.s)?.id===at)title+='中 · 暫不接受連點'
   let w=max(174,title.length*15+32),Y=bottom-25
   o+=box(W/2-w/2,Y-20,w,40,18,ink,.89,gold)+txt(W/2,Y+5,title,15,gold)+line([W/2-w/2+14,Y+14],[W/2-w/2+14+(w-28)*a.fraction,Y+14],gold,2)
  }

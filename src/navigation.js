@@ -336,6 +336,8 @@ export function localModel(g,mode=0,region=zones[g.at]){
  else {shown.add(at);for(let [a,b] of rel){shown.add(a);shown.add(b)}}
  for(let i=1;i<courts.length;i++)if(s.court==null||s.link||i<s.court-1)shown.delete(courts[i].id)
  filterReturn(shown,s)
+ if(s.court!==4&&s.court!==5)shown.delete('wing')
+ if(s.court!==2&&s.court!==3)shown.delete('lip')
  if(!s.final&&mode!==2)shown.delete('end')
  const both=([a,b])=>shown.has(a)&&shown.has(b)
  return {shown,known,reach,links:edges.filter(both),gaps:all.filter(e=>both(e)&&!has(edges,...e)&&(known.has(e[0])||known.has(e[1]))),rel:rel.filter(both)}
@@ -356,7 +358,7 @@ export function interpolate(s,a,f,u){
  const ease=x=>(x=Math.max(0,Math.min(1,x)),x*x*(3-2*x))
  if(s.home===6&&a.delta.home===1){p.home=6;p.sounding=2+f}
  if(s.court!=null&&f<1){
-  p.court=s.court
+  p.court=s.court;p.stop=s.stop
   if(Math.abs(a.delta.tilt)===3)p.tilt=s.tilt-Math.sign(a.delta.tilt)*f
  }
  if(a.kind==='final'){p.roll=2*ease((u-.28)/.5);p.final=ease((u-.1)/.57)}

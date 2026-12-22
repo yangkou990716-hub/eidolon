@@ -16,6 +16,7 @@ function engraving(b,parent){
   plate.box(teal,i*unit,0,.12,.031,3.45,.035).box(teal,0,i*unit,.12,3.45,.031,.035)
  }
  for(let i of b.walls){
+  if(b.id==='fork'&&(i===1||i===11))continue
   plate.box(brass,x(i),y(i),.21,.61,.61,.2)
   plate.box(ivory,x(i),y(i),.32,.53,.53,.12)
  }
@@ -38,6 +39,9 @@ export function buildCourts(root,nodes){
  const rack=group(root),plates=courts.map(b=>engraving(b,rack))
  const ball=color=>new Batch().ball(color,0,0,0,.26)
   .hoop(brass,0,0,0,.26,.028,0,0,18).bake(rack)
+ const teeth=new Batch()
+ for(const i of [1,11])teeth.box(teal,x(i),y(i),.22,.61,.61,.19).box(brass,x(i),y(i),.33,.46,.46,.08)
+ const gate=teeth.bake(rack)
  const stone=ball(ivory),copper=ball(gold)
  const shutter=new Batch().box(teal,0,0,0,.57,.57,.31)
   .box(cyan,0,0,.16,.47,.47,.045).box(ink,0,0,.19,.32,.075,.03).bake(rack)
@@ -49,15 +53,23 @@ export function buildCourts(root,nodes){
    // in place while the traveller walks out to the lower gate.
    nodes[courts[i].id].visible=s.court!=null&&!s.link&&Math.abs(s.court-i)<=1
   }
-  rack.visible=b?.id===id
+  nodes.wing.visible=s.court===4&&!!(s.stop||anim?.next.stop)||s.court===5
+  if(s.court===5)nodes.fork.visible=false
+  nodes.lip.visible=s.court===2&&!!(s.stop||anim?.next.stop)||s.court===3
+  if(s.court===3)nodes.reed.visible=false
+  const near=id==='fork'&&b?.id==='wing'&&s.stop<5
+  rack.visible=b?.id===id||near
   if(!rack.visible)return
-  const [u,v,w]=b.at
+  const [u,v,w]=near?courts[4].at:b.at
   // Offset above the arriving traveller's shoulder. This position stays
   // fixed through all four turns and is independent of camera bearing.
   const r=b.start[0]*H
   rack.position.set(u+2.6*Math.cos(r)-1.65*Math.sin(r),v+2.6*Math.sin(r)+1.65*Math.cos(r),w-4.6)
+  if(s.court===4)rack.position.x=u-1.96
   plates.forEach((m,i)=>m.visible=s.court===i)
   const after=anim?landing(s,anim.index):s,t=anim?.fraction??0
+  gate.visible=s.court===4&&s.stop<5
+  gate.position.z=gate.visible&&after.stop>=5?-.64*smooth(t/.38):0
   const travel=clamp((t-.38)/.46)**2
   const move=(obj,a,b)=>{
    obj.position.set(x(a)+(x(b)-x(a))*travel,y(a)+(y(b)-y(a))*travel,.43)

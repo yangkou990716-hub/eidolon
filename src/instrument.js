@@ -14,6 +14,8 @@ export const names={
 export const zones=Object.keys(names).reduce((a,id,i)=>(a[id]=i<6?0:i<14?1:i<25?2:i<29?3:i<33?4:id==='end'?5:1,a),{})
 for(const {id,title} of courts.slice(1)){names[id]=title;zones[id]=0}
 for(const [id,title] of Object.entries(homeNames)){names[id]=title;zones[id]=4}
+names.wing='側閘臺';zones.wing=0
+names.lip='箭橋彼岸';zones.lip=0
 export const initial={roll:0,claw:0,orbit:0,flip:0,gear:1,wheel:1,water:0,lift:0,reverse:0,
  valve:1,slide:0,tank:0,garden:0,gate:0,siphon:0,house:0,inside:0,rail:0,hook:0,shutter:0,return:0,link:0,duet:0,sun:0,final:0,v8:8,v5:0,v3:0}
 // Legacy saves keep their original graph. These fields travel with every
@@ -135,14 +137,14 @@ export function bridges(s,p=poses(s),catalog=false){
 }
 export function area(edges,id){
  const seen=new Set([id])
- for(let i of seen)for(let [a,b] of edges){if(a===i)seen.add(b);if(b===i)seen.add(a)}
+ for(let i of seen)for(let [a,b,k] of edges){if(a===i)seen.add(b);if(b===i&&k!=='oneway')seen.add(a)}
  return seen
 }
 export function path(edges,id,to){
  let prev={[id]:''},q=[id]
  for(let i of q){
   if(i===to){let out=[];while(i){out.unshift(i);i=prev[i]}return out}
-  for(let [a,b] of edges){let j=a===i?b:b===i?a:null;if(j&&prev[j]==null){q.push(j);prev[j]=i}}
+  for(let [a,b,k] of edges){let j=a===i?b:b===i&&k!=='oneway'?a:null;if(j&&prev[j]==null){q.push(j);prev[j]=i}}
  }
 }
 // Every command is executed from a particular floor. The same transition function

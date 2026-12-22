@@ -401,7 +401,7 @@ export class Passage{
   body.position.copy(this.foot);body.quaternion.copy(q).multiply(quat(Y,this.face))
   let look=this.destination?.clone().sub(this.pos).applyQuaternion(q.clone().invert())
   this.pilot.update(this.time,dt,this.speed,wind,this.odometer,look?clamp(angle(this.face,Math.atan2(-look.x,-look.z)),-1,1)*Math.min(1,this.watch):0)
-  let zone=this.phase>.12?5:isWedge(this.at)?1:this.s.link&&(zones[this.at]===0||['n','l'].includes(this.at))?4:zones[this.at]
+  let zone=this.phase>.12?5:isWedge(this.at)?4:this.s.link&&(zones[this.at]===0||['n','l'].includes(this.at))?4:zones[this.at]
   if(this.baseFog!=null)cam.userData.light[6]=this.baseFog
   exposure(cam,zone,dt)
   this.dusk=mix(this.dusk,this.live?scale[zone]+.14*(1-up.y):.16,1-Math.exp(-dt*1.2))

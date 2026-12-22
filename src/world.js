@@ -166,7 +166,7 @@ export const mat=new T.ShaderMaterial({uniforms,vertexShader:`
  float shaft=pow(max(0.,dot(sun,-V)),5.)+.21*rays;
  col=mix((col-.022)*filterTint*1.073,mist.rgb,fog2);
  col+=vec3(1.,.68,.34)*beamPower*shaft*fog2;
- if(w.x< -37.&&w.z< -62.&&w.z> -116.){
+ if(w.x< -37.&&w.x> -116.&&w.z< -62.&&w.z> -116.){
  float window=pow(max(0.,sin(w.z*.76+w.y*.41)),3.);
  col+=window*vec3(.20,.034,.16)*(.6+.4*sin(w.x));
  }

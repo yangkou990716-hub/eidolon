@@ -1,7 +1,7 @@
 import {locate} from '../src/support.js'
 import assert from 'node:assert/strict'
 import {install,load,ready} from './runtime.mjs'
-import {journeyStart,options,search,path,bridges,poses} from '../src/instrument.js'
+import {area,code,journeyStart,options,search,path,bridges,poses} from '../src/instrument.js'
 import {gardenFields,inPool} from '../src/garden.js'
 import {hints,forecast} from '../src/navigation.js'
 import {normalize} from '../src/migration.js'
@@ -57,11 +57,24 @@ for(let n=1;n<=8;n++){
 assert(!inPool(g.s)&&g.edges.some(([a,b])=>a==='g'&&b==='s'))
 console.log('八潭預演、實走、讀檔、返回泉眼，最久步行秒數',longest)
 
-// 連荷實閘有翻面前及落水後兩種橋姿，兩者都要測。
-for(let pool=1;pool<=8;pool++)for(const under of [0,1]){
- const u={...s,pool,under,bloom:1,bud:pool===5?under:1},p=poses(u)
- for(const [a,b,kind] of bridges(u)){
-  if(under&&p[a].r!==2)continue
+// 從泉眼沿合法操作收集實際能走到的橋，不把已通關旗標套在假設的機關上。
+const queue=[[options(s,'s')[0].next,'s']],seen=new Set(),spans=new Map()
+for(const [state,at] of queue){
+ const edges=bridges(state),reach=area(edges,at),key=code(state,reach)
+ if(seen.has(key))continue
+ seen.add(key)
+ for(const id of reach){
+  gardenFields(state,id)
+  for(const {next} of options(state,id))if(next&&inPool(next))queue.push([next,id])
+ }
+ for(const [a,b,kind] of edges)if(reach.has(a)){
+  const label=[state.pool,a,b,kind].join('/')
+  if(!spans.has(label))spans.set(label,{u:state,a,b,kind})
+ }
+}
+assert.equal(spans.size,25)
+for(const {u,a,b,kind} of spans.values()){
+  const p=poses(u),under=p[a].r===2,pool=u.pool
   for(const [from,to] of [[a,b],[b,a]]){
    g.resetTo({s:u,at:from,count:1});g.intro=0;g.step(.03)
    const root=g.city.links.get([a,b,kind].join('-'))
@@ -84,6 +97,6 @@ for(let pool=1;pool<=8;pool++)for(const under of [0,1]){
     assert.equal(at,to);walks++
    }
   }
- }
 }
+assert.equal(walks,200)
 console.log('雙向中央、左右貼邊、斜走',walks,'支撐點',samples)

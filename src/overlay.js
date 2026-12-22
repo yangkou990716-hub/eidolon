@@ -176,14 +176,16 @@ export function dial(g,W,H,mobile,status,caption,actions,labels,press,margin=[0,
     if(Math.abs(a[2])>=1||Math.abs(b[2])>=1)return ''
     return line(a,b,ink,w+2,dash,.64)+line(a,b,c,w,dash)
    }
-   if(recent&&change.id!=='c'){
+   if(recent&&lesson&&change.id==='o'&&g.s.roll===2&&!g.s.channel)
+    o+=link(point('o'),point('b'),'#ff917f',3,'6 7')
+   if(recent&&!lesson&&change.id!=='c'){
     for(const i of recent.affected)o+=loop(i,2.54+.19*beat,ice)
     for(const [i,j] of recent.removed)o+=link(point(i,true),point(j,true),'#ff917f',3,'6 7')
     for(const [i,j] of recent.added)o+=link(point(i),point(j),ice,4+beat)
    }
    // The hook has a physical chain and a close-up. Its abstract
    // dependencies (c → o → b) belong on the map, not over the controls.
-   if(change.id!=='c')for(const [n,[i,j]] of change.links.entries()){
+   if(!lesson&&change.id!=='c')for(const [n,[i,j]] of change.links.entries()){
     if(recent&&!reduced&&g.time-recent.started<n*.62)continue
     const a=point(i),b=point(j)
     o+=link(a,b,gold,3,'1 8')

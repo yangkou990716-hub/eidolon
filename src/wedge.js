@@ -1,4 +1,4 @@
-import {transit} from './wedge-crossed-leaves.js'
+import {transit,lane} from './wedge-crossed-leaves.js'
 import {transfer,safeToRetune} from './wedge-optical-coupler.js'
 import {viewRead} from './wedge-vantage.js'
 import {wedgeFields,wedgeNames,wedgeCrossedSupport,optical,bearingForces,wedgeRelayCheck} from './wedge-zone-rules.js'
@@ -15,6 +15,7 @@ export function lowStop(s,q=bearingForces(s)){
  if(s.wedgeWedge===2)return '楔口太寬，叉尖滑脫。'
  return s.wedgeStepBrace?'':'叉尖對正，簧舌還沒托住。'
 }
+export const vaneSeated=s=>lane(s.wedgeVane||0,{shoulderReady:true})==='肩側導棧'
 export function wedgeEdges(s,port){
  if(!wedgeOpen(s))return
  const n=s.wedgeStage||0,cross=wedgeCrossedSupport(s),relay=wedgeRelayCheck(s)
@@ -27,15 +28,15 @@ export function wedgeEdges(s,port){
  port('wedgeNorth','wedgePocket',cross.top&&cross.ground&&s.wedgeRayCoupled===1&&(n>5||n===5&&s.wedgeSocket===2),'stair')
  port('wedgePocket','wedgeJaw',relay.path===2,'stair')
  port('wedgePocket','wedgeLower',relay.path===1,'stair')
- port('wedgeJaw','wedgeLower',n===6&&!lowStop(s)||n>=7&&s.wedgeKeel===1)
+ port('wedgeJaw','wedgeLower',n===6&&!lowStop(s)||n===7&&s.wedgeKeel===1)
  port('wedgeLoad','wedgePocket',n>5||n===5&&s.wedgeSocket===2,'stair')
  port('wedgeLower','wedgeSight',relay.tension&&(s.wedgeView??1)===1)
- port('wedgeSight','wedgeJaw',relay.tension&&docked,'stair')
- port('wedgeJaw','wedgeLoad',n>=6)
+ port('wedgeSight','wedgeJaw',relay.tension&&docked&&vaneSeated(s),'stair')
+ port('wedgeJaw','wedgeLoad',n>=6&&n!==8)
  port('wedgeLoad','wedgeCurl',s.wedgeLoop===2&&!s.wedgeYoke)
  port('wedgeSill','wedgeCurl',s.wedgeLoop===3&&!s.wedgeYoke)
  port('wedgeCurl','wedgeWall',!!s.wedgeYoke)
- port('wedgeWall','wedgeAnchor',!!s.wedgeYoke)
+ port('wedgeWall','wedgeAnchor',!!s.wedgeYoke&&s.wedgeReins<=2)
  port('wedgeAnchor','wedgeUpper',s.wedgeKeel===2&&bearingForces(s).wall)
 }
 
@@ -101,15 +102,31 @@ export function wedgeOps(state,id,cmd){
  if(n===6&&id==='wedgeJaw'&&lowStop(s,check)){
   cmd('試推叉扣',{},'wedge-lock',lowStop(s,check))
  }
+ // The brake and wall shoe share the same line. Turning the carrier
+ // exchanges the loaded side. The tight ascent setting jams the wall.
+ if(n===7&&id==='wedgeJaw'||n===9&&id==='wedgeWall'){
+  for(const d of [1,-1]){
+   const r=s.wedgeReins+d
+   cmd(d>0?'勒緊制輪':'放鬆制輪',{wedgeReins:r},'switch',r<0||r>4?'制輪抵住止檔。':'')
+  }
+ }
  if(n===7&&id==='wedgeLower')
-  cmd('繫上架肩斜索',{wedgeRelayAnchored:1,wedgeLoop:1,...advance},'wedge-yoke-call',relay.path===1?'':'吊舌還在低嘴一側。')
+  cmd('繫上架肩斜索',{wedgeRelayAnchored:1,wedgeLoop:1,...advance},'wedge-yoke-call',relay.path!==1?'吊舌未扣到底榫。':
+   s.wedgeReins<3?'制輪太鬆，繩尾往回滑。':s.wedgeReins>3?'制輪咬死，斜索拉不動。':'')
  if(n===8&&id==='wedgeSight'){
+  // Each side of the rib exposes one axle. The left stop can only
+  // receive the spindle. A failed docking still permits the return trip.
+  if(s.wedgeView){
+   const axis=s.wedgeView===2?'A':'B'
+   for(const sign of [1,-1])cmd((axis==='A'?'轉直軸':'扳橫軸')+(sign>0?'進一刻':'回一刻'),
+    {wedgeVane:transit(s.wedgeVane,axis,sign).index},'wedge-vane-'+axis+(sign>0?'-plus':'-minus'))
+  }
   if(s.wedgeView===1){
    cmd('乘臺繞右側',{wedgeView:2},'wedge-vantage')
    cmd('乘臺繞左側',{wedgeView:0},'wedge-vantage')
   }else cmd('乘臺回肋根',{wedgeView:1},'wedge-vantage')
  }
- if(n===8&&id==='wedgeJaw')cmd('把斜索繫上長臂',{wedgeRelayService:1,wedgeLoop:2,...advance},'wedge-yoke-call',
+ if(n===8&&id==='wedgeJaw')cmd('把斜索繫上長臂',{wedgeRelayService:1,wedgeLoop:2,wedgeKeel:0,wedgeWedge:0,...advance},'wedge-yoke-call',
   s.wedgeView===0?'':'觀臺還沒靠上低嘴。')
  if(n>=9&&id==='wedgeCurl')
   cmd(s.wedgeYoke?'扳鉸座回地面':'扳鉸座上壁面',{wedgeYoke:1-s.wedgeYoke},'wedge-yoke')
@@ -118,7 +135,7 @@ export function wedgeOps(state,id,cmd){
   cmd(b===2?'收回高楔':'壓入高楔',{wedgeBrace:b===2?0:2,wedgeKeel:0},'wedge-jaw')
   for(const d of [1,-1])cmd(d>0?'開楔口一刻':'收楔口一刻',{wedgeWedge:w+d,wedgeKeel:0},'wedge-angle',
    w+d<0||w+d>2?'楔口抵住止銷。':'',d)
-  cmd('落下上楔',{wedgeKeel:2},'wedge-lock',s.wedgeKeel===2?'上楔已承住。':check.wall?'':check.highIssue==='gap'?'楔口太窄。':b!==2?'高楔懸在槽外。':'握力不足。')
+  cmd('落下上楔',{wedgeKeel:2},'wedge-lock',s.wedgeKeel===2?'上楔已承住。':check.wall?'':check.highIssue==='preload'?'壁索的拉力不對。':check.highIssue==='gap'?'楔口太窄。':b!==2?'高楔懸在槽外。':'握力不足。')
  }
  if(n===9&&id==='wedgeUpper')cmd('繫上回索',{wedgeLoop:3,...advance},'wedge-yoke-call')
 }

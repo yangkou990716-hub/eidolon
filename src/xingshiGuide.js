@@ -26,6 +26,8 @@ export function starGoal(s,at){
  return hit
 }
 export function starResult(s,next){
+ if(s.driver!=null&&!s.sluice&&!s.lift&&s.wheel!==next.wheel&&s.orbit===2&&s.flip)
+  return {short:'空斗換位',note:'塔腳絞輪只牽水斗。斗在'+['底刻','取水口','最高點','空心軸'][next.wheel]+'。',links:[['t','u']]}
  const k=stage(s),after=stage(next)
  if(k===7&&!after)return
  if(k||after){

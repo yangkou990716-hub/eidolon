@@ -17,13 +17,38 @@ const expected=[
  ['回齒送水',s=>stage(s)===6,'轉回水盤 轉回水盤 翻逆齒 轉回水盤 轉水口'],
  ['缺月歸階',garden,'切換螺距 順轉螺桿 切換螺距 逆轉螺桿 切換螺距 順轉螺桿 切換螺距 翻螺母 逆轉螺桿 切換螺距 順轉螺桿 順轉螺桿 上升']
 ]
+// Count only the local gears before solving each approach, excluding
+// alternate walking positions, jug permutations and the rest of the chapter.
+function approaches(start,at,goal){
+ const q=[[start,at]],states=new Set()
+ for(const [s,id] of q){
+  const reach=area(bridges(s),id)
+  const key=[s.orbit,s.flip,s.wheel,s.gear,s.water,s.lift].join()
+  if(states.has(key)||goal(s,reach))continue
+  states.add(key)
+  for(const dock of reach)if(['n','l','u','p','j','t'].includes(dock))
+   for(const a of options(s,dock))if(a.next)q.push([a.next,dock])
+ }
+ return states.size
+}
 let s=moon,at='n'
 const shapes=new Set(),steps=[]
 for(const [title,goal,word] of expected){
+ if(!stage(s)){
+  const n=approaches(s,at,goal)
+  console.log(title,'approach states',n)
+  assert(n>=30)
+ }
  const {list}=search(s,at,goal)
  const shape=[],labels=[]
  for(const [id,k] of list){
   const a=options(s,id)[k]
+  if(id==='t'&&!s.lift){
+   const turn=u=>options(u,id).find(b=>b.label==='轉塔腳絞輪').next
+   const off=turn(s)
+   assert.equal(options(off,id)[1].next,null)
+   assert.deepEqual(turn(turn(turn(off))),s)
+  }
   shape.push(a.kind+'/'+a.dir)
   steps.push([s,at,id,k])
   labels.push(a.label)

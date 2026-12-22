@@ -59,8 +59,11 @@ export function starPorts(s,port){
 // Return true only when the drive replaces a normal station's controls.
 // The two half clutches and the brake work from different physical decks.
 export function starCommands(s,id,cmd){
- if(id==='t'&&s.driver!=null&&!s.sluice&&!s.lift&&s.gear&&s.water===2){
-  cmd('上升',{},'screw','先在西岸分離輪軸，讓水斗停在底部。')
+ if(id==='t'&&s.driver!=null&&!s.sluice&&!s.lift){
+  const engaged=s.gear?'先在西岸分離輪軸。':''
+  cmd('下降',{},'screw','塔已在底層。')
+  cmd('上升',{lift:1},'screw',s.water!==2?'空心軸還沒有水。':engaged||(s.wheel?'水斗離開了底刻。':''))
+  cmd('轉塔腳絞輪',{wheel:(s.wheel+1)%4},'wheel',engaged||(s.water===1?'滿斗拉不動。':''))
   return true
  }
  const k=stage(s)

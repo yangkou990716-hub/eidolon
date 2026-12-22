@@ -46,6 +46,12 @@ export function fall(board,{stone,copper},tilt,stop){
  }
  return {tilt,stone,copper,stop}
 }
+// The final action installs the next puzzle. Keep the old rack's landing
+// available for the last frame, long press and history.
+export function landing(s,index){
+ const dir=[1,-1,0][index]
+ return {...s,...fall(currentCourt(s),s,(s.tilt+dir+4)%4,dir?s.stop:1-s.stop)}
+}
 export function courtCommands(s,board,cmd){
  const [face,white,bronze]=board.target
  function turn(label,dir,stop=s.stop){

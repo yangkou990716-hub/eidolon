@@ -1,4 +1,4 @@
-import {courtFields} from './xuanshi.js'
+import {courtFields,currentCourt} from './xuanshi.js'
 import {runFrames} from './frame.js'
 import {canRecord,recordPartner,playPartner,cancelPartner,partnerText} from './partner.js'
 import {mapState,mapView,chartAction,chartClick,glyph} from './chart.js'
@@ -385,6 +385,7 @@ function refresh(){
    arm(b,i)
    el('b',acts.length===1?'E':['Q','E','F','V'][i],'',b);b.append(document.createTextNode(a.label))
    const effect=outcome(g.s,id,a)
+   if(currentCourt(g.s)?.id===id)effect.short=''
    if(id==='g')effect.short=a.blocked?'西渠還有水':i===0?'改水流 · 橋不動':'移水橋 · 水流不變'
    if(id==='n'&&a.blocked)effect.short='水斗不在底部'
    b.title=a.blocked||'預計效果　'+effect.short

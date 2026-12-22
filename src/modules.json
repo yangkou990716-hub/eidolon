@@ -20,6 +20,7 @@
   "./guide.js",
   "./alignment.js",
   "./navigation.js",
+  "./xuanshiView.js",
   "./chart.js",
   "./portals.js",
   "./living.js",

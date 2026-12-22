@@ -1,4 +1,4 @@
-import {currentCourt,courts,arrows} from './xuanshi.js'
+import {currentCourt,courts,arrows,landing} from './xuanshi.js'
 // 所有通路判斷來自同一份插槽定義。catalog 只用來找斷點，絕不交給碰撞或自動行走。
 import {gardenWater,initial,names,zones,regions,options,poses,bridges,path,area,mod,milestone,clues,ready,flow,demands,nextStep,search,vessels,measure} from './instrument.js'
 import {manual,lesson,outcome,wheelClue,purpose,pinReading} from './guide.js'
@@ -365,6 +365,7 @@ export function forecast(s,id,index,access){
  const moving=ids.filter(i=>['x','y','z','a','r'].some(k=>p[i][k]!==old[i][k]))
  const removed=prev.filter(e=>!has(edges,...e)),added=edges.filter(e=>!has(prev,...e))
  const effect=outcome(s,id,a)
+ if(currentCourt(s)?.id===id)effect.landing=landing(s,index)
  const affected=[...new Set([id,...moving,...effect.links.flat(),...removed.flatMap(e=>e.slice(0,2)),...added.flatMap(e=>e.slice(0,2))])]
  const track=Array.from({length:17},(_,i)=>poses(interpolate(s,{...a,delta},i/16,i/16)))
  const changes=shifts(s,a.next)

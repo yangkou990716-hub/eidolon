@@ -13,7 +13,9 @@ const why=['',
  '腳步會停在錄製結束的地方。雙環上要留一個人。',
  '腳步跟著岔橋換岸。另一人要壓著來時的橋。',
  '有人停在承石上時，窄口過不去。踩過和停住不同。',
- '站在拉索的另一端，同一段腳步會把橋拉回來。']
+ '站在拉索的另一端，同一段腳步會把橋拉回來。',
+ '岔口容不下兩個人。占住原路，才會把影子送到逆齒。',
+ '牽索岸有繩頭，懸錘下方有繩尾。移臺少一個人的重量。']
 export const onReturn=(s,at)=>!!s.home&&!s.link&&zones[at]===4
 export function reading(s){
  const {origin,from,to,ghost}=contacts(s)
@@ -41,6 +43,9 @@ export function feedback(s,n,result){
  if(h===2&&n.pawl===2)return result('轉接','你踩住了來時的橋。影子把另一頭帶到遠岔。')
  if(h===2&&n.pawl!==s.pawl&&s.pawl!==2)return result('轉橋','橋板轉向'+(n.pawl?'遠岔。':'近岔。')+'銅痕還在同一面。')
  if(h===3&&n.pawl!==s.pawl)return result('移梁',['橫梁降回原位。','橫梁升起了。支架與遠岔之間的路收起了。','擋桿讓開了，橋接上接索臺。'][n.pawl])
+ if(h===5&&n.pawl===2)return result('鎖住逆齒','影子壓住了逆齒，倒懸橋能翻面了。')
+ if(h===6&&s.pawl!==n.pawl&&!n.writing)return result('移臺',
+  ['止輪扣回軌道。','止輪鬆開了，看看繩索的兩端。','移臺降到下層。繩子還在舊岸。'][n.pawl])
  if(!ghost)return result('收回殘影',reading(n))
  let note='殘影停在'+names[ghost]+'。'
  if(h===1)note+=ghost==='tab'?'牆邊的橋合上了。':'另一端的雙環還空著。'
@@ -48,5 +53,7 @@ export function feedback(s,n,result){
  if(h===3)note+=ghost==='beam'?'它堵住了窄口。':from==='sill'&&ghost==='cove'?'承石響了一聲。窄口空出來了。':'遠岔的索沒有帶動讓石。'
  if(h===4)note+=n.pawl===2?'橋擺回來了。背軸接上了。':n.pawl===1?'兩岸接起來了，橋還能往回擺。':
   from!=='catcher'?'接索臺的繩子還鬆著。':'腳下的環和殘影沒壓在一起。'
+ if(h===5)note+=n.pawl?'原路被你擋住了。逆齒轉向橋側。':ghost==='tooth'?'踩到了齒座，岔口卻沒轉。':'岔口仍朝向橋心。'
+ if(h===6)note+=from==='brake'&&ghost==='weight'?'懸錘繃緊了，移臺換了岸。':ghost==='raft'?'移臺上多了一個人。岸上的繩子鬆了。':'繩子要從牽索岸拉起。'
  return result('回放',note)
 }

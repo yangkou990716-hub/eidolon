@@ -5,7 +5,9 @@ export const floors=[[],
  ['out','tab','turn'],
  ['turn','part','inlet','sill'],
  ['sill','beam','cove','stall','catcher'],
- ['catcher','low','high','knock','heel']
+ ['catcher','low','high','knock','heel'],
+ ['heel','axis','tooth','spur'],
+ ['axis','brake','weight','raft']
 ]
 export function contacts(s){
  const ids=floors[s.home]
@@ -42,6 +44,17 @@ export function relayPorts(s,span){
   span('catcher','high',q!==1||to!=='high')
   span('low','high',q===1)
   span('high','heel',q===2)
+ }else if(h===5){
+  span('spur','heel',true)
+  span('heel','axis',!q)
+  span('heel','tooth',true)
+  span('tooth','axis',q>0)
+ }else if(h===6){
+  const counter=from==='brake'&&ghost==='weight'
+  span('axis','brake',true)
+  span('axis','weight',true)
+  span('brake','raft',!counter&&q<2)
+  span('weight','raft',counter&&q<2)
  }
 }
 export function relayCommands(s,id,cmd,end){
@@ -56,15 +69,26 @@ export function relayCommands(s,id,cmd,end){
   if(h===4&&q===2)act('轉動背軸',end,'screw')
   return
  }
+ if(h===6&&q===2){
+  if(id==='raft')act('拉回配重',end,'slide')
+  return
+ }
  if(r){
   if(i!==r)act('收錄腳步',{writing:0,tapes:10*r+i+(h===2?100*q:0)})
   act('取消錄製',{writing:0})
   return
  }
- act(t?'重錄腳步':'錄製殘影',{writing:i,tapes:0,sounding:0,pawl:h===4?0:q===2?1:q})
+ act(t?'重錄腳步':'錄製殘影',{writing:i,tapes:0,sounding:0,pawl:h>=4?0:q===2?1:q})
  if(h===2&&id==='part'&&q!==2)act('轉動岔橋',{pawl:1-q,sounding:0},'wheel')
  if(h===3&&id==='beam'&&q===1&&ghost==='cove'&&from==='sill')act('撥開擋桿',{pawl:2},'slide')
  if(h===3&&id==='stall')act(q?'放下橫梁':'托起橫梁',{pawl:q?0:1},'screw')
+ if(h===5&&q===1&&id==='tooth')act('鎖住逆齒',{pawl:2},'screw')
+ if(h===5&&q===2&&id==='axis')act('翻橋',end,'hinge')
+ if(h===6&&id==='raft'){
+  if(!q)act('鬆開止輪',{pawl:1},'screw')
+  else if(ghost==='weight'&&from==='brake')act('放索',{pawl:2},'lift')
+  else act('扣上止輪',{pawl:0},'screw')
+ }
  if(!t)return
  const stop=destination(s)
  const change={sounding:slot(h,stop)}
@@ -73,7 +97,12 @@ export function relayCommands(s,id,cmd,end){
   if(!q&&id===to)change.pawl=1
   if(q===1&&id===(to==='low'?'high':'low'))change.pawl=2
  }
- if(ghost!==stop||change.pawl)act('回放殘影',change,change.pawl?'slide':'switch')
- if(ghost)act('收回殘影',{sounding:0,pawl:h===4?0:q===2?1:q})
+ // A body at the pivot sends the approaching shadow down the other
+ // branch. Simply recording the tooth directly never turns the diverter.
+ if(h===5&&!q&&id==='axis'&&to===id&&from!=='tooth'){
+  change.sounding=slot(h,'tooth');change.pawl=1
+ }
+ if((!ghost||change.pawl)&&!(h===5&&q))act('回放殘影',change,change.pawl?'slide':'switch')
+ if(ghost)act('收回殘影',{sounding:0,pawl:h>=4?0:q===2?1:q})
  if(h===2&&q===2&&ghost==='sill'&&to==='inlet'&&id==='sill')act('扳動遠閘',end,'slide')
 }

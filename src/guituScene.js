@@ -22,7 +22,7 @@ function sample(g){
   const next={...data}
   if(a.next.writing)next.pen=[g.pos.clone()]
   const bit=a.next.tapes&~s.tapes
-  if(bit&&data.pen)next[s.home<=4?1:bit]=[...data.pen,g.pos.clone()]
+  if(bit&&data.pen)next[s.home<=6?1:bit]=[...data.pen,g.pos.clone()]
   traces.set(a.next,next)
  }else if(s.writing&&data.pen){
   const line=data.pen
@@ -125,18 +125,20 @@ export function buildHome(root,nodes,model){
   }
   const b=s.sounding,c=n?.sounding
   switch(h){
-  case 1:case 2:case 3:case 4:{
+  case 1:case 2:case 3:case 4:case 5:case 6:{
    const {from,to,ghost}=contacts(s)
    const target=done?ghost:contacts(n||s).ghost||ghost
    if(!target||!from)break
    const launch=a&&(!b||a.label==='回放殘影')
    const x=h===2&&to!==target
-   show(0,from,target,launch?u:1,true)
+   if(h===5&&launch&&target!==to){
+    // Diverge at the heel, before reaching the occupied pivot.
+    if(from==='spur'&&u<.5)show(0,from,'heel',u*2)
+    else show(0,'heel',target,from==='spur'?u*2-1:u)
+   }else show(0,from,target,launch?u:1,true)
    if(x&&launch&&paths?.[1]&&u<1)figures[0].position.x=2*p.part.x-figures[0].position.x
    break
   }
-  case 5:run(0,done||c,b);break
-  case 6:run(0,c,b);break
   case 7:run(0,c===1,b&1);run(1,c&2,b&2);break
   case 8:show(0,'blade','blade',1)
   }

@@ -13,12 +13,12 @@ export const takes=[null,
 export const homeStart=(home=1)=>({home,writing:0,tapes:0,sounding:0,pawl:0})
 export const homeKey=s=>s.home?'/'+[s.home,s.writing,s.tapes,s.sounding,s.pawl].join('.'):''
 export const homeNames={
- tab:'留步臺',cove:'讓石',stall:'支架',knock:'懸槌',part:'分岔臺',inlet:'近岔',sill:'遠岔',beam:'承石',catcher:'接索臺',
+ spur:'外臂',weight:'懸錘',tab:'留步臺',cove:'讓石',stall:'支架',knock:'懸槌',part:'分岔臺',inlet:'近岔',sill:'遠岔',beam:'承石',catcher:'接索臺',
  low:'低聲臺',high:'高聲臺',heel:'背軸',axis:'倒懸橋',brake:'牽索岸',
  tooth:'逆齒座',peg:'側栓',raft:'引渡臺',relay:'前栓',shoe:'後栓',blade:'合流橋'
 }
 export function homePoses(s,put){
- const h=s.home||0,stage=h===6?s.sounding:h>6?3:0
+ const h=s.home||0,stage=h===6?s.pawl:h>6?3:0
  const y=42
  if(h)put('turn',-40,y*s.return,-62-7*s.return,3-s.return)
  put('tab',-40,16,-62,3)
@@ -30,6 +30,7 @@ export function homePoses(s,put){
  put('heel',-70,y,-60,2)
  put('tooth',-61,y,-55,2);put('peg',-40,-19,-62,3)
  put('axis',-70,y,-50,2+Math.min(1,Math.max(0,h-5)))
+ put('spur',-80,y,-60,2);put('weight',-70,y,-60,3)
  put('brake',-70,y-10,-50,3)
  // The carriage travels under the inbound span, then across the gap.
  put('raft',-70+30*Math.max(0,stage-2),y-10-y*Math.min(1,Math.max(0,stage-1)),-60-19*Math.min(1,Math.max(0,stage-1)),3)
@@ -41,12 +42,8 @@ export function homePorts(s,port,catalog){
  if(!h){port('turn','hub',s.return);return}
  if(s.link)return
  const span=(a,b,on)=>{if(on||catalog)port(a,b,on)}
- if(h<=4)return relayPorts(s,span)
+ if(h<=6)return relayPorts(s,span)
 
- span('heel','tooth',h===5&&!s.tapes);span('axis','tooth',h===5&&s.tapes)
- span('heel','axis',h===5)
- span('axis','brake',h===6&&s.sounding<2)
- span('brake','raft',h===6&&s.sounding<2)
  span('raft','relay',h===7)
  span('relay','shoe',h===7)
  span('relay','peg',h===7&&s.tapes===3);span('peg','shoe',h===7&&s.tapes===3)
@@ -55,7 +52,7 @@ export function homePorts(s,port,catalog){
 }
 export function homeCommands(s,id,cmd){
  const {home:h,writing,tapes:t,sounding:p,pawl:q}=s
- if(h<=4)return relayCommands(s,id,cmd,homeStart(h+1))
+ if(h<=6)return relayCommands(s,id,cmd,homeStart(h+1))
  const routes=takes[h]
  if(!routes)return
  const end=homeStart(h+1)
@@ -74,18 +71,6 @@ export function homeCommands(s,id,cmd){
  if(!p&&available&&!(h===2&&t))action('錄製殘影',{writing:available})
  if(!t)return
  switch(h){
- case 5:
-  if(id==='tooth')latch()
-  if(id==='axis')play(q?end:{sounding:1},q?'hinge':'switch')
-  break
- case 6:
-  if(id==='brake'&&p<2)play({sounding:1})
-  if(id==='raft'){
-   if(p<2)latch()
-   if(p===1&&q)action('放索',{sounding:2,pawl:0},'lift')
-   if(p===2)action('拉回配重',end,'slide')
-  }
-  break
  case 7:
   if(id==='peg'&&t===3&&p!==3){
    if(!p)play({sounding:1},'switch','回放前段')
@@ -135,7 +120,7 @@ export function homeFields(s,id){
   throw Error('殘影紀錄錯位')
  const live=new Set()
  homePorts(s,(a,b,on)=>{if(on){live.add(a);live.add(b)}})
- if(s.home===6&&s.sounding===2)live.add('raft')
+ if(s.home===6&&s.pawl===2)live.add('raft')
  if(s.home===1)live.add('out')
  if((homeNames[id]||!s.link&&(s.home>1||s.writing||s.tapes))&&!live.has(id))
   throw Error('踏點已經離開')

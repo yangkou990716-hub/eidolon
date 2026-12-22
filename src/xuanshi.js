@@ -3,6 +3,8 @@
 export const courts=[
  {id:'b',title:'折角',at:[0,0,-14],start:[2,0],target:[1,22],
   walls:[10,7,23,20,24],hint:'白石碰到牆才會停。'},
+ {id:'ledge',title:'承閘',at:[0,-12,-14],start:[1,4],target:[0,17],
+  walls:[7,1,18],shutter:[20,22],hint:'閘在實心格，轉到空框。'},
 ]
 export const arrows='↓→↑←'
 const delta=[5,1,-5,-1]

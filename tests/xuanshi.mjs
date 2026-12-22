@@ -7,6 +7,7 @@ import {normalize} from '../src/migration.js'
 
 const expected=[
  ['折角','左左左右左'],
+ ['承閘','右右右左左左轉右'],
 ]
 assert.equal(expected.length,courts.length)
 install()

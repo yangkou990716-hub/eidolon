@@ -1,5 +1,5 @@
 import assert from 'node:assert/strict'
-import {journeyStart,initial,options,area,bridges,code,search,poses,path,vessels} from '../src/instrument.js'
+import {modelScale,journeyStart,initial,options,area,bridges,code,search,poses,path,vessels} from '../src/instrument.js'
 
 // Check every walking component, including optional routes. A reverse flood
 // from the sun detects a stranded player after a legal but unhelpful turn.
@@ -40,7 +40,8 @@ function route(origin){
   const p=poses(s),via=path(bridges(s),at,id)
   for(let j=1;j<via.length;j++){
    const a=p[via[j-1]],b=p[via[j]],edge=[a.id,b.id].sort().join('-')
-   metres+=Math.hypot(a.x-b.x,a.y-b.y,a.z-b.z);legs++
+   // 模型內的座標使用放大的局部單位。換回世界公尺再累加。
+   metres+=Math.hypot(a.x-b.x,a.y-b.y,a.z-b.z)*(s.small?modelScale:1);legs++
    if(seen.has(edge))repeats++
    seen.add(edge)
   }

@@ -480,7 +480,9 @@ export function build(){
  b.box(brass,d*2.41,11.11,12,.34,.38,29)
  for(let j=0;j<42;j++)b.box(ink,d*2.41,11.02,j*.663-1.27,.47,.39,.23)
  }
- mesh(b,drum)
+ // 模型鏡頭在兩道軌條之間。外屋的軌條離眼睛太近，會蓋住入口。
+ const overheadRails=mesh(b,drum)
+ events.push(s=>overheadRails.visible=!(s.small>.5))
  b=new Batch();b.save(0,0,0,H);band(b,4.91,56,.42,.74,slate);b.restore()
  for(let d of sides)doorway(b,[d*4.7-1,-2.6,-2.65],[d*4.7+1,2.6,2.65])
  let rr=mesh(b,railcar);sight.push(rr)

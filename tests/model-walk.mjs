@@ -151,3 +151,16 @@ for(const yaw of [0,Math.PI,Math.PI/2,-Math.PI/2]){
   assert.ok(!ray.intersectObjects(meshes,false).length,'配重外緣遮擋 '+[yaw,theta])
  }
 }
+
+// 縮小之後，遮擋物可能是外屋的軌條。從圓座右沿檢查整個場景。
+for(const z of [-.2,0,.25]){
+ start({...s,small:1,latch:1})
+ g.pos.add(v(.57,0,z).applyQuaternion(g.frame()))
+ g.step(.04)
+ const head=g.pilot.root.position.clone().addScaledVector(cam.up,.17)
+ const ray=new T.Raycaster(cam.position,head.clone().sub(cam.position).normalize(),0,head.distanceTo(cam.position))
+ ray.layers.enableAll()
+ const meshes=[]
+ g.city.root.traverseVisible(o=>{if(o.isMesh)meshes.push(o)})
+ assert.equal(ray.intersectObjects(meshes,false).length,0,'模型入口遭軌條遮擋')
+}

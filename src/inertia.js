@@ -8,15 +8,16 @@ export const inertiaStages = [
   {exit:7,  maxPush:3, teeth:[],      wheel:0, docks:{h:1}},
   {exit:8,  maxPush:3, teeth:[1,7],   wheel:2, docks:{}},
   {exit:11, maxPush:3, teeth:[3,5,8], wheel:0, docks:{}},
-  {exit:11, maxPush:3, teeth:[2,4,9], wheel:1, docks:{l:8}},
-  {exit:9,  maxPush:3, teeth:[4,5],   wheel:3, docks:{d:3}},
-  {exit:11, maxPush:3, teeth:[2,6,8], wheel:0, docks:{h:3,d:5}}
+  // 內圈接水斗，外圈接另一只輪。離合與逆齒只控制水斗，翻橋交換兩條傳動路徑。
+  {exit:9,  maxPush:3, teeth:[1,5],     wheel:1, outer:[3,6,8],  second:3, docks:{l:7}},
+  {exit:3,  maxPush:3, teeth:[2,6,9,11],wheel:1, outer:[1,7,10], second:0, docks:{d:8}},
+  {exit:10, maxPush:3, teeth:[3,8],     wheel:1, outer:[1,7],    second:1, docks:{h:11,d:4}}
 ]
 
 export function inertiaStart(stage){
   if(!Number.isInteger(stage) || stage<1 || stage>inertiaStages.length)
     throw new RangeError('星汐臺題號超出範圍')
-  return {stage,tick:0,wheel:0,gear:1,reverse:0,garden:0}
+  return {stage,tick:0,wheel:0,second:0,gear:1,reverse:0,garden:0}
 }
 
 const labels = ['推一段','推二段','推三段']
@@ -24,26 +25,30 @@ const labels = ['推一段','推二段','推三段']
 function push(s,board,power){
   // 每拍的速度少一刻。整次推動是一次操作，不讀取按住時間或畫面幀率。
   // 軌跡保留跨過整圈的角度，只有停穩後才把狀態折回一圈內。
-  let tick=s.tick, wheel=s.wheel
-  const trace=[{time:0,orbit:tick/3,wheel}]
+  let {tick,wheel,second}=s
+  const trace=[{time:0,orbit:tick/3,wheel,second}]
   for(let speed=power;speed>0;speed--){
     for(let step=1;step<=speed;step++){
       tick++
       // 落在齒上時已經沒有餘勢。下次由這裡起步也不會撥動該齒。
-      const moving=speed>1 || step<speed
-      if(moving && s.gear && board.teeth.includes(tick%12))
-        wheel+=s.reverse ? -1 : 1
+      if(speed>1){
+        const inner=board.teeth.includes(tick%12)
+        const outer=board.outer?.includes(tick%12)
+        if(s.gear && (s.garden ? outer : inner))wheel+=s.reverse ? -1 : 1
+        if(s.garden ? inner : outer)second++
+      }
       const time=(power-speed+step/speed)/power
-      trace.push({time,orbit:tick/3,wheel})
+      trace.push({time,orbit:tick/3,wheel,second})
     }
   }
-  const next={...s,tick:tick%12,wheel:mod(wheel)}
+  const next={...s,tick:tick%12,wheel:mod(wheel),second:mod(second)}
   return {label:labels[power-1],kind:'orbit',dir:1,blocked:'',power,trace,next}
 }
 
 function solved(s){
   const board=inertiaStages[s.stage-1]
   return s.tick===board.exit && s.wheel===board.wheel &&
+    s.second===(board.second??0) &&
     (board.docks.h===undefined || s.garden===1)
 }
 
@@ -70,7 +75,7 @@ function options(s,at){
 // 合法停靠點都和盤面相連，翻橋或轉齒不會把人留在斷開的岸上。
 // 題號與狀態只在本區使用，無需擴充主線存檔或主圖的狀態鍵。
 function code(s){
-  return [s.stage,s.tick,s.wheel,s.gear,s.reverse,s.garden].join('/')
+  return [s.stage,s.tick,s.wheel,s.second,s.gear,s.reverse,s.garden].join('/')
 }
 
 export const inertiaGraph={bridges,options,code,goal:solved}

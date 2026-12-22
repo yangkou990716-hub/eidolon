@@ -20,11 +20,15 @@ function checkShape(stage,route){
 function checkTrace(s,a,board){
   const distance=[0,1,3,6][a.power]
   assert.equal(a.trace.length,distance+1)
-  let wheel=s.wheel
+  let {wheel,second}=s
   for(const [i,p] of a.trace.entries()){
     const tick=(s.tick+i)%12
-    if(i>0 && i<distance && board.teeth.includes(tick))
-      wheel+=s.gear*(s.reverse?-1:1)
+    if(i>0 && i<distance){
+      const lanes=[board.teeth,board.outer??[]]
+      if(lanes[s.garden].includes(tick))wheel+=s.gear*(s.reverse?-1:1)
+      if(lanes[1-s.garden].includes(tick))second++
+    }
+    assert.equal(p.second,second)
     assert.equal(p.orbit,(s.tick+i)/3)
     assert.equal(p.wheel,wheel)
     if(i)assert(p.time>a.trace[i-1].time)
@@ -33,6 +37,7 @@ function checkTrace(s,a,board){
   assert.equal(a.trace.at(-1).time,1)
   assert.equal(a.next.tick,(s.tick+distance)%12)
   assert.equal(a.next.wheel,mod(wheel))
+  assert.equal(a.next.second,mod(second))
 }
 
 function verify(stage,board){
@@ -79,8 +84,10 @@ function verify(stage,board){
   for(const node of wins)for(const prev of node.incoming)wins.add(prev)
   assert.equal(wins.size,nodes.size,'存在無法再抵達出口的狀態')
   assert(solutions.has(first))
+  if(stage>=6)assert(list.length>=8)
   for(const route of solutions){
     assert.match(route,/[123]/)
+    for(const id of Object.keys(board.docks))assert(route.includes(names['dock-'+id]))
     checkShape(stage,route)
     checkShape(stage,route.replace(/[123]/g,'推'))
   }

@@ -15,8 +15,8 @@ export function gardenPoses(s,put){
  put('shade',12+h,14,-86+k,2)
 }
 export function gates({pool:p,rill:a,eddy:b,bud:c,bloom}){
- const low=[false,a<2,a===2||b===3,a>=2,a===1+2*c,b!==3||a===2,a%2===c,a===3||a===0,a!==b][p]
- const high=[false,b===1,b===2,b===3,b===2,b===1||b===2,b===1,b===2,b!==0&&(a+b)%4===2][p]
+ const low=[false,a<2,a===2||b===3,(a>=2)===!!c,a===1+2*c,b!==3||a===2,a%2===c,a===3||a===0,a!==b][p]
+ const high=[false,b===1,b===2,a===1&&b===2,b===2,b===1||b===2,b===1,b===2,b!==0&&(a+b)%4===2][p]
  return {low:!!(low||bloom),high:!!(high||bloom)}
 }
 export function gardenPorts(s,port){
@@ -52,7 +52,7 @@ export function gardenCommands(s,id,cmd){
 }
 
 export const whispers=['','水高時留意沒入水裡的下橋。','上下兩岸借用同一條槽。',
- '水過二刻，影輪左右相反。','實閘改變倒影露出的水位。','荷葉帶著影輪一起轉。',
+ '提閘後，影橋隨潮升高。看看輪葉轉向。','實閘改變倒影露出的水位。','荷葉帶著影輪一起轉。',
  '提閘後，一撥跨過兩瓣。','影輪離開原位後，滿水漫堤會推它一格。','兩岸讀數相加，留意上橋。']
 export function reading(s,goal=false){
  const [a,b]=goal?targets[s.pool]:[s.rill,s.eddy]

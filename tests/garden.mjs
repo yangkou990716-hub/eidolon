@@ -30,6 +30,7 @@ for(let pool=1;pool<pools.length;pool++){
  assert.equal(nodes.size,wins.length,pools[pool]+' 有死路')
  assert(nodes.size>=30)
  const list=search(s,'s',u=>u.bloom).list,words=[],steps=[],errors=new Set()
+ const tides=new Set()
  let at='s',longest=0,changed=false
  for(const [id,index] of list){
   const e=bridges(s),p=poses(s),via=path(e,at,id)
@@ -40,11 +41,17 @@ for(let pool=1;pool<pools.length;pool++){
   }
   longest=Math.max(longest,length)
   const commands=options(s,id),node=visit(s,id)
+  if(pool===3&&id==='shade'){
+   const high=s.rill>=2
+   tides.add(high)
+   assert.equal(commands[0].next.eddy,(s.eddy+(high?3:1))%4)
+  }
   for(const alt of commands)if(visit(alt.next,id).distance>=node.distance)errors.add(id+alt.label)
   const {label,next}=commands[index]
   if(!next.bloom&&id!=='lotus'&&JSON.stringify(gates(s))!==JSON.stringify(gates(next)))changed=true
   words.push(label);steps.push(id);s=next;at=id
  }
+ if(pool===3)assert.deepEqual([...tides],[false,true])
  assert(changed&&steps.includes('bank')&&steps.includes('shade'),pools[pool])
  assert(errors.size>=2,pools[pool]+' 錯向不足')
  assert(longest/2<30)

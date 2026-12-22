@@ -23,7 +23,10 @@ export function waterworks(water,nodes){
  for(let i=0;i<6;i++)rotor.save(0,0,0,0,0,i*PI/3)
   .box(teal,0,.8,0,.21,1.4,.26).box(ivory,.27,1.14,0,.73,.27,.29,0,.64).restore()
  rotor.ball(blue,0,0,0,.39)
- add(rotor,(m,s)=>m.rotation.z=s.eddy*H)
+ add(rotor,(m,s)=>{
+  m.rotation.z=s.eddy*H
+  m.rotation.y=PI*Math.max(0,Math.min(1,s.rill-1))
+ })
  const lock=new Batch()
  for(let d of [-1,1]){
   lock.box(brass,d*.64,0,0,.19,3.4,.35)

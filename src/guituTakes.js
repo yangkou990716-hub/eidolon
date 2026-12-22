@@ -2,7 +2,7 @@
 // puzzle. Index zero always means no contact. The same codes drive replay,
 // pressure plates, the compass, undo and portable saves.
 export const floors=[[],
- ['out','tab','turn'],
+ ['out','tab','turn','sideTab'],
  ['turn','part','inlet','sill'],
  ['sill','beam','cove','stall','catcher'],
  ['catcher','low','high','knock','heel'],
@@ -27,7 +27,11 @@ export function relayPorts(s,span){
  const {home:h,pawl:q}=s,{ghost,from,to}=contacts(s)
  if(h===1){
   span('out','tab',true)
-  span('out','turn',ghost==='tab')
+  // Either ring holds the other way in. The traveller can stay on
+  // the near end, or walk around the corner and fold from the far side.
+  span('tab','sideTab',true)
+  span('sideTab','turn',ghost==='tab')
+  span('out','turn',ghost==='sideTab')
  }else if(h===2){
   span('turn','part',q!==2)
   span('turn','sill',q===2)
@@ -78,7 +82,7 @@ export function relayCommands(s,id,cmd,end){
  const act=(label,change,kind='switch')=>cmd(label,change,kind)
  // End platforms with a single retractable entrance only carry the exit.
  if(id===exits[h]&&h!==2){
-  if(h===1&&ghost==='tab')act('折回',{...end,return:1},'hinge')
+  if(h===1&&(ghost==='tab'||ghost==='sideTab'))act('折回',{...end,return:1},'hinge')
   if(h===3&&q&&ghost==='cove')act('接住橫梁',end,'slide')
   if(h===4&&q===2)act('轉動背軸',end,'screw')
   return

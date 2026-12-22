@@ -4,7 +4,7 @@ import {relayCommands,relayPorts} from './guituTakes.js'
 export const homeStart=(home=1)=>({home,writing:0,tapes:0,sounding:0,pawl:0})
 export const homeKey=s=>s.home?'/'+[s.home,s.writing,s.tapes,s.sounding,s.pawl].join('.'):''
 export const homeNames={
- eye:'中銷臺',westPin:'左索臺',eastPin:'右索臺',spur:'外臂',weight:'懸錘',tab:'留步臺',cove:'讓石',stall:'支架',knock:'懸槌',part:'分岔臺',inlet:'近岔',sill:'遠岔',beam:'承石',catcher:'接索臺',
+ eye:'中銷臺',westPin:'左索臺',eastPin:'右索臺',spur:'外臂',weight:'懸錘',tab:'留步臺',sideTab:'側環臺',cove:'讓石',stall:'支架',knock:'懸槌',part:'分岔臺',inlet:'近岔',sill:'遠岔',beam:'承石',catcher:'接索臺',
  low:'低聲臺',high:'高聲臺',heel:'背軸',axis:'倒懸橋',brake:'牽索岸',
  tooth:'逆齒座',peg:'側栓',raft:'引渡臺',relay:'前栓',shoe:'後栓',blade:'合流橋'
 }
@@ -12,7 +12,7 @@ export function homePoses(s,put){
  const h=s.home||0,stage=h===6?s.pawl:h>6?3:0
  const y=42
  if(h)put('turn',-40,y*s.return,-62-7*s.return,3-s.return)
- put('tab',-40,16,-62,3)
+ put('tab',-40,12,-52,3);put('sideTab',-40,0,-52,3)
  put('cove',-60,y,-69,2);put('stall',-50,y,-89,2)
  put('knock',-79,y,-80,2)
  put('part',-40,y,-79,2);put('inlet',-30,y,-79,2);put('sill',-50,y,-79,2)

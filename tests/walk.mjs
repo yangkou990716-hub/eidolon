@@ -3,7 +3,9 @@ import {mkdir,writeFile} from 'node:fs/promises'
 import {resolve,join} from 'node:path'
 import assert from 'node:assert/strict'
 import {install,load,ready,$,compose} from './runtime.mjs'
-import {journeyStart,options,search,names} from '../src/instrument.js'
+import {eyeInside} from './walk-camera.mjs'
+import {routes} from './walk-seeds.mjs'
+import {names} from '../src/instrument.js'
 install(390,844)
 const {ui}=await load('interface.js'),{g}=ui,{T,v,cam}=await load('world.js')
 await ready();ui.start(true)
@@ -12,12 +14,17 @@ await mkdir(output,{recursive:true})
 const pt=p=>v(p.x,p.y,p.z),xyz=p=>p.toArray().map(n=>+n.toFixed(3))
 const stick=$('stick'),b=stick.getBoundingClientRect()
 const event=(x=0,y=0)=>({pointerId:1,clientX:b.x+b.width/2+34*x,clientY:b.y+b.height/2+34*y})
-async function record(row,kind,frame){
- if(row.observations.includes(kind))return
+async function record(row,kind,frame,detail={}){
+ const sample=[frame,xyz(g.foot),xyz(cam.position)]
+ const prev=row.latest?.[kind]
+ if(prev&&prev.lastFrame===frame-1&&prev.detail.meshId===detail.meshId){
+  prev.lastFrame=frame;prev.samples.push(sample);return
+ }
  row.observations.push(kind)
- const file=[row.seed,row.from,row.to,row.profile,kind].join('-')+'.jpg'
- findings.push({file,kind,frame,seed:row.seed,from:row.from,to:row.to,profile:row.profile,
-  state:row.state,station:g.at,feet:xyz(g.foot),position:xyz(g.pos),camera:xyz(cam.position)})
+ const file=[row.seed,row.from,row.to,row.profile,kind,frame].join('-')+'.jpg'
+ const finding={file,kind,frame,lastFrame:frame,samples:[sample],seed:row.seed,from:row.from,to:row.to,profile:row.profile,
+  detail,state:row.state,station:g.at,feet:xyz(g.foot),position:xyz(g.pos),camera:xyz(cam.position)}
+ ;(row.latest??={})[kind]=finding;findings.push(finding)
  g.photo(true);ui.refresh();ui.pins()
  await (await compose(ui.paint().svg)).jpeg({quality:82}).toFile(join(output,file))
 }
@@ -29,10 +36,24 @@ function supported(){
  const deck=[]
  for(const root of [g.city.nodes[g.at].children[0],...g.city.links.values()])
   root.traverseVisible(m=>{if(m.isMesh&&m.layers.mask)deck.push(m)})
- return ray.intersectObjects(deck,false).length?null:'rendered-floor'
+ if(ray.intersectObjects(deck,false).length)return null
+ // Hinge decks can be nested elsewhere; a single ray through a decorative seam is not an empty footprint.
+ const nearby=[],box=new T.Box3()
+ g.city.root.traverseVisible(m=>{
+  if(!m.isMesh||!m.layers.mask||!m.geometry.attributes.tint)return
+  if(!m.geometry.boundingBox)m.geometry.computeBoundingBox()
+  if(box.copy(m.geometry.boundingBox).applyMatrix4(m.matrixWorld).distanceToPoint(g.foot)<.65)nearby.push(m)
+ })
+ const y=up.clone().negate(),x=v(1,0,0).applyQuaternion(g.frame()),z=v(0,0,1).applyQuaternion(g.frame())
+ for(const [h,k] of [[0,0],[-.12,0],[.12,0],[0,-.12],[0,.12]]){
+  ray.ray.origin.copy(g.foot).addScaledVector(y,.24).addScaledVector(x,h).addScaledVector(z,k)
+  if(ray.intersectObjects(nearby,false).length)return null
+ }
+ return 'rendered-floor'
 }
 async function traverse({s,a,b:other,id},reverse,profile){
  const [from,to]=reverse?[other,a]:[a,other]
+ g.won=(from==='end');g.visited=['a',from];g.signals=[];g.stack=[];g.marks={}
  g.resetTo({s,at:from,count:20});g.intro=0;g.manual=true;g.keys={};g.stick=[0,0]
  g.time=0;g.yaw=g.cy=0;g.pitch=g.cp=.52;g.zoom=g.cz=17;g.step(.025)
  const start=pt(g.p[from]),end=pt(g.p[to]),up=v(0,1,0).applyQuaternion(g.frame())
@@ -40,6 +61,7 @@ async function traverse({s,a,b:other,id},reverse,profile){
  const delta=flat(end.clone().sub(start)),len=delta.length(),axis=delta.normalize()
  const side=up.clone().cross(axis),lane=g.ground[from].lanes.find(l=>[l.a.id,l.b.id].includes(to))
  assert(lane,'fixture requires a legally open physical lane')
+ let stuck=0,recoverUntil=-1
  const offset=lane.width/2-.53
  const row={seed:id,from,to,profile,state:s,reached:false,observations:[],frames:0}
  rows.push(row)
@@ -48,11 +70,19 @@ async function traverse({s,a,b:other,id},reverse,profile){
  for(let i=0;i<Math.ceil(len*14+75);i++){
   const local=g.pos.clone().sub(start),along=local.dot(axis),progress=along/len
   const sign=profile==='left'?-1:profile==='right'?1:profile==='diagonal'?Math.max(-1,Math.min(1,4*progress-2)):0
-  const targetSide=sign*offset*Math.min(1,Math.max(0,along+1)/2,Math.max(0,len-along)/2)
+  const startLip=from===a?lane.start:lane.stop,endLip=from===a?lane.stop:lane.start
+  const ramp=Math.max(.18,Math.min(1,(len-startLip-endLip)/3))
+  const targetSide=(along<recoverUntil?0:sign)*offset*Math.max(0,Math.min(1,(along-startLip+.45)/ramp,(len-along-endLip+.45)/ramp))
   const dir=axis.clone().multiplyScalar(Math.min(1,Math.max(0,len-along)))
    .addScaledVector(side,Math.max(-1,Math.min(1,2*(targetSide-local.dot(side))))).normalize()
   dir.applyQuaternion(g.frame().invert()).applyAxisAngle(v(0,1,0),-g.cy)
+  const old=g.pos.clone()
   stick.onpointermove(event(dir.x,dir.z));g.step(.05);row.frames++
+  if(g.pos.distanceTo(old)<.018){if(++stuck===3){recoverUntil=along+1.1;row.recentres=(row.recentres||0)+1}}
+  else stuck=0
+  if(along>=startLip&&along<=len-endLip){const d=+local.dot(side).toFixed(3);row.minSide=Math.min(row.minSide??d,d);row.maxSide=Math.max(row.maxSide??d,d)}
+  const inside=eyeInside(g.city.root,cam.position)
+  if(inside)await record(row,inside.cut?'camera-cutaway':'camera-solid',i,inside)
   const type=supported()
   if(type)await record(row,type,i)
   if(g.at===to&&(flat(end.clone().sub(g.pos)).length()<.5||(to==='end'&&g.ending))){
@@ -61,14 +91,13 @@ async function traverse({s,a,b:other,id},reverse,profile){
  }
  stick.onlostpointercapture()
  if(!row.reached)await record(row,'stalled',row.frames)
+ delete row.latest
 }
-let s=journeyStart
-for(const [at,k] of search(s,'a').list){if(at==='room')break;s=options(s,at)[k].next}
-const seeds=[{id:'sky',s,a:'i',b:'door'},{id:'window',s,a:'door',b:'room'}]
+const seeds=routes().filter(x=>!process.env.WALK_SEED||process.env.WALK_SEED.split(',').includes(x.id))
+assert(seeds.length,'no requested route fixtures')
 for(const seed of seeds)for(const reverse of [false,true])for(const profile of ['centre','left','right','diagonal'])
  await traverse(seed,reverse,profile)
 const report={renderer:'Node/WASM 390x844 synthetic touch; not Safari',rows,findings}
-await writeFile(join(output,'report.json'),JSON.stringify(report,null,2)+'\n')
+await writeFile(join(output,'report.json'),JSON.stringify(report)+'\n')
 console.log('已抵達 / 嘗試',rows.filter(r=>r.reached).length,'/',rows.length,'｜觀測',findings.length,'｜',output)
 for(const f of findings)console.log(f.kind,names[f.from]+'→'+names[f.to],f.profile,f.position,f.file)
-

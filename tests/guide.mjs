@@ -157,7 +157,7 @@ click('重看新手任務')
 assert.equal(nodes().filter(n=>n.textContent==='✓').length,7)
 click('回到遊戲')
 assert.equal(g.count,89)
-console.log('Guide passed: 7 stages, 3 gravity frames, 28 photos, skip/review, long press, undo/reload and hook links')
+console.log('Guide passed: 7 stages, 3 gravity frames, '+Object.keys(plates).length+' photos, skip/review, long press, undo/reload and hook links')
 
 // Continue from the actual lesson exit, using the same stick and controls.
 assert.equal(goal(g).id,'p')

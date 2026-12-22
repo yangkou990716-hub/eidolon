@@ -1,7 +1,9 @@
 // Rebuild the illustrated field guide from the actual city, without the HUD.
 import {install,load,ready,sharp,$} from './runtime.mjs'
 import {writeFileSync,mkdirSync} from 'node:fs'
-import {initial,search,options,area,bridges} from '../src/instrument.js'
+import {initial,journeyStart,search,options,area,bridges} from '../src/instrument.js'
+import {stations} from '../src/xingshi.js'
+import {plates} from '../src/plates.js'
 import {tools} from '../src/navigation.js'
 install(416,256)
 const {ui}=await load('interface.js'),{ren}=await load('world.js'),{g}=ui
@@ -9,15 +11,23 @@ await ready()
 ui.start(true);ren.setPixelRatio(1);ren.setSize(416,256,false)
 const frames=[initial]
 for(const [id,k] of search(initial,'a').list)frames.push(options(frames.at(-1),id)[k].next)
+const stars={}
+let state=journeyStart
+for(const [id,k] of search(state,'a').list){
+ if(id in stations)stars[id]??=state
+ state=options(state,id)[k].next
+}
 const poses={
+ jack:[-1.2,.62,14],saddle:[.82,.66,14],rim:[.64,.65,14],pan:[.76,.56,15],
  a:[.48,.56,14],o:[.36,.58,15],c:[-1.14,.51,12],n:[-.52,.68,16],u:[.66,.5,16],
  t:[.58,.48,13],g:[-.65,.57,14],m:[1,.6,14],room:[.76,.61,14],turn:[.15,.65,14]
 }
-const out={}
+const starsOnly=process.argv.includes('--stars')
+const out=starsOnly?{...plates}:{}
 const folder=process.env.PLATES
 if(folder)mkdirSync(folder,{recursive:true})
-for(const id of new Set([...Object.keys(tools),'b','w','v'])){
- let s=frames.find(s=>options(s,id).length&&area(bridges(s),id).size>1)
+for(const id of starsOnly?Object.keys(stations):new Set([...Object.keys(tools),'b','w','v'])){
+ let s=stars[id]??frames.find(s=>options(s,id).length&&area(bridges(s),id).size>1)
  if(!s)s=frames.find(s=>options(s,id).length)
  if(!s)s=frames.find(s=>area(bridges(s),id).size>1)
  if(!s)throw Error('Missing mechanism '+id)

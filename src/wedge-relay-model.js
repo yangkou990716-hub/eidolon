@@ -18,6 +18,26 @@ export function buildWedgeRelay({Batch,group,nodes}){
  for(const {profile:[a,b,c,d],depth:[e,f],tag} of keyPieces)
   pieces.box(tag==='blade'?teal:gold,(a+c)*.5,(b+d)*.5,(e+f)*.5,c-a,d-b,f-e)
  pieces.bake(spindle)
+ // The carriage repeats the silhouette of the key in the distant lock.
+ // Clearances are above the cart, outside the walkable height envelope.
+ const track=group(nodes.wedgeLoad,0,2.81,3.78),blade=group(track)
+ const gauge=new Batch()
+ for(const side of [-1,1]){
+  gauge.box(seam,.9,.56,side*.56,.24,.82,.19)
+   .box(brass,.9,.19,side*.56,.31,.12,.25)
+   .box(stone,2.7,0,side*.52,.33,1.24,.47)
+   .box(teal,2.7,.69,side*.52,.37,.19,.51)
+   .box(brass,2.7,-.60,side*.52,.41,.14,.52)
+ }
+ gauge.box(stone,.9,.46,0,.42,.36,1.47)
+  .box(brass,.9,.26,0,.44,.064,1.5)
+  .box(seam,1.8,1.06,0,5.54,.28,1.78)
+  .box(brass,1.8,.89,0,5.55,.08,1.79)
+  .bake(track)
+ const bit=new Batch()
+ for(const {profile:[a,b,c,d],tag} of keyPieces)
+  bit.box(tag==='blade'?teal:gold,0,b+d,a+c,.51,2*(d-b),2*(c-a))
+ bit.box(brass,0,0,0,.54,.135,.135).bake(blade)
  const winch=group(nodes.wedgePocket,1.78,0,1.84)
  new Batch().box(seam,0,.27,0,1.06,.55,.99).box(stone,0,.75,0,.83,.94,.78)
   .box(brass,0,1.14,.43,.84,.13,.123).bake(winch)
@@ -57,7 +77,13 @@ export function buildWedgeRelay({Batch,group,nodes}){
   brace.visible=keyRoot.visible&&z.wedgeRelayAnchored===1
   stays.visible=keyRoot.visible&&q.tension
   if(!keyRoot.visible)return
-  spindle.rotation.z=(s.wedgeKeyQuarter??1)*PI/2
+  track.visible=z.wedgeStage===2
+  blade.position.x=1.8*((s.wedgeSocket||0)-2)
+  const turn=s.wedgeKeyQuarter??1
+  // A wrap from three to zero continues through one detent.
+  const angle=z.wedgeKeyQuarter===3?4-turn/3:turn
+  blade.rotation.x=-angle*PI/2
+  spindle.rotation.z=angle*PI/2
   spindle.position.z=(s.wedgeKeyDone??0)*.675-.39
   if(!winch.visible)return
   oldLine.visible=!z.wedgeReeve;doubled.visible=!!z.wedgeReeve

@@ -119,6 +119,7 @@ for(const [i,[title,word]] of expected.entries()){
   s=options(s,id)[k].next
   assert.deepEqual(g.s,s)
   assert.deepEqual(g.edges,preview.edges)
+  if(id==='lip'&&s.court===3)assert(g.pitch>.6&&g.aimExit==='rest')
   reload()
   if(j===Math.floor(list.length/2)){
    const depth=g.stack.length

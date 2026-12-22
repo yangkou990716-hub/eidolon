@@ -52,6 +52,7 @@ export class Passage{
   this.pending=null;this.aimExit=null;this.watch=0;this.odometer=0;this.at=d.at;this.s=d.s;if(!this.s.final)this.won=false;this.count=d.count||0;this.anim=null;this.route=[];this.ending=0;this.done=false
   this.p=poses(this.s);this.edges=bridges(this.s);this.ground=ground(this.p,this.edges,this.city.nodes,this.s);this.pos=pt(this.p[this.at]);this.face=0;this.speed=0
   this.wide=0;this.survey=false;this.phase=this.s.final;this.focus.copy(this.pos);this.centre(true)
+  if(this.at==='lip'&&this.s.court===3){this.faceTo('rest');this.cy=this.yaw;this.cp=this.pitch;this.cz=this.zoom}
  }
  ringPair(pitch){
   sound.bell(pitch,.42,.072)
@@ -126,6 +127,7 @@ export class Passage{
   let target=pt(this.p[id]).sub(this.pos).applyQuaternion(this.frame().invert())
   if(Math.hypot(target.x,target.z)<.03){this.centre();return}
   this.yaw=Math.atan2(-target.x,-target.z);this.pitch=.48;this.zoom=cam.aspect<1?19:17
+  if(this.at==='lip'&&id==='rest'){this.pitch=.61;this.zoom=17}
   this.survey=false;this.manual=false;this.watch=4;this.aimExit=id
  }
  centre(instant=false){

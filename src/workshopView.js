@@ -1,6 +1,27 @@
 import {box,txt,line,ring,symbol,head,ice,gold,cream,ink,dim} from './chart.js'
-import {gardenWater} from './instrument.js'
+import {gardenWater,reflectedSlot} from './instrument.js'
 import {weight} from './workshop.js'
+
+// 上排是實際導軌，下排是水面的日銷。試放時才畫出配重的落點。
+export function sunDial(s,x,y,w,fall=0){
+ const col=i=>x+23+i*38
+ const slot=reflectedSlot(s,s.channel)
+ const from=col(s.channel),to=col(slot)
+ let b=box(x,y,w,58,9,ink,.94,gold,.43)
+ b+=ring(col(0),y+13,7,dim,1.5)+symbol(col(1),y+13,dim,8)
+ b+=line([x+7,y+29],[x+77,y+29],ice,1.5,'4 3')
+ for(const i of [0,1]){
+  const c=i===s.brace?ice:dim
+  b+=i?symbol(col(i),y+44,c,8):ring(col(i),y+44,7,c,1.5)
+  if(i===s.brace)b+=ring(col(i),y+44,11,ice,1)
+ }
+ const dot=[from+(to-from)*fall,y+13+31*fall]
+ if(fall)b+=line([from,y+13],dot,cream,1.5,'2 3')
+ b+=ring(...dot,5,cream,1,gold)
+ const track=s.channel?'菱槽':'圓槽',mark=s.brace?'菱紋':'圓紋'
+ b+=txt(x+87,y+21,'配重在'+track+'　水中日銷在'+mark,14,cream,'start')
+ return b+txt(x+87,y+44,'水面左右相反 · '+(s.reverse?'逆齒再反向':'順齒不換向'),13,ice,'start')
+}
 
 // These diagrams are always derived from the same snapshot as the sockets.
 // They remain legible if the 3D mechanism is behind the player's shoulder.
@@ -8,7 +29,8 @@ export function readout(s,id,x,y,w,observatory,preview=false,moving=false){
  let b=box(x,y,w,58,9,ink,.94,gold,.43)
  const print=(title,detail)=>b+txt(x+83,y+22,title,14,cream,'start')+
   txt(x+83,y+43,detail,Math.min(13,(w-91)/detail.length),ice,'start')
- if(id==='o'&&s.claw&&(s.sun||!s.link)){
+ if(id==='o'&&s.sun&&!s.final)return sunDial(s,x,y,w)
+ if(id==='o'&&s.claw&&!s.link){
   const p=weight(s.roll,s.channel)
   for(let j=0;j<2;j++){
    const u=x+29+j*32,c=j===s.channel?gold:dim
@@ -17,7 +39,7 @@ export function readout(s,id,x,y,w,observatory,preview=false,moving=false){
   }
   b+=ring(x+45+p.x*16,y+12+(s.roll===2?21:0),5,cream,1,gold)
   return print('配重　'+(s.channel?'◇ 菱槽':'○ 圓槽')+(s.roll===2?' · 已落下':' · 待翻面'),
-   s.sun?'水中日銷 '+(s.brace?'◇':'○')+'　'+(s.reverse?'逆齒再反向':'順齒 · 左右相反'):'◇ 接倒庭　○ 不接橋')
+   '◇ 接倒庭　○ 不接橋')
  }
  if(id==='i'&&(!s.gate||s.mirror)){
   const {inlet,raised}=gardenWater(s)

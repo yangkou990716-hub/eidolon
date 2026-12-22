@@ -203,7 +203,7 @@ place('轉動房屋');act('進入模型')
 assert(!g.command(3));act('轉動房屋');assert.equal(g.s.house,1)
 act('回到房間');assert.equal(g.s.house,1)
 place('扣上日銷');act('扣上日銷')
-assert(options(g.s,'o')[1].blocked)
+assert.equal(options(g.s,'o')[1].kind,'miss')
 console.log('Wrong plate, two reflections, model scale, latch, transfer, undo and final interlock passed')
 
 // Both balconies use the same physical sights. The wrong pair must not snap.

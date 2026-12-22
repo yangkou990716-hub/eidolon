@@ -15,7 +15,7 @@ const key=location.hash==='#duet'?'eidolon.duet.rehearsal':'eidolon.infinite.3',
 const quat=(axis,a)=>new T.Quaternion().setFromAxisAngle(axis,a)
 const pt=p=>v(p.x,p.y,p.z)
 const angle=(a,b)=>Math.atan2(Math.sin(b-a),Math.cos(b-a))
-const duration={switch:1.2,reflection:1.6,model:1.45,balance:4.35,swing:5.04,vault:5.52,pour:2.39,screw:2.22,hinge:3.24,slide:1.89,leaf:1.73,wheel:2.13,house:3.16,orbit:2.62,lift:2.31,link:4.58,duet:5.2,final:13}
+const duration={miss:1.8,switch:1.2,reflection:1.6,model:1.45,balance:4.35,swing:5.04,vault:5.52,pour:2.39,screw:2.22,hinge:3.24,slide:1.89,leaf:1.73,wheel:2.13,house:3.16,orbit:2.62,lift:2.31,link:4.58,duet:5.2,final:13}
 const scale=[.145,.28,.11,.57,.48,.14]
 function read(){try{let data=JSON.parse(localStorage.getItem(key));normalize(data)
  if(names[data.at]&&Object.keys(initial).every(k=>Number.isInteger(data.s[k])))return data}catch{}}
@@ -197,7 +197,10 @@ export class Passage{
   if(repeat&&this.count&&!['n','l','u'].includes(i)&&['wheel','slide','leaf','pour','screw','hinge','house','lift'].includes(kind))
    time=Math.max(1.05,time*.59)
   this.returnBend=false;this.crossing=null
-  this.stack.push(this.snapshot());if(this.stack.length>100)this.stack.shift()
+  // 落空只回報本次落點，復原仍指向最近一次真正的機關變化。
+  if(kind!=='miss'){
+   this.stack.push(this.snapshot());if(this.stack.length>100)this.stack.shift()
+  }
   this.route=[];this.speed=0;this.say('',0)
   let delta=deltaOf(s,next)
   this.manual=false
@@ -223,6 +226,12 @@ export class Passage{
   let centre=pt(this.p[this.at])
   this.pos.copy(centre).addScaledVector(a.start.clone().sub(pt(a.old[this.at])),1-smooth(u/.1))
   if(u>=1){
+   if(a.kind==='miss'){
+    this.anim=null
+    this.note('miss')
+    this.say(forecast(s,this.at,a.index).note,5)
+    return this.s
+   }
    let birth=a.e1.find(([i,j])=>(i===this.at||j===this.at)&&!a.e0.some(([l,m])=>i===l&&j===m))
    this.aimExit=birth&&(birth[0]===this.at?birth[1]:birth[0]);this.watch=this.aimExit?4.1:0
    this.anim=null;this.count++;this.s=a.next;this.p=a.newp;this.edges=a.e1;this.ground=ground(this.p,this.edges,this.city.nodes,this.s);this.pos.copy(pt(this.p[this.at]))

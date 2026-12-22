@@ -11,7 +11,7 @@ export const courts=[
   walls:[20,3,8],hint:'銅石也能擋住白石。'},
  {id:'fork',title:'分星',at:[-21,-8,-22],start:[3,20,2],target:[1,0,16],
   walls:[17,8,11,10,1],hint:'白石對菱，銅石對圓。'},
- {id:'well',title:'疊落',at:[-21,0,-22],start:[1,9,19],target:[0,5,10],
+ {id:'well',title:'疊落',at:[-21,0,-25],start:[1,9,19],target:[0,5,10],
   walls:[15,14,16],shutter:[21,13],hint:'兩石疊起來，誰在下面？'},
  {id:'wick',title:'雙芯',at:[-8,0,-25],start:[0,24,23],target:[2,13,17],
   walls:[8,18,22,7],shutter:[6,12],arrow:[14,2],hint:'一石留閘後，一石穿箭槽。'},

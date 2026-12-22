@@ -1,0 +1,88 @@
+"""Replay the offline blockout without game hooks. Requires Playwright Chromium."""
+import os
+from pathlib import Path
+from playwright.sync_api import sync_playwright
+
+url = Path('dist/index.html').resolve().as_uri() + '#inertia'
+routes = ['2','23','1翻3','2112','21122','13離11322','2112逆221','1312翻121逆3']
+walk = {'翻':'走上鉸橋','離':'走到離合臺','逆':'走到逆齒廊'}
+actions = {'翻':'翻橋','離':'分離輪軸','逆':'轉動逆齒'}
+with sync_playwright() as pw:
+    browser = pw.chromium.launch(executable_path=os.getenv('CHROMIUM'),
+        args=['--enable-unsafe-swiftshader','--use-gl=angle','--use-angle=swiftshader'])
+    page = browser.new_page(viewport={'width':390,'height':844},has_touch=True,is_mobile=True)
+    errors = []
+    page.on('pageerror', lambda e: errors.append(str(e)))
+    page.on('console', lambda m: errors.append(m.text) if m.type=='error' else None)
+    page.goto(url)
+    dock = page.locator('#dock')
+    dock.locator('button').first.wait_for()
+    save = page.evaluate("localStorage.getItem('eidolon.infinite.3')")
+
+    def tap(text):
+        dock.get_by_role('button',name=text,exact=True).tap()
+
+    def finish_action():
+        page.wait_for_function("!document.querySelector('#dock').childElementCount")
+        page.wait_for_function("document.querySelector('#dock').childElementCount>0")
+
+    def touch(kind,*points):
+        cdp.send('Input.dispatchTouchEvent',dict(type='touch'+kind,
+            touchPoints=[dict(x=x,y=y,id=i) for i,(x,y) in enumerate(points)]))
+
+    # Long press with actual touch events, then cancel without moving the platform.
+    cdp = page.context.new_cdp_session(page)
+    button = dock.get_by_text('推二段').bounding_box()
+    touch('Start',(button['x']+22,button['y']+20))
+    page.get_by_text('預演',exact=True).wait_for()
+    touch('End')
+    page.get_by_text('預演',exact=True).wait_for(state='hidden')
+    assert '走向對岸' not in dock.inner_text()
+    tap('推二段')
+    finish_action()
+    assert '走向對岸' in dock.inner_text()
+    page.locator('#undo').tap()
+    page.wait_for_function("!document.querySelector('#dock').textContent.includes('走向對岸')")
+    page.locator('#pause').tap()
+    page.get_by_text('繼續走').tap()
+
+    for stage,path in enumerate(routes,1):
+        page.wait_for_function("n=>document.querySelector('#number').innerText.includes('臺　'+n+' ／')",arg=stage)
+        if stage==3:
+            page.set_viewport_size(dict(width=844,height=390))
+            page.locator('#overview').tap()
+            page.locator('#overview').tap()
+        if stage==4:
+            page.set_viewport_size(dict(width=320,height=568))
+        if stage==6:
+            page.set_viewport_size(dict(width=390,height=844))
+            touch('Start',(145,420),(245,420))
+            touch('Move',(105,420),(285,420))
+            touch('End')
+            touch('Start',(200,400))
+            touch('Move',(250,415))
+            touch('End')
+            page.keyboard.press('r')
+        for command in path:
+            if command.isdigit():
+                tap('推'+'一二三'[int(command)-1]+'段')
+                finish_action()
+            else:
+                tap(walk[command])
+                tap(actions[command])
+                finish_action()
+                tap('走回轉臺')
+        if stage==1:
+            stick = page.locator('#stick').bounding_box()
+            x,y = stick['x']+stick['width']/2,stick['y']+stick['height']/2
+            touch('Start',(x,y))
+            touch('Move',(x+40,y))
+            page.wait_for_function("document.querySelector('#number').innerText.includes('臺　2')")
+            touch('End')
+        else:
+            tap('走向對岸')
+        print(stage,path,flush=True)
+    page.get_by_text('對岸的燈還沒亮。',exact=True).wait_for()
+    assert page.evaluate("localStorage.getItem('eidolon.infinite.3')")==save
+    assert not errors,errors
+    browser.close()

@@ -103,3 +103,46 @@ assert.equal(stop.wheel,0)
 assert.equal(inertiaStages.length,8)
 inertiaStages.forEach((board,i)=>verify(i+1,board))
 console.log({states,edges})
+
+import {InertiaWalk,angle,bank,radius,sample} from '../src/inertiaWalk.js'
+for(const hz of [12,60]){
+  const game=new InertiaWalk()
+  let longest=0
+  function walk(out){
+    const stage=game.s.stage,a=angle(game.s.tick),d=out?1:-1
+    for(let frames=1;frames<=hz*3;frames++){
+      if(hz===12)game.step(1/hz,d*Math.sin(a),d*Math.cos(a))
+      else game.step(1/hz)
+      if(game.done || (out ? game.r>=bank-.2||game.s.stage!==stage : game.r<=radius+.2)){
+        longest=Math.max(longest,frames/hz)
+        return
+      }
+    }
+    assert.fail('未走到下一座臺')
+  }
+  for(let stage=1;stage<=8;stage++){
+    assert.equal(game.s.stage,stage)
+    game.step(2,0,1)
+    assert(game.r<bank-2)
+    game.step(1,0,-1)
+    for(const [id,index] of search(game.s,'disc',graph.goal,90000,graph).list){
+      if(id!==game.at){game.walkTo(id!=='disc');walk(id!=='disc')}
+      assert.equal(game.at,id)
+      const a=game.actions[index],before=game.s
+      assert(game.command(index))
+      game.step(.2)
+      assert(!game.command(index))
+      game.undo()
+      assert.deepEqual(game.s,before)
+      assert(game.command(index))
+      while(game.motion)game.step(1/hz)
+      assert.deepEqual(game.s,a.next)
+      assert.equal(Math.round(sample(before,a,1).orbit*3)%12,game.s.tick)
+    }
+    assert.equal(game.bridge,'shore')
+    game.walkTo(true)
+    walk(true)
+  }
+  assert(game.done)
+  console.log(hz,'Hz 最長單程',longest,'秒')
+}

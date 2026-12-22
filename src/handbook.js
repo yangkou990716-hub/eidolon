@@ -17,6 +17,7 @@ export function journal(page,g,{el,button,menu,close,openMap,setPrefs,mobile,bac
  const btn=(label,fn,cls='',target=panel)=>button(label,fn,cls,target)
  const row=()=>add('div','','bookRow')
  const photo=(id,target)=>{
+  if(!plates[id])return add('small',regions[zones[id]],'chip',target)
   const image=add('img','','',target)
   image.alt=names[id]+'的遊戲實景'
   image.src=plates[id]

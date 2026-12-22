@@ -22,6 +22,7 @@
   "./wedge.js",
   "./instrument.js",
   "./signals.js",
+  "./wedgeGuide.js",
   "./guide.js",
   "./alignment.js",
   "./navigation.js",

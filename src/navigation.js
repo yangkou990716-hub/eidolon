@@ -1,3 +1,5 @@
+import {isEchoNotch} from './echo-notch-rules.js'
+import {isEchoWell,echoWellText} from './echo-well-rules.js'
 // 所有通路判斷來自同一份插槽定義。catalog 只用來找斷點，絕不交給碰撞或自動行走。
 import {gardenWater,initial,names,zones,regions,options,poses,bridges,path,area,mod,milestone,clues,ready,flow,demands,nextStep,search,vessels,measure} from './instrument.js'
 import {manual,lesson,outcome,wheelClue,purpose,pinReading} from './guide.js'
@@ -30,9 +32,67 @@ function dockCue(s,at){
  if(at==='u')return s.water===2?'月舟在水斗輪底部':s.water?'滿斗可從底部繞行':'轉動水斗輪換岸'
  if(at==='t'&&s.water===2&&s.lift<2)return '花園在螺旋塔頂層'
 }
+// The old chapter objective remains yours when you leave this district.
+// Inside, describe this foothold; do not point at an unvisited socket or
+// guess a route from a mechanism flag. A recallable empty arm is not a bridge.
+const wedgeScenes={
+ trussSill:['看石柱和索腳','兩根石柱托著同一座貨架。'],
+ trussLoad:['比較貨架兩端','貨重壓在兩個支點上；看兩邊哪一端先下沉。'],
+ trussJaw:['比較叉口與梁底','沿梁邊看黃銅叉：叉口兩側和叉頂留的是不同的空隙。'],
+ trussLower:['沿棧邊找支點','看板端底下的實榫；後方的木路未必和這塊板同高。'],
+ trussWall:['看壁面上的索腳','這裡以石壁當地面。沿腳下那一面找索腳，不必拿天際當水平。'],
+ trussAnchor:['比較楔口的兩側','楔口夾得緊，不表示中間還留著能穿過的空間。'],
+ trussUpper:['看上楔的落腳面','索上的受力和腳下的支撐是兩件事。'],
+ trussCurl:['看鉸座靠哪一面','同一個鉸座在兩面之間轉動。'],
+ trussPocket:['看吊舌和實槽','沿索看吊舌的高度，和眼前真正接上的踏面相比。'],
+ trussSight:['看盤邊的接縫','高盤轉過石肋時，遠處木板的高度不會跟著變。'],
+ trussSaddle:['看岩肋外的實光','光路折過實鏡，不會跟著你的目線轉。'],
+ trussNorth:['看兩支落腳','比較兩支實棧何處接住。接住一頭，不等於另一頭也有支撐。']
+}
+function wedgeClue(g){
+ const {at,s,edges}=g,base=wedgeScenes[at];if(!base)return null
+ if(g.anim||g.pending)return ['機件還在移動','等它停住，再比較相鄰踏面的高度。']
+ const open=other=>has(edges,at,other)
+ if(at==='trussSill'){
+  if(open('trussNorth')&&open('trussSaddle'))return ['兩邊實棧都接住','落腳的兩處高低不同。先看兩支各由什麼托住。']
+  if(open('trussNorth'))return ['北肩踏面接住','這一支上升；較低那片未接。']
+  if(open('trussSaddle'))return ['石肋側踏面接住','這一支維持同層；北肩還未接。']
+  return ['看兩個承口','直軸與橫軸各守自己的方向，舊過庭棧可以照走。']
+ }
+ if(at==='trussSight'){
+  if(open('trussJaw'))return ['金邊踏板連到盤邊','沿盤緣看，金邊踏板和臺面接在一起。']
+  if(open('trussLower'))return ['看盤旁的落腳面','近側板端接住盤緣，遠處跨過的木路不等於另一個出口。']
+  if(s.trussView===2)return ['護欄外的木路較低','前後都有橫欄。木板看似對齊，其實在圓臺下方。']
+ }
+ if(at==='trussPocket'){
+  if(open('trussJaw'))return ['吊舌扣住低嘴側','吊舌扣住這一側的槽，另一個吊槽沒有接上。']
+  if(open('trussLower'))return ['吊舌扣住底榫側','吊舌扣住這一側的槽，另一個吊槽沒有接上。']
+ }
+ if(at==='trussCurl'){
+  if(open('trussWall'))return ['踏板貼著石壁','腳下和壁面同向；隔層的地面不是第二個出口。']
+  if(open('trussLoad'))return ['踏板靠上貨架側','只有靠貨架這側的板端接住，壁面的口不在腳下。']
+  if(open('trussSill'))return ['踏板靠上地門側','只有地門這側的板端接住，壁面的口不在腳下。']
+ }
+ return base
+}
 export function goal(g){
  const {s,at}=g
  let make=(id,title,note='',stage=0)=>({id,title,note,stage,region:regions[s.final?5:zones[id]]})
+ const local=wedgeClue(g);if(local)return {...make(at,...local),wedge:true}
+ if(isEchoWell(at)){
+  if(isEchoNotch(at)){
+   const face=s.echoFace?'echoWall':'echoToe'
+   const dock=s.echoShunt===1?'echoFootSocket':s.echoShunt===2?'echoSideSocket':face
+   return make((s.echoShunt===1&&!s.echoFace||s.echoShunt===2&&s.echoFace)?dock:face,
+    s.echoShunt?'看哪一面真正接上':'觀察同一雙孔與兩道管',echoWellText[at])
+  }
+  if(at==='echoExit'&&s.echoLatch&&!g.visited?.includes('echoPivot')&&!s.echoFace)return make('echoPivot','沿新接頭看同一對孔','也可以直接返回伏鐘門，不必先解新井。')
+  if(s.echoLatch)return make(g.visited?.includes('echoExit')?'echoSill':'echoExit',g.visited?.includes('echoExit')?'可以從原伏鐘門回青銅星室':'走過已接上的聲箍棧',echoWellText[at])
+  if(!s.echoPitch)return make('echoFork','看看兩道回響',echoWellText[at])
+  if(at==='echoGauge')return make('echoGauge','量鐘會比對上層的反響',echoWellText[at])
+  if(s.echoPitch===1&&!s.echoDeck)return make('echoLift','帶低聲試鳴芯臺',echoWellText[at])
+  return make('echoGauge','親到上層量鐘臺',echoWellText[at])
+ }
  if(s.final)return make('end',g.won?'日心已亮':'沿天階走到日心')
  if(s.study&&s.sun)return make('o','讓配重扣住日銷','水中左右相反，逆齒會再反一次。')
  if(s.sun)return make('o','到初始鉸橋按「轉動初日」')
@@ -89,6 +149,8 @@ export function observation(s){
 }
 export function hints(g){
  let {s,at}=g,ob=goal(g),step
+ if(ob.wedge)return {id:at,lines:[ob.note,'把腳下這一面當作水平，比較兩端的高度。','先沿現有踏面看到板端；遠處重疊的輪廓不一定相接。','可以在原地換個角度比較，不用先改機關。']}
+ if(isEchoWell(at))return {id:ob.id,lines:[echoWellText[at],ob.title,'此支線可沿真路回伏鐘門。','從機關正中央操作。']}
  if(s.final)return {id:'end',lines:['最後的光在長橋上方。','橋升起後，側廊已經成為天階。','前往日心。','沿著天階走到盡頭。']}
  // The rehearsal ends at the far dock, even if the main puzzle now
  // recommends operating a different mechanism. This is a walking hint.
@@ -164,9 +226,10 @@ export function directions(g){
   k:s.gate?'把槽底帶回北側':s.siphon?'找南側下層的水門':s.slide?'讓槽底降到水門高度':'先找能取水的河道',
   h:s.garden?'找回上層的水車':'找通往橋下的路',
   room:s.hook?'留意繩索的移動方向':'找牆上的另一個出口',
+  echoFork:'看各管口的深淺振紋',echoLift:s.echoDeck?'鳴芯臺與圍廊同高':'看低管能不能托住這層',echoGauge:'看量鐘膜上有幾道痕',
   x:'用儲存的水壓開閘',hub:s.link?(s.lift===2&&!s.gear?'比較降塔的兩種結果':'觀察螺旋塔的高度'):s.study?'三銷全落接橋　'+pinReading(s):'找接回長橋的路'
  }
- const cue=next?'可走到 · '+names[next]:dockCue(s,at)||local[at]||'觀察 · '+names[at]
+ const cue=ob.wedge?ob.title:next?'可走到 · '+names[next]:dockCue(s,at)||local[at]||'觀察 · '+names[at]
  const leg={route,next,target,line,cue,hint}
  legs.set(g,{s,at,edges,title:ob.title,note:ob.note,id:ob.id,stage:ob.stage,leg})
  return leg
@@ -181,6 +244,9 @@ export function relationships(g){
   rel.push(['l','o',s.gear?'雙輪咬合 · 倒弦':'雙輪分離 · 左弦',true])
   rel.push(['v','l','雙弦橋',!!s.duet])
  }
+ if(g.visited.includes('echoSill'))rel.push(['j','echoSill','原空心軸供井內餘壓',s.water===2])
+ if(g.visited.includes('echoFork'))rel.push(['echoFork','echoLift','一深低紋供鳴芯臺',s.echoPitch===1])
+ if(g.visited.includes('echoGauge'))rel.push(['echoGauge','echoRest','量鐘回響退開聲箍',!!s.echoLatch])
  return rel
 }
 // The skylight has two independent sockets. Derive the visible reason
@@ -259,6 +325,7 @@ export function focusCue(g,leg,near){
 }
 function obstacle(g,a,b){
  const {s,p}=g,edge=[a,b].sort().join('/')
+ if(edge==='echoExit/echoRest')return '量鐘臺尚未退開聲箍'
  if(s.study&&edge==='b/o'&&s.claw&&!s.channel)return '倒庭壓板沒有配重'
  if(s.study&&edge==='i/k'&&!s.brace)return '水下支架未托起橋面'
  if(s.study&&edge==='out/room'&&!s.latch)return '東窗的模型卡榫還沒鬆開'
@@ -273,6 +340,48 @@ function obstacle(g,a,b){
  if(mod(u.r-v.r))return '兩面的重力方向不同'
  if(Math.abs((v.y-u.y)*Math.cos(u.r*Math.PI/2)-(v.x-u.x)*Math.sin(u.r*Math.PI/2))>.1)return '兩端高度不同'
  return '機關的接點尚未對齊'
+}
+// Length on the collision support (two landings + ramp), not the air
+// chord between platform centres nor the sawtooth motion of a rendered foot.
+function spanLength(l,from,to,side=0){
+ const low=Math.min(from,to),high=Math.max(from,to),flat=high-low
+ if(flat<1e-7)return Math.abs(side)
+ if(l.kind!=='stair')return Math.hypot(flat,side)
+ const ramp=Math.max(0,Math.min(high,l.distance-l.stop)-Math.max(low,l.start))
+ const cross=side/flat,rise=l.rise/l.length
+ return (flat-ramp)*Math.hypot(1,cross)+ramp*Math.hypot(1,cross,rise)
+}
+// The engine registers the next station halfway over a span. Only claim a
+// landing when the feet actually enter its supporting footprint.
+export function occupiedLane(g,next=null,includePier=false){
+ const f=g.ground?.[g.at],pos=g.pos
+ if(!f||!pos||!includePier&&atLanding(g))return null
+ let present=null,score=Infinity
+ for(const l of f.lanes){
+  const u=(pos.x-l.a.x)*l.co+(pos.y-l.a.y)*l.si,w=pos.z-l.a.z
+  const t=u*l.dx+w*l.dz,side=Math.abs(w*l.dx-u*l.dz)
+  if(t<-.001||t>l.distance+.001||side>l.width/2-.45)continue
+  const rise=l.kind==='stair'?l.rise*Math.max(0,Math.min(1,(t-l.start)/l.length)):0
+  const h=(pos.y-l.a.y)*l.co-(pos.x-l.a.x)*l.si
+  if(Math.abs(h-rise)>.12)continue
+  const direct=l.a.id===next||l.b.id===next,weight=(direct?0:10)+side+Math.abs(h-rise)
+  if(weight<score){score=weight;present={l,t:Math.min(l.distance,Math.max(0,t)),side,direct}}
+ }
+ return present
+}
+function surveyLength(g,route){
+ if(!route.length||!g.ground?.[g.at])return null
+ const f=g.ground[g.at],pos=g.pos,next=route[1],present=occupiedLane(g,next,true)
+ let sum=dist(pos,f.p),i=1
+ if(present){
+  const {l,t,side,direct}=present,end=direct?next:g.at
+  sum=spanLength(l,t,l.b.id===end?l.distance:0,side);if(direct)i=2
+ }
+ for(;i<route.length;i++){
+  const a=route[i-1],b=route[i],l=g.ground[a]?.lanes.find(edge=>edge.a.id===b||edge.b.id===b)
+  sum+=l?spanLength(l,0,l.distance):dist(g.p[a],g.p[b])
+ }
+ return sum
 }
 export function plan(g,id){
  const {edges,p,at,pos,s}=g,reach=area(edges,at)
@@ -291,11 +400,15 @@ export function plan(g,id){
   else{to=at;reason='目前沒有可抵達的接點'}
  }
  const route=path(edges,at,to)
- let meters=0,last=pos
- for(let i=0;i<route.length;i++){
-  let q=p[route[i]]
-  if(!i&&route.length>1&&dist(pos,q)+dist(pos,p[route[1]])<dist(q,p[route[1]])+.11)continue
-  meters+=dist(last,q);last=q
+ let meters=surveyLength(g,route)
+ // Pure graph simulators do not instantiate collision decks.
+ if(meters==null){
+  meters=0;let last=pos
+  for(let i=0;i<route.length;i++){
+   let q=p[route[i]]
+   if(!i&&route.length>1&&dist(pos,q)+dist(pos,p[route[1]])<dist(q,p[route[1]])+.11)continue
+   meters+=dist(last,q);last=q
+  }
  }
  return {id,to,route,gap,reason,ok:reach.has(id),meters,seconds:Math.ceil(meters/5.1)}
 }
@@ -336,6 +449,12 @@ export function interpolate(s,a,f,u){
  if(a.kind==='final'){p.roll=2*ease((u-.28)/.5);p.final=ease((u-.1)/.57)}
  if(a.kind==='vault'){p.orbit=s.orbit+(s.orbit===3?2:-2)*f;p.vaultY=19*Math.sin(Math.PI*f)**2}
  if(a.kind==='balance')p.wheel=s.wheel+a.delta.wheel*ease((f-.16)/.84)
+ if(a.kind==='balance-pair'){
+  // Two independent pawls resolve in sequence, with a visible flat pause
+  // between them; the second keeps the actual clockwise/inverse bearing.
+  p.lift=s.lift-ease(f/.38)-ease((f-.48)/.52)
+  p.wheel=s.wheel+a.dir*(ease((f-.12)/.29)+ease((f-.57)/.40))
+ }
  return p
 }
 export function forecast(s,id,index,access){

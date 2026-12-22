@@ -6,7 +6,7 @@ export async function engine(canvas){
  if(!['#I','#II'].includes(globalThis.location?.hash))try{gpu.memory.grow(704)}catch{}
  const bytes=gpu.memory.buffer,values=new Float32Array(bytes,65536,64),info={render:{calls:0,triangles:0}};
  let next=gpu.base.value,ratio=1,frame,W,H;
- let under,underZ;let seen=new WeakMap();const vp=new T.Matrix4(),mat=new T.Matrix4(),frustum=new T.Frustum(),cone=new T.Frustum(),pos=new T.Vector3(),spots=[];
+ let under,underZ;let seen=new WeakMap();const versions=new WeakMap();const vp=new T.Matrix4(),mat=new T.Matrix4(),frustum=new T.Frustum(),cone=new T.Frustum(),pos=new T.Vector3(),spots=[];
  function upload(g){
  const {position:p,normal:n,tint:c}=g.attributes;
  if(next+p.count*40+g.index.count*4>bytes.byteLength){seen=new WeakMap();next=gpu.base.value}
@@ -19,7 +19,22 @@ export async function engine(canvas){
  all[j+6]=c.array[l];all[j+7]=c.array[l+1];all[j+8]=c.array[l+2];all[j+9]=c.array[l+3]
  }
  next+=all.byteLength;new Uint32Array(bytes,next,g.index.count).set(g.index.array);next+=g.index.count*4;
- seen.set(g,start);return start
+ seen.set(g,start);if(g.userData.livePosition)versions.set(g,p.version);return start
+ }
+ const locationOf=g=>{
+  const start=seen.get(g)
+  if(start===undefined)return upload(g)
+  if(g.userData.livePosition){
+   const p=g.attributes.position
+   if(versions.get(g)!==p.version){
+    const to=new Float32Array(bytes,start,p.count*10),from=p.array
+    for(let i=0,k=0,j=0;i<p.count;i++,k+=3,j+=10){
+     to[j]=from[k];to[j+1]=from[k+1];to[j+2]=from[k+2]
+    }
+    versions.set(g,p.version)
+   }
+  }
+  return start
  }
  const textures=new Set();
  function image(tex,start){
@@ -52,7 +67,7 @@ export async function engine(canvas){
  }
  if(update&&m.layers.mask===1&&cone.intersectsObject(m)){
  values.set(mat.multiplyMatrices(sm,mw).elements,16);
- gpu.draw(seen.get(g)??upload(g),g.attributes.position.count,g.index.count,1)
+ gpu.draw(locationOf(g),g.attributes.position.count,g.index.count,1)
  }
  });
  
@@ -77,7 +92,7 @@ export async function engine(canvas){
  values.set(mat.multiplyMatrices(sm,mw).elements,16);
  mat.copy(mw);mat.elements[12]-=cam.position.x;mat.elements[13]-=cam.position.y;mat.elements[14]-=cam.position.z;
  values.set(mat.elements,32);
- gpu.draw(seen.get(g)??upload(g),g.attributes.position.count,g.index.count,0);
+ gpu.draw(locationOf(g),g.attributes.position.count,g.index.count,0);
  info.render.calls++;info.render.triangles+=g.index.count/3
  }
  

@@ -1,22 +1,24 @@
+import {trussFields,trussNames,isTruss,trussPoses,trussEdges,trussOps} from './truss-zone-rules.js'
+import {echoWellNames,echoWellFields,isEchoWell,putEchoWell,echoWellPorts,echoWellOptions} from './echo-well-rules.js'
 // World distances are metres. A surface has its own up vector Rz(r * pi/2) Y.
 // The horizontal bearing a is applied in this local frame, never to the sky.
-export const regions=['懸石倒庭','青銅星室','懸河花園','雙穹之屋','無聲歸途','初日之階']
-export const titles=['The Reverse Court','The Celestial Engine','The Hanging River','House of Two Skies','The Silent Connection','The First Light']
+export const regions=['懸石倒庭','青銅星室','懸河花園','雙穹之屋','無聲歸途','初日之階','鐘芯回聲井','楔岩索廊']
+export const titles=['The Reverse Court','The Celestial Engine','The Hanging River','House of Two Skies','The Silent Connection','The First Light','The Resonance Well','The Wedge Galleries']
 export const names={
  a:'白石長橋',o:'初始鉸橋',w:'側廊',c:'牽引栓',b:'倒庭',v:'下弦門',
  n:'月舟',l:'離合臺',u:'水斗輪',p:'取水口',j:'空心軸',y:'八刻壺',t:'螺旋塔',d:'逆齒廊',
  g:'分水盤',s:'泉眼',f:'北渠',m:'渡槽',r:'蓄水池',e:'水車',h:'花園鉸橋',i:'倒影廳',k:'槽底',x:'底閘',z:'棲星庭',
  door:'天窗',room:'雙穹室',key:'壁上曲柄',bolt:'天井配重',
- out:'東壁',turn:'歸途鉸橋',hub:'迴流臺',arc:'星弧',end:'日心',cup5:'五刻壺',cup3:'三刻壺',tower8:'大浮鐘',tower5:'中浮鐘',tower3:'小浮鐘',chime:'雙星鐘樓'
+ out:'東壁',turn:'歸途鉸橋',hub:'迴流臺',arc:'星弧',end:'日心',cup5:'五刻壺',cup3:'三刻壺',tower8:'大浮鐘',tower5:'中浮鐘',tower3:'小浮鐘',chime:'雙星鐘樓',...echoWellNames,...trussNames
 }
-export const zones=Object.keys(names).reduce((a,id,i)=>(a[id]=i<6?0:i<14?1:i<25?2:i<29?3:i<33?4:id==='end'?5:1,a),{})
+export const zones=Object.keys(names).reduce((a,id,i)=>(a[id]=isTruss(id)?7:isEchoWell(id)?6:i<6?0:i<14?1:i<25?2:i<29?3:i<33?4:id==='end'?5:1,a),{})
 export const initial={roll:0,claw:0,orbit:0,flip:0,gear:1,wheel:1,water:0,lift:0,reverse:0,
  valve:1,slide:0,tank:0,garden:0,gate:0,siphon:0,house:0,inside:0,rail:0,hook:0,shutter:0,return:0,link:0,duet:0,sun:0,final:0,v8:8,v5:0,v3:0}
 // Legacy saves keep their original graph. These fields travel with every
 // new snapshot, including the undo stack, region marks and portable JSON.
 export const hubPins={pinLeft:0,pinMiddle:1,pinRight:0}
 export const workshop={...hubPins,study:1,channel:0,mirror:0,brace:0,small:0,latch:0,lens:0}
-export const journeyStart={...initial,...workshop}
+export const journeyStart={...initial,...workshop,...echoWellFields,...trussFields}
 export const plate=s=>s.roll===2?s.channel:-1
 export const sunriseTrack=s=>s.reverse?s.brace:1-s.brace
 export const mod=q=>(q%4+4)%4
@@ -72,6 +74,7 @@ export function poses(s){
  put('tower5',36,20+(s.v5-4)*1.72,-26,0,s.v5)
  put('tower3',48,20+s.v3*1.72,-26,0,s.v3)
  put('chime',60,20,-26)
+ putEchoWell(s,put);trussPoses(s,put)
  return p
 }
 // Explicit sockets avoid accidental bridges between nearby but unrelated storeys.
@@ -80,7 +83,7 @@ export function bridges(s,p=poses(s),catalog=false){
  let arr=[],F=flow(s)
  function port(i,j,on=true,kind='span'){
   if(catalog){
-   if((!s.final&&(kind==='stair'||j==='end'))||(s.final&&!on))return
+   if((!s.final&&(kind==='stair'&&!isEchoWell(i)||j==='end'))||(s.final&&!on))return
    if(!arr.some(e=>e[0]===i&&e[1]===j))arr.push([i,j,kind])
    return
   }
@@ -119,6 +122,7 @@ export function bridges(s,p=poses(s),catalog=false){
  const aligned=s.v8===4&&s.v5===4&&s.v3===0
  port('cup3','tower8',aligned);port('tower8','tower5',aligned)
  port('tower5','tower3',aligned);port('tower3','chime',aligned)
+ echoWellPorts(s,port);trussEdges(s,port)
  return arr
 }
 export function area(edges,id){
@@ -238,6 +242,11 @@ export function options(s,id,access=''){
  else if(s.lift){
   cmd('洩壓降塔',{lift:0},'screw')
   cmd('借重捲輪',{lift:0,wheel:mod(s.wheel+(s.reverse?-1:1))},'balance',s.gear?'輪軸連著月舟，無法捲起。':s.lift!==2?'塔要在頂層，降塔時才能帶動水斗。':'')
+  // With the other span open, the second chord shares the tower's load.
+  // This is an alternate handoff, not a second charge or a new save flag.
+  if(s.study&&s.duet&&s.return)cmd('借雙弦捲輪',{lift:0,wheel:mod(s.wheel+2)},'balance-pair',
+   s.gear?'輪軸連著月舟，先從離合臺分離。':s.lift!==2?'雙弦要借足兩層落差，塔須在頂層。':
+   !F.power?'第二道離合要由北渠水車推動。單弦還能借一格。':'',s.reverse?-1:1)
  }
  break
  }
@@ -247,6 +256,8 @@ export function options(s,id,access=''){
   cmd('對齊斜橋',{lens:id==='g'?1:2},'slide')
  if(s.study&&access==='echo'&&id==='turn'&&!s.return&&!s.link)
   cmd('雙人折橋',{return:1,link:1},'link')
+ if(isEchoWell(id))echoWellOptions(s,id,cmd)
+ if(isTruss(id))trussOps(s,id,cmd)
  return out
 }
 export function milestone(s){
@@ -269,19 +280,35 @@ export const clues=[
 export const vessels=['y','cup5','cup3'],capacities=[8,5,3]
 export const sidePath=['cup5','cup3','tower8','tower5','tower3','chime']
 const ids=Object.keys(names),keys=Object.keys(initial).filter(k=>!k.startsWith('v')||k==='valve')
-export function code(s,reach){
+// Factor optional room settings out of the main graph. Their own keys
+// are used when checking the new room; existing travel never changes them.
+export function code(s,reach,scope='core'){
  let n=0
  for(let k of keys)n=n*(['orbit','wheel','house','roll','rail','lift','hook','tank','water'].includes(k)?4:2)+s[k]
- const base=n*64+ids.findIndex(id=>reach.has(id))
+ const base=n*Math.max(64,ids.length)+ids.findIndex(id=>reach.has(id))
  if(!s.study)return base
+ const echo=(s.echoPitch||0)+(s.echoDeck||0)*3+(s.echoLatch||0)*6+
+  (s.echoFace||0)*12+(s.echoLead||0)*24+(s.echoShunt||0)*72+
+   216*((s.trussSocket||0)+5*(s.trussBrace||0)+15*(s.trussWedge||0)+45*((s.trussKeel||0)+3*((s.trussLoop||0)+4*((s.trussYoke||0)+2*(s.trussStepBrace||0)))))
  // Avoid exceeding Number.MAX_SAFE_INTEGER as independent levers grow.
  return base+'/'+s.channel+s.mirror+s.brace+s.small+s.latch+s.lens+
-  (s.link?'':s.pinLeft+''+s.pinMiddle+s.pinRight)
+  (s.link?'':s.pinLeft+''+s.pinMiddle+s.pinRight)+(scope==='all'?';'+echo+'/'+[s.trussKeyQuarter??1,s.trussKeyDone||0,s.trussReeve||0,s.trussTakeup||0,s.trussRelayLatch||0,s.trussRelayAnchored||0,s.trussView??1,+(s.trussWarrant===226),(s.trussRelayService||0)].join('')+'/'+(s.trussCrossLeaf??0)+'/'+[s.trussRayHeight||0,s.trussRayTilt||0,s.trussRayCoupled||0].join(''):'')
 }
 export function search(s,at,goal=(u)=>u.final,limit=90000){
+ return explore(s,at,goal,limit,false)
+}
+// Checking an imported save can require the optional chamber's true exit
+// action, but need not replay every independent chamber configuration once
+// the player can again reach the old shaft. The regular search stays general.
+export function searchCore(s,at,goal=(u,a)=>u.final&&a.has('end'),limit=90000){
+ return explore(s,at,goal,limit,true)
+}
+const optional=id=>isEchoWell(id)||isTruss(id)
+function explore(s,at,goal,limit,coreOnly){
  let q=[{s,at}],seen=new Set()
  for(let node of q){
-  let {s:u,at:i}=node,e=bridges(u),a=area(e,i),k=code(u,a)
+  let {s:u,at:i}=node,e=bridges(u),a=area(e,i)
+  const local=coreOnly?optional(i)&&!a.has('j'):optional(at),k=code(u,a,local?'all':'core')
   if(seen.has(k))continue
   seen.add(k)
   if(goal(u,a)){
@@ -290,7 +317,8 @@ export function search(s,at,goal=(u)=>u.final,limit=90000){
    return {list,count:seen.size}
   }
   if(seen.size>limit)break
-  for(let j of a)if(!vessels.includes(j))options(u,j).forEach(({next},index)=>{if(next)q.push({s:next,at:j,index,from:node})})
+  for(let j of a)if(!vessels.includes(j)&&(!optional(j)||local))
+   options(u,j).forEach(({next},index)=>{if(next)q.push({s:next,at:j,index,from:node})})
  }
  return {count:seen.size}
 }

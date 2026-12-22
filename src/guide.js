@@ -1,3 +1,6 @@
+import {isTruss,trussText,bearingForces,trussRelayCheck} from './truss-zone-rules.js'
+import {isEchoNotch,echoNotchMeasure} from './echo-notch-rules.js'
+import {echoWellText,isEchoWell} from './echo-well-rules.js'
 // Read only the current puzzle state. Photos never determine progress or routes.
 import {flow,names,bridges,ready,vessels,capacities,options} from './instrument.js'
 const compass=['南','東','北','西'],bucket=['底部','取水口','最高點','空心軸']
@@ -76,8 +79,12 @@ export const book={
  key:['選「直繞」或「交叉繞索」接上曲柄。','兩種繞法的移動方向相反。鬆開後，房屋只旋轉。',s=>ropes[s.hook]],
  bolt:['走到配重旁，按「放下配重」。','打開東窗。用交叉繞索時，房屋還會一起移到東窗。',s=>s.shutter?'東窗已開':'東窗關閉'],
  turn:['站上橋面，按「折回」。','在東壁和迴流臺之間切換出口。',s=>s.return?'連到迴流臺':'連到東壁'],
- hub:['有拉索時，讓三枚插銷同時落下。左右索各帶動同側銷和中銷，中索只動中銷。','迴廊接通離合臺、星弧和下弦門。降塔時也能帶著水斗轉一格。',s=>s.link?'迴廊已開 · 塔在'+tower[s.lift]:s.study?pinReading(s):'按「架起迴廊」接回舊路'],
- y:jug,cup5:jug,cup3:jug
+ hub:['有拉索時，讓三枚插銷同時落下。左右索各帶動同側銷和中銷，中索只動中銷。','迴廊接通離合臺、星弧和下弦門。降塔通常轉一格；若雙弦橋和北渠都已接通，兩道弦扣能借兩層落差各轉一格。',s=>s.link?'迴廊已開 · 塔在'+tower[s.lift]:s.study?pinReading(s):'按「架起迴廊」接回舊路'],
+ y:jug,cup5:jug,cup3:jug,
+ ...Object.fromEntries(Object.entries(trussText).map(([id,text])=>[id,[text,'白石刻與叉口位置一起表示實際可站面。',s=>{
+  const q=bearingForces(s);return (id==='trussWall'||id==='trussAnchor'||id==='trussUpper')?
+   '楔口 '+q.wedgeAngle+'°，握持 '+q.wallGrip.toFixed(2)+'kN':'左右 '+q.left.toFixed(2)+'／'+q.right.toFixed(2)+'kN，淨空 '+q.clearance.toFixed(2)+'m'}]])),
+ ...Object.fromEntries(Object.entries(echoWellText).map(([id,text])=>[id,[text,'聲紋沒有顏色或聲音仍可讀：低一深、高兩細。',s=>(s.echoPitch===2?'兩細紋':s.echoPitch===1?'一深紋':'未敲管')+' · '+(s.echoDeck?'鳴芯臺在上':'鳴芯臺在下')+' · '+(s.echoLatch?'聲箍開':'聲箍關')]]))
 }
 export const manual=Object.fromEntries(Object.entries(book).map(([k,[use]])=>[k,use]))
 export const lessons=['走到初始鉸橋中央','預演「翻轉」，再翻到左牆','沿左牆走到側廊','走到牽引栓，按「掛鉤」','原路回到初始鉸橋','再按「翻轉」接上倒庭','走過倒庭和下弦門，登上月舟']
@@ -99,10 +106,12 @@ export function lesson(g){
  }
  if(s.roll===1){
   if(at==='o'&&g.pos&&g.p?.o&&(g.pos.z-g.p.o.z)**2+(g.pos.y-g.p.o.y)**2>(g.ground?.o?.rr??2.6**2)+.0001)
-   return task(5,'o','沿金線回初始鉸橋','走到大圓環下，觀察兩條導軌。')
+   return task(5,'o','沿金線回初始鉸橋','在大圓環下看兩個槽：只有菱槽接著銅鏈。')
   if(approachingCorner)return task(5,'w','回到側廊的圓臺再轉彎','維持方向就能過彎，也可以轉向金色雙環。')
-  if(at==='c'||at==='w')return task(5,'o',at==='c'?'穿過側廊，回初始鉸橋':'沿金線回初始鉸橋',s.study?'銅鏈掛好了。回橋觀察兩條導軌和壓板。':'已掛鉤。回到橋上再翻一次，倒庭才會移過來。')
-  if(s.study)return task(6,'o','讓配重落在菱形壓板','配重沿凹槽滑落，菱形壓板連到倒庭。')
+  if(at==='c'||at==='w')return task(5,'o',at==='c'?'穿過側廊，回初始鉸橋':'沿金線回初始鉸橋',s.study?'銅鏈接上菱槽了。這裡不能翻橋，回大圓環下再試。':'已掛鉤。回到橋上再翻一次，倒庭才會移過來。')
+  if(s.study)return task(6,'o','讓配重落在菱形壓板',s.channel?
+   '菱槽已對準銅鏈。翻橋後，配重才會真正壓下它。':
+   '目前對著圓槽；它沒有連桿。橋上可切換導軌。')
   return task(6,'o','再按「翻轉」接上倒庭','倒庭會移到橋邊，左牆的路會斷開。',1)
  }
  if(s.study&&!s.channel)return task(6,'o','觀察配重的落點','圓板沒有接橋。回到左牆才能調整導軌。')
@@ -120,7 +129,38 @@ export function outcome(s,id,a){
    const change=moved.map(([key,name])=>name+'銷'+(n[key]?'落下':'升起')).join('，')
    return result(short,change+'。'+(n.link?'三銷扣合，迴廊接通了。':'迴廊未接通，再拉同一條索可復原。'))
   }
-  if(id==='c'&&n.claw)return result('接上銅鏈','倒庭已連到菱形壓板。回橋觀察配重會掉在哪裡。',[['c','o'],['o','b']])
+  if(isTruss(id)){
+   const q=bearingForces(n)
+   if(a.kind==='truss-yoke')return result(n.trussYoke?'短鉸座接壁道':'短鉸座接地路','腳下鉸座帶人真走一段弧。回索也帶動原掛座，兩個舊口仍回同一聲井。')
+   if(a.kind==='truss-yoke-call'&&s.trussRelayService!==n.trussRelayService&&n.trussWarrant===226)
+    return result(n.trussRelayService?'長臂接承重庭':'短臂接地門',n.trussRelayService?'斜索讓給長臂，退掉原低跨度的吊力。架肩仍回得去。':'斜索恢復吊低跨，短鉸退到地門。')
+   if(a.kind==='truss-yoke-call')return result(n.trussYoke?'空座到壁側':n.trussLoop===2?'外鉸臂接承重庭':'空承臂接地門','座停在現在的一端；行走以前先認出真正接起的橋。')
+   if(a.kind.startsWith('truss-ray-'))return result('真光路改變','看光落在石頭或走到某一個實口。保留真受力的舊支撐，至少一側才可行走。')
+   if(a.kind.startsWith('truss-leaf-'))return result('交軸岩葉轉一刻','兩軸各守自己的方向。看支頭轉向及兩個實扣位置，不靠顏色判斷。')
+   if(a.kind==='truss-vantage')return result('轉動石肋觀臺','只改你所站的踏面與相對岸口；看實榫相接或被止欄隔開。')
+   if(['trussLoad','trussPocket'].includes(id)&&a.kind==='switch'){
+    const relay=trussRelayCheck(n)
+    if(id==='trussLoad')return result(relay.entered?'穿榫扣在肩口':'穿榫刻向轉動','對看榫肩和兩個不等深的入口。')
+    return result(relay.path?'牽索接住一側吊舌':'同一根繩重新分長','留意牽索高度與所對槽口，未接時沒有跨棧。')
+   }
+   if(a.kind==='truss-lock')return result('真承重棧已扣住','先確認眼前跨面，走到真正另一端。')
+   if(a.kind==='truss-angle')return result('楔口 '+q.wedgeAngle+'°','楔口變化同時調了淨空與握持，不保證放大一定更好。')
+   return result('真承重位置已變','看同一柱的壓痕或雙反力尺，保留足夠腳下及頭上的空間。')
+  }
+  if(isEchoNotch(id)){
+   const k=echoNotchMeasure(n)
+   if(a.kind==='hinge')return result(n.echoFace?'立面能走了':'回到水平臺',n.echoFace?'人和掛座一起轉了。舊雙孔仍在原處，上方壁面成了真正的地板。':'掛座接回聲箍棧，原路可走。')
+   if(a.kind==='notch-slide')return result('實管差 '+(k.b-k.a).toFixed(1)+'m',k.cancelled?'兩種波互抵，箍耳已穩。扣環還沒扣上。':'箍耳仍在震動。再調一段實管的有效長度，看看合尺。')
+   if(a.kind==='notch-lock')return result('把相消狀態扣住','兩支餘音互抵，箍內真承載棧接到同一重力面。')
+  }
+  if(isEchoWell(id)){
+   if(a.kind==='echo-low'||a.kind==='echo-high')return result(a.kind==='echo-low'?'一深紋':'兩細紋',a.kind==='echo-low'?'低聲敲出一深痕。井底鳴芯臺現在有力，可走過去。':'高聲沿固定階走到量鐘臺，沒有抬起底層平台。')
+   if(a.kind==='echo-lift')return result(n.echoDeck?'鳴芯臺上層':'鳴芯臺井底',n.echoDeck?'鳴芯臺到 22 公尺，與上層圍廊真正接平。':'鳴芯臺回到 10 公尺原底層。')
+   if(a.kind==='echo-catch')return result('聲箍已退','返唱臺與對岸在同一高度，真棧板已接合。',[['echoRest','echoExit']])
+  }
+  if(id==='hub'&&a.kind==='balance-pair')return result('分兩拍轉兩格',
+   '兩層落差經兩道弦扣依次傳出。塔降到底，水斗從'+bucket[s.wheel]+'轉到'+bucket[n.wheel]+'，月舟留在原岸。',[['hub','t'],['hub','u']])
+  if(id==='c'&&n.claw)return result('接上銅鏈','倒庭已連到菱形壓板。這裡沒有翻橋手柄；沿金線回大圓環下。',[['c','o'],['o','b']])
   if(a.label==='切換導軌')return result(n.channel?'轉向菱槽':'轉向圓槽','導軌已對準'+(n.channel?'菱形':'圓形')+'凹槽。翻橋時配重會順著它滑下。')
   if(id==='o'&&n.roll===2&&n.claw&&!n.channel&&!n.final)return result('落在圓板','配重落在圓板，倒庭仍有缺口。回到左牆可以換軌。')
   if(id==='bolt')return result('拉開百葉','東窗露出金線。比較模型和外景的方向。')
@@ -202,14 +242,15 @@ export const purpose={
  door:'花園與房屋交界的窗洞。',room:'內室和外殼能分別轉動的房屋。',key:'用繩索把房屋接到軌道上的手柄。',bolt:'靠重量拉開東窗的重物。',out:'東窗外側的牆面。',turn:'能把牆面轉成橋面的機關。',hub:'接回舊路、控制螺旋塔降落的平台。',arc:'沿星儀外緣彎曲的石路。',end:'晨光升起的地方。',
  y:'可裝八刻水的量壺。',cup5:'可裝五刻水的量壺。',cup3:'可裝三刻水的量壺。'
 }
-export const opening='每晚對岸的燈都閃兩下。昨夜卻沒亮。去看看守燈人是否平安。'
-export const sunrise='天亮了。你接通了長橋，守燈人沿著他修好的那一半走來。你舉了兩次燈。他也舉了兩次。這回，你們終於看清了彼此的臉。'
+export const opening='舉兩下燈，是我和守燈人報平安的暗號。昨晚只有我舉燈。去橋那頭找他。'
+export const sunrise='你舉了兩下燈。這回，看得見守燈人抬手，也看得見他燈柄上那截打了結的藍布。他回你兩下。你們一人走完半座橋，誰也不必再猜對岸是否平安。'
+export const firstSeam='一塊新銅片補住了橋肋。鉚釘旁，繫著守燈人慣用的藍布結。'
 const discoveries=[
- ['a','等不到的燈','我和守燈人約好，舉燈兩次，報個平安。'+opening,'去橋背面找找他的蹤跡。'],
- ['b','石粉裡的腳印','橋背面的白石粉上，留著一串沾了銅屑的腳印。腳尖朝著下弦門。','跟著腳印，去聽聽星室裡的聲音。'],
+ ['a','等不到的燈',opening,'去橋背面找找他的蹤跡。'],
+ ['b','石粉裡的腳印','橋背面的石粉收住了他的腳印。青銅屑一路掉向下弦門；他帶著工具，不是空手走的。','跟著腳印，去聽聽星室裡的聲音。'],
  ['n','兩聲回音','月舟載你換岸。船舷敲了兩下，空心軸也回了兩聲。','讓水重新流進空心軸，循著回音往上找。'],
  ['g','水裡的城','水裡映著另一座城，百葉遮住了他的窗。','讓水車轉起來，找一條進屋的路。'],
- ['door','另一頭的繩結','繩子從窗縫穿進來，末端剛打好一個結。有人在橋的另一頭，跟我一起修。','拉開東窗，看看另一頭。'],
+ ['door','另一頭的繩結','窗縫裡穿出一條繩。那個活結我認得，跟鉸橋銅補片上的藍布結一樣。橋的另一半，是他在修。','拉開東窗，看看另一頭。'],
  ['out','隔著一段晨霧','他架好的半座橋從霧裡伸出來，正對著我出發的長橋。','接回長橋，讓兩半橋合在一起。'],
  ['end','兩盞燈',sunrise,'']
 ]
@@ -222,6 +263,15 @@ export function journey(g){
   s.hook||s.shutter||reached('door','room','key','bolt')?4:
   s.tank||reached('g','f','s','m','e','h','i','k','x','r')?3:
   s.water||s.lift||reached('n','l','u','j','p','t','d')?2:reached('b','v')?1:0
- return discoveries.slice(0,last+1).reverse().map(([id,title,text,reason])=>({id,title,text,reason}))
+ const rows=discoveries.slice(0,last+1)
+ if(s.roll||s.claw||last||visited.includes('w'))rows.splice(1,0,['o','修橋人的布結',firstSeam,''])
+ // Use the station the player can revisit. A visit by itself cannot author
+ // someone else's delivery: only the two physical punches write this row.
+ if(g.journalMarks?.includes('echoCourierStamp')){
+  const earlier=rows.findIndex(row=>row[0]==='n')
+  rows.splice(earlier<0?rows.length:earlier+1,0,['j','收訊簿：昨夜的時刻',
+   '阿禾穿過接好的井橋，把昨夜的記錄敲了回來。空心軸的紙帶穿了兩個小孔。下次再回青銅星室，還能摸到那兩個孔。',''])
+ }
+ return rows.reverse().map(([id,title,text,reason])=>({id,title,text,reason}))
 }
 export const discovery=id=>discoveries.find(row=>row[0]===id)?.[2]

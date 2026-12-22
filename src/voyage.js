@@ -57,6 +57,70 @@ export class Voyage{
  this.live=false;this.city.dispose();this.city=null;$('pins').hidden=true;$('veil').style.opacity=0;
  for(let id of ['left','right'])$(id).classList.toggle('stop',false)
  }
+ // Read only current solids in view. This must not call solve(), inspect future phases,
+ // name an unseen destination or trigger a movement, camera turn or mechanical change.
+ // Read the opaque district as rendered from this exact camera, only
+ // when the player asks. Samples are on a central patch of the actual
+ // deck; an in-frustum island hidden by a roof or another deck is not a
+ // witness. Moving gears and the island's OWN furniture can mask it too.
+ fieldSight(i,opaque,bounds=new Map()){
+  const island=this.city.isles[i],q=this.p[i];
+  if(!q||!island?.g.visible)return false
+  const root=this.city.root;if(!root?.visible)return false
+  if(!opaque){root.updateWorldMatrix(true,true);opaque=[];root.traverseVisible(m=>{if(m.isMesh&&m.material?.visible!==false&&(!m.material.transparent||m.material.depthWrite))opaque.push(m)})}
+  const cast=new T.Raycaster();cast.layers.mask=cam.layers.mask
+  const eye=cam.getWorldPosition(v()),hit=[],floorCast=new T.Raycaster();
+  const below=v(0,-1,0).transformDirection(root.matrixWorld),top=below.clone().negate(),deck=[];
+  island.g.traverseVisible(m=>{if(m.isMesh&&m.material?.visible!==false)deck.push(m)});
+  // Cheap enclosing boxes reject triangles outside this short ray. Boxes
+  // are valid only for this observation; a rotating gear cannot keep stale bounds.
+  const hitBox=v();function nearRay(m,c){let b=bounds.get(m);
+   if(!b){const geometry=m.geometry;if(!geometry.boundingBox)geometry.computeBoundingBox();b=geometry.boundingBox.clone().applyMatrix4(m.matrixWorld).expandByScalar(.003);bounds.set(m,b)}
+   return b.containsPoint(c.ray.origin)||!!c.ray.intersectBox(b,hitBox)&&hitBox.distanceToSquared(c.ray.origin)<=c.far*c.far
+  }
+  let clear=0;
+  for(const [dx,dz] of [[0,0],[-.95,-.62],[.95,-.62],[-.95,.62],[.95,.62]]){
+   const sample=root.localToWorld(v(q.x+dx,q.y+.43,q.z+dz))
+   floorCast.set(sample,below);floorCast.far=.85;const floor=floorCast.intersectObjects(deck.filter(m=>nearRay(m,floorCast)),false).find(h=>h.face&&h.face.normal.clone().transformDirection(h.object.matrixWorld).dot(top)>.62);
+   if(!floor)continue;
+   const point=floor.point.clone().addScaledVector(top,.035),ndc=point.clone().project(cam)
+   if(ndc.z< -1||ndc.z>1||abs(ndc.x)>.95||abs(ndc.y)>.89)continue;
+   const dir=point.clone().sub(eye),dist=dir.length();if(dist<.20)continue;
+   cast.set(eye,dir.multiplyScalar(1/dist));cast.near=.10;cast.far=dist-.07
+   let blocked=false
+   for(const mesh of opaque){if(!cast.layers.test(mesh.layers)||!nearRay(mesh,cast))continue;hit.length=0;mesh.raycast(cast,hit);if(hit.length){blocked=true;break}}
+   if(!blocked&&++clear>=2)return true
+  }
+  return false
+ }
+ fieldRelation(branch=false){
+  const {l,p,at}=this,here=p[at],n=l.nodes[at];
+  if(this.final>0&&this.final<1)return '門後的階梯還在展開。等它停穩，再看哪一級能落腳。';
+  if(this.final===1)return '階梯已經展開，階面從門後往外延伸。';
+  if(this.anim||this.exit)return '等踏面停靠，再對照門檻；現在重合的只是運動中的輪廓。';
+  let opaque=null;const bounds=new Map();
+  const evidence=i=>{if(i===at)return false;if(!opaque){opaque=[];this.city.root.updateWorldMatrix(true,true);this.city.root.traverseVisible(m=>{if(m.isMesh&&m.material?.visible!==false&&(!m.material.transparent||m.material.depthWrite))opaque.push(m)})}return this.fieldSight(i,opaque,bounds)};
+  const joined=i=>this.edges.some(e=>e.includes(at)&&e.includes(i));
+  if(branch){
+   if(l.secret>=0&&(this.data.found>>this.index&1))return '這區的回音已收下，原來的菱形不會再出現。';
+   return '支路用懸空的菱形作記號。先找看得清楚的踏面；沒看見菱形就不標方向。'
+  }
+  const targets=p.map((q,i)=>({i,q,d:Math.hypot(q.x-here.x,q.z-here.z)})).filter(x=>x.i!==at&&x.i!==l.secret&&this.city.isles[x.i]?.g.visible);
+  targets.sort((a,b)=>Math.hypot(a.d,a.q.y-here.y)-Math.hypot(b.d,b.q.y-here.y)||a.i-b.i);
+  // The first proven visible deck in the same distance/tie order is exactly
+  // what testing every deck then sorting would return. Do not trace the rest.
+  const target=targets.find(x=>evidence(x.i));
+  if(!target)return '從這個角度看不到另一個清楚的踏面。可以轉頭或俯瞰，角色都不必離開原位。';
+  const {i,q,d}=target,dy=q.y-here.y;
+  const name=i===0?'出發臺':i===l.goal?'門臺':'平臺 '+ids[i],label='腳下與'+name+'：';
+  const metre=x=>Number(x.toFixed(2))+' 公尺';
+  if(abs(dy)>.01)return label+'柱上刻度顯示，對面比你'+(dy>0?'高':'低')+' '+metre(abs(dy))+'。從上面看似相接，其實不同層。';
+  if(joined(i))return label+'同高，兩端已有連續踏面。'+(l.water?(this.wet.has(at)?'你這邊的水槽也通到泉眼。':'但腳下這側並未通到泉眼。'):'可以在原地轉頭，從側面核對。');
+  if(abs(d-unit)>.02)return label+'兩座平臺一樣高，但邊緣之間還隔著空隙。';
+  const mouth=(node,phase,dx,dz)=>!node.ports||node.ports.includes((Math.round(atan2(dx,-dz)*2/PI)-phase+8)%4);
+  const a=mouth(n,this.state[at],q.x-here.x,q.z-here.z),b=mouth(l.nodes[i],this.state[i],here.x-q.x,here.z-q.z);
+  return label+'同高，'+(!a&&!b?'兩邊水槽的開口都沒朝著對方。':!a?'你這邊的水槽開口沒朝向對岸。':!b?'對岸的水槽開口沒朝向你。':'中間沒有連續踏面。');
+ }
  hint(target=this.l.goal){
  if(this.final)return text.stairs;
  let path=solve(this.l,this.state,this.at,target);

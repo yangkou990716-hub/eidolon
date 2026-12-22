@@ -2,12 +2,14 @@
 // Both paths use the same regional settings. The software path has a depth buffer
 // after geometry and uses a short screen-space contact filter.
 const keys=[
- [1.13,1.01,.91, 1,.79,.56,.022,.09],
+ [1.037,1.028,1.008, .555,.665,.697,.0162,.062],
  [1.13,.98,.865, .079,.124,.143,.031,.16],
  [.978,1.09,.942, .49,.85,.74,.032,.11],
  [1.09,.899,1.135, .19,.106,.34,.044,.21],
  [1.24,.863,.835, .46,.191,.31,.035,.17],
- [1.11,1.04,.982, .989,.786,.638,.012,.138]
+ [1.098,1.025,.975, .934,.734,.594,.0106,.113],
+ [.91,1.035,1.04, .091,.177,.194,.024,.158],
+ [1.04,.98,.85, .141,.167,.142,.019,.133]
 ]
 export function exposure(cam,zone,dt){
  let a=cam.userData.light??=keys[zone].slice(),b=keys[zone],blend=1-Math.exp(-dt*1.43)

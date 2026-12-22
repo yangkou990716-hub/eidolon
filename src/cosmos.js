@@ -1,3 +1,21 @@
+import {makeReturnDrum} from './return-drum-model.js'
+import {drum as returnDrumDimensions,canTake as drumReady} from './return-drum.js'
+import {buildOpticalModel} from './truss-optical-model.js'
+import {buildCrossedLeaves} from './truss-crossed-model.js'
+import {buildVantageModel} from './truss-vantage-model.js'
+import {buildTrussRelay} from './truss-relay-model.js'
+import {regionalStyle,regionalPier,regionalSpan} from './regional-deck-art.js'
+import {buildTrussYokeModel} from './truss-yoke-model.js'
+import {isTruss,bearingForces,trussCrossedSupport} from './truss-zone-rules.js'
+import {buildTrussWitness} from './trussWitness.js'
+import {buildTrussZoneModel} from './truss-zone-model.js'
+import {buildNotchStory} from './notchReadout.js'
+import {canVisitEchoNotch,echoNotchMeasure} from './echo-notch-rules.js'
+import {buildEchoNotchModel} from './echo-notch-model.js'
+import {isEchoWell,echoWellSignal} from './echo-well-rules.js'
+import {buildEchoWellArt} from './echoWellArt.js'
+import {buildWellVigil} from './wellVigil.js'
+import {gaugeBody,gaugeWater,gaugeFloat} from './levelGaugeArt.js'
 import {profile,widthOf,steps,pierRadius} from './support.js'
 import {doorway,drumPortals} from './portals.js'
 import {tools,intro} from './navigation.js'
@@ -93,8 +111,22 @@ function tile(id,parent){
  let kind=['g','s','f','r','e','m','z','x','i','k'].includes(id)?2:['t','u','n','room','h','turn','l','key','c','bolt'].includes(id)?1:0
  let g=group(parent),b=new Batch()
  g.userData.solids=[]
- if(!templates[kind]){engraved(b,pierRadius(id),kind);templates[kind]=mesh(b,g)}
- else g.add(templates[kind].clone())
+ const sunMouth=id==='c',style=regionalStyle(id),template=style?style+'/'+pierRadius(id):sunMouth?'sun-mouth':kind
+ if(!templates[template]){
+  const r=pierRadius(id)
+  if(style)regionalPier(b,r,style)
+  else engraved(b,r,kind)
+  if(sunMouth){
+   // Cut the overhanging rim outside the 2.60m supporting disc.
+   // The existing initial-sun stair still supplies the real walk surface.
+   doorway(b,[-2.11,-.40,2.635],[2.11,.30,r+.14])
+   // A single recessed metal edge locks the cut into the existing stone.
+   // Extra ramp geometry here would fight the original visible treads.
+   b.box(slate,0,-.37,2.652,3.09,.065,.056)
+   b.box(brass,0,-.331,2.666,3.02,.018,.041)
+  }
+  templates[template]=mesh(b,g)
+ }else g.add(templates[template].clone())
  b=new Batch()
  if(['v','a','p','j','l','hub','arc','s','f','r','e','d','out','c','bolt','end'].includes(id)){
  let length={v:25,a:47,p:27,j:36,l:16,hub:27,arc:20,s:48,f:22,r:18,e:10,d:27,out:13,c:6,bolt:11,end:6}[id]
@@ -146,14 +178,17 @@ function tile(id,parent){
  if(b.p.length)mesh(b,g)
  return g
 }
-function deck(length,kind){
+function deck(length,kind,rise=6,count=steps,style=''){
  let b=new Batch(),d=length,width=widthOf(kind)
  if(kind==='stair'){
- for(let j=0;j<steps;j++){
-  let w=d/steps,y=6*(j+.5)/steps
-  b.box(pearl,0,y-.24,w*(j+.5),width,.42,w+.018).box(brass,0,y-.122,w*j+.04,4.36,.175,.11)
+ for(let j=0;j<count;j++){
+  let w=d/count,y=rise*(j+.5)/count
+  const stepTint=style==='wedge'?0x64645a:pearl,lip=style==='wedge'?0xad7750:brass
+  b.box(stepTint,0,y-.24,w*(j+.5),width,.42,w+.018).box(lip,0,y-.122,w*j+.04,4.36,.175,.11)
   for(let k of sides)b.box(j%4?gold:light,1.89*k,y-.012,w*(j+.5),.083,.052,w+.02)
  }
+ }else if(style){
+ regionalSpan(b,width,d,style)
  }else{
  span(b,0,d,width)
  if(kind==='aqua'){
@@ -211,19 +246,18 @@ export function build(){
   for(let d of sides){
    solid(station,1.72*d,-1.65,.34)
   b.save(1.72*d,0,-1.65)
-  b.cyl(teal,0,1.16,0,.245,2.34,10)
-   for(let i=0;i<cap;i++)b.cyl(brass,0,.35+2*i/cap,0,.257,.065,10)
-   b.cyl(gold,0,2.44,0,.34,.21,10,.15).restore()
+   gaugeBody(b,cap,d===1);b.restore()
   }
   mesh(b,station)
   let basin=mesh(new Batch().cyl(blue,0,.07,0,1.62,.134,32),station,0,.097,0)
   let b2=new Batch();shaft(b2,2.24,46)
   for(let i=0;i<cap;i++)b2.cyl(brass,0,-2.54-i*1.72,0,2.25,.22,12)
   mesh(b2,tower)
-  let water=mesh(new Batch().cyl(blue,0,.5,0,.236,1,12),station,1.72,.17,-1.65)
+  let wetKit=new Batch();gaugeWater(wetKit);let water=mesh(wetKit,station,1.72,.469,-1.65);
+  const floatKit=new Batch();gaugeFloat(floatKit);const float=mesh(floatKit,station,1.72,.469,-1.65);float.name='float:'+cap;
   events.push(s=>{
    let v=s['v'+cap];basin.visible=v>.001;basin.scale.setScalar(Math.sqrt(.23+.77*v/cap))
-   water.scale.set(1.21,Math.max(.001,v/cap*2.12),1.21)
+   water.scale.set(1,Math.max(.001,v/cap*1.77),1);float.position.y=.469+v/cap*1.77;
   })
   let rail=new Batch()
   for(let d of sides){
@@ -250,8 +284,18 @@ export function build(){
  for(let d of sides){
  for(let j=0;j<9;j++){
   let x=d*(j%2?85:94)-14,z=16-j*18,t=7+17*cos(j*2.48+d)
-  spire(b,x,t,z,3.6+1.23*sin(j*1.85+d),70,j%3!==0)
-  if(j%2)b.save(x+d*14,-10,z-9,0,0,PI),spire(b,0,0,0,4.16,72,false),b.restore()
+  // Only the fourth east backdrop spire occupied the surveyed echo-fork lens.
+  // Set its foundation back along the existing cliff, not inside the new room.
+  if(d===1&&j===4){x+=12.5;z+=14.2;}
+  // Preserve shoulder room along the outer edge of the fixed rising stair.
+  spire(b,x-(d===1&&j===5?3.25:0),t,z,3.6+1.23*sin(j*1.85+d),70,j%3!==0)
+  if(j%2){
+   // Re-found the inverted eastern spire outside both banks of the walking
+   // diagonal (75,22,-78)->(91,22,-91). This is a real world translation,
+   // retained when all camera cutaway is disabled.
+   const sx=d===1?(j===3?10:j===5?15:0):0,sz=d===1?(j===3?8.7:j===5?5.5:0):0;
+   b.save(x+d*14+sx,-10,z-9+sz,0,0,PI);spire(b,0,0,0,4.16,72,false);b.restore()
+  }
  }
  for(let j=0;j<6;j++)spire(b,d*(16+18*j),10+24*sin(j*13+d),-141-14*sin(j*2),4+j%2,85)
  }
@@ -271,6 +315,8 @@ export function build(){
    backdrop(a,x,0,z)
   }
  }
+ // The approach is an inhabited surveying court. Low blue-glazed parapet
+ // panels set off the warm path; the shadow-line below each coping is real.
  // Open gallery on the starting bridge.
  for(let z of [35,42]){
  let b=new Batch();arch(b,0,5.6,0,4.18,26,.92,1.4)
@@ -287,7 +333,10 @@ export function build(){
   for(let i=0;i<7;i++){
    const stone=[ivory,0xd6c4a7,0xe3d0ad,pearl][(i+1+d)%4]
    b.box(stone,d*3.29,-1.3,8.4+i*1.4,1.48,1.85,1.37)
-   b.box(brass,d*3.29,-.51,8.4+i*1.4,1.52,.26,1.386)
+   b.box(0x35505b,d*3.29,-.57,8.4+i*1.4,1.51,.22,1.38)
+   b.box(0xb29569,d*3.29,-.416,8.4+i*1.4,1.49,.078,1.38)
+   b.box(0x536f72,d*2.537,-1.05,8.4+i*1.4,.053,.55,1.15)
+   b.box(gold,d*2.506,-.797,8.4+i*1.4,.042,.036,1.18)
    b.cyl(gold,d*2.68,-.344,8.4+i*1.4,.068,.07,8)
   }
   parapets.push([d,backdrop(b)])
@@ -489,7 +538,10 @@ export function build(){
  b.cyl(brass,d*2.41,0,0,.081,34,6)
  b.cyl(ink,d*2.41,0,0,.77,6.51,10).cyl(gold,d*2.41,0,0,.85,4.91,10).cyl(pearl,d*2.41,0,0,.89,4.16,10)
  }
- let counter=mesh(b,root,-63,8,-86)
+ // Hang both counterweights outside the walking disc on the inverted
+ // approach, so their upward cables and lowest rims clear its full width.
+ let counter=mesh(b,root,-63,8,-90.21)
+ counter.name='outboard-window-counterweights'
  events.push(s=>counter.position.y=13-s.shutter*13+s.rail*1.4)
  for(let d of sides){
  let shutter=mesh(new Batch().box(teal,0,0,0,1.61,6.07,.49).box(brass,0,0,0,.34,6.22,.54),root,-39,6,-69)
@@ -509,14 +561,27 @@ export function build(){
  }
  for(let j=0;j<3;j++){
   let b=new Batch(),r=79+5*j
-  band(b,r,144,1.56,1.86,j===1?slate:ivory)
+  if(j===1){
+   // An open sighting truss, not a solid decorative wall revolving through the
+   // new study. Keep its two lips, clamps and original slow clockwork motion.
+   for(let side of [-1,1])b.rim(side<0?brass:old,0,side*.47,0,r+side*.68,.146,.17,144);
+   for(let k=0;k<48;k++){let a=k*TAU/48;b.save(0,0,0,0,a)
+    .box(teal,0,0,r-.01,.136,1.65,.17,0,0,.74)
+    .box(brass,.02,.28,r+.36,.19,.13,.35).restore();}
+  }else band(b,r,144,1.56,1.86,ivory)
   b.rim(gold,0,0,0,r+1.23,.14,.24,144)
   polar(24,(a,i)=>{
-   b.save(0,0,0,0,a).box(teal,0,0,r,.79,3.16,3.7).box(gold,0,0,r-.14,1.19,3.27,.43)
+   if(j===1&&i%2)return;
+   b.save(0,0,0,0,a).box(teal,0,0,r,j===1?.47:.79,j===1?1.77:3.16,j===1?1.69:3.7).box(gold,0,0,r-.14,j===1?.68:1.19,j===1?1.83:3.27,.43)
    if(!(i%3))b.ball(brass,0,0,r+1.72,1.37,1.37,1.37,12)
    b.restore()
   })
-  let ring=backdrop(b,-8,5,-50)
+  // The second moving annulus belongs behind the northern district. Leave
+  // every physical rib attached and keep its clockwork; put the entire
+  // swept volume behind the last walkable level instead of hiding it on
+  // selected camera views. The local radius is below 88 m.
+  let ring=backdrop(b,-8,5,j===1?-217:-50)
+  if(j===1)ring.name='sky:rear-clockwork-annulus'
   events.push((s,t,end)=>ring.rotation.set([.42,1.36,-.55][j]+.06*sin(.1*t)+end*(j-1)*.45,0,[.31,-.21,-.67][j],'ZXY'),)
   events.push((s,t,end)=>ring.rotateY((j%2?1:-1)*(.016*t+s.orbit*.14+s.house*.17+end*PI)))
  }
@@ -537,6 +602,39 @@ export function build(){
  let sun=mesh(new Batch().ball(light,0,0,0,6.4,6.4,6.4,52),corona)
  halo(sun,0,0,6.46,31,0xffc65a,1.13)
  events.push((s,t,end)=>sun.scale.setScalar(.01+end*1.09))
+// A real ribbed heliostat fans out over the last landing as the existing
+ // solar staircase rises. Hinges, two skins, ribs and feet are independent
+ // of walkable meshes; they remain away from the head-clearance envelope.
+ const fanMetal=0x3d5258,blueGlass=[0x548e91,0x77b2ae,0xafc6a8,0xb7b99a,0xd4b37d],fanRoots=[];
+ for(const side of sides){
+  const carrier=group(nodes.end,side*4.42,1.44,-2.64),b=new Batch();
+  // Twin cheek plates tie the axle back to the arch stanchion; it is not
+  // a floating emblem. Pin axis runs through each plate and all five leaves.
+  for(let cheek of [-1,1]){
+   b.box(fanMetal,-side*.52,-.24,cheek*.22,1.22,.23,.14,0,side*.31);
+   b.box(brass,-side*.93,-.31,cheek*.22,.25,.51,.20);
+  }
+  b.save(0,0,0,H);
+  b.cyl(ink,0,0,0,.615,.54,20).cyl(brass,0,.320,0,.474,.128,20);
+  b.cyl(fanMetal,0,.421,0,.336,.106,16).restore();
+  mesh(b,carrier);
+  for(let j=0;j<5;j++){
+   const part=group(carrier),r=new Batch(),L=5.15+.57*(4-j),w=.32+.035*j;
+   // Folded double-curvature blades: a bright leading arris, blue obverse,
+   // shaded reverse. Three planar sections make the camber legible without glow.
+   const A=[0,.22,.10],B=[side*w*1.45,L*.52,.21],C=[side*.45,L,-.14],D=[-side*w*.78,L*.56,-.26];
+   const spine=[side*.12,L*.54,.32],P=c=>c.map((v,i)=>i===2?v-.10:v);
+   for(let [aa,bb] of [[A,B],[B,C],[C,D],[D,A]]){
+    if(side<0)[aa,bb]=[bb,aa];
+    let B0=P(aa),B1=P(bb),S=P(spine);
+    r.face(blueGlass[j],aa,bb,spine,spine);r.face(fanMetal,B1,B0,S,S);r.face(brass,aa,B0,B1,bb);
+   }
+   r.box(fanMetal,0,L*.49,.012,.10,L*.85,.114,0,-side*.035);
+   r.box(0xdbbf87,side*.08,L*.48,.30,.035,L*.80,.064,0,-side*.035);
+   r.cyl(brass,0,.28,.10,.18,.19,10,.12);mesh(r,part);fanRoots.push([side,j,part]);
+  }
+ }
+ events.push((s,t,end)=>{let u=smooth(clamp((end-.43)/.57));for(let [k,i,m] of fanRoots){m.rotation.z=-k*(.085+i*.036+u*(.22+i*.181));m.rotation.y=k*(i-2)*.10;}});
  let stairsArch=new Batch()
  arch(stairsArch,0,5,0,3.95,5,.64,1.25)
  mesh(stairsArch,nodes.end,0,0,-1.3)
@@ -545,9 +643,10 @@ export function build(){
  let links=new Map(),segments=new Map()
  function bridge(i,j,kind,p,f){
   if(f<=.001)return
-  const {a,start,length,yaw}=profile(p[i],p[j],kind)
+  const {a,start,length,yaw,rise,count}=profile(p[i],p[j],kind)
   if(length<.01)return
-  const key=i+'-'+j+'-'+kind,segkey=kind+length.toFixed(4)
+  const style=regionalStyle(i)===regionalStyle(j)?regionalStyle(i):''
+  const key=i+'-'+j+'-'+kind,segkey=style+'/'+kind+length.toFixed(4)+'/'+(kind==='stair'?rise+'/'+count:'')
   let g=links.get(key)
   if(!g){g=group(root);links.set(key,g)}
   // The same sockets can have multiple lengths. Retain one mesh per link,
@@ -555,7 +654,7 @@ export function build(){
   if(g.userData.deck!==segkey){
    let deckMesh=segments.get(segkey)
    if(!deckMesh){
-    deckMesh=mesh(deck(length,kind),g)
+    deckMesh=mesh(deck(length,kind,rise,count,style),g)
     g.remove(deckMesh)
     segments.set(segkey,deckMesh)
    }
@@ -627,11 +726,26 @@ export function build(){
   if(!tools[id])continue
   // Leave clearance around the cypresses and the water gauge on the jars.
   const side=['g','m','r','e'].includes(id)?-1:1
-  const x=id==='r'?-1.82:['g','m','e'].includes(id)?1.82:1.99,z=side*1.3
+  // Keep the waist of the two upper landings clear; the near edge of
+  // the generic board overlapped the actual approach from Echo Bank.
+  const echoBoard={echoGauge:[-2.16,-1.15],echoFork:[.25,2.18],echoLift:[2.13,1.09],echoPivot:[0,2.19],echoToe:[2.85,2.70],echoWall:[2.85,2.70],trussCurl:[-1.93,-1.48],trussSill:[-.63,2.18]}[id]
+  const [x,z]=echoBoard??[id==='r'?-1.82:['g','m','e'].includes(id)?1.82:1.99,side*1.3]
   solid(nodes[id],x,z,.39,s=>!!options(s,id).length)
   const m=id==='c'?sample:sample.clone()
   if(id!=='c')nodes[id].add(m)
   m.position.set(x,0,z)
+  if(id==='echoToe'||id==='echoWall'){
+   // The local -X/-Z bridges stay clear. Seat the complete marker and
+   // its registered base on the unused +X/+Z quarter, not inside the
+   // free standing rim. This marker never spins independently of its node.
+   const bracket=new Batch().save(0,0,0,0,-Math.atan2(z,x))
+    .box(ink,-.82,-.39,0,2.12,.18,.46)
+    .box(brass,0,-.145,0,.70,.32,.60)
+    .box(slate,-.86,-.87,-.165,2.02,.13,.11,0,.51)
+    .box(slate,-.86,-.87,.165,2.02,.13,.11,0,.51)
+    .box(brass,-1.76,-1.34,0,.24,.23,.47).restore().bake(m)
+   bracket.name='echo-bearing:underhung-action-marker'
+  }
   let glow=halo(nodes[id],x,1.14,z+.08,2.4,cyan,.65)
   beacons.push({id,m,glow})
  }
@@ -645,11 +759,40 @@ export function build(){
   let glow=i%3===0?halo(chain,.55,0,2.14,1.67,0xffbb4a,.66):null
   linksOn.push({m,glow})
  }
+ for(let k=0;k<=4;k++)solid(nodes.trussLoad,-3.6+k*1.8,3.78,.94,s=>(s.trussSocket??0)===k)
+ const trussYokeModel=buildTrussYokeModel({root,Batch,group,nodes})
+ const trussModel=buildTrussZoneModel({root,Batch,group,nodes})
+ const trussRelay=buildTrussRelay({Batch,group,nodes})
+ const trussVantage=buildVantageModel({Batch,group,root,nodes})
+ const trussCrossed=buildCrossedLeaves({Batch,group,nodes})
+ const trussOptical=buildOpticalModel({Batch,group,nodes})
+ const returnDrum=makeReturnDrum({Batch,group,nodes})
+ solid(nodes.echoFootSocket,...returnDrumDimensions.centre,.25,s=>drumReady(s,'echoFootSocket'))
+ solid(nodes.trussLoad,.72,-7.05,1.01,s=>s.study&&s.echoLatch&&s.echoShunt===1&&!s.final)
+ solid(nodes.trussPocket,-1.79,1.92,.69,s=>!!s.trussKeyDone)
+ const trussWitness=buildTrussWitness({Batch,group,nodes})
+ // A physical footprint for the existing lever bases and linked uprights.
+ // Neither is in the crossing stripe; do not let free exploration enter one.
+ for(const [id,x,side] of [['trussJaw',-1.93,1],['trussAnchor',1.93,2]])
+  solid(nodes[id],x,-.83,.47,s=>s.study&&s.echoLatch&&s.water===2&&s.echoShunt===side&&!s.final)
+ trussModel.linkWitness(trussWitness.parts)
+
  const workshop=buildWorkshop(root,nodes)
+ const echoRoot=group(root),echoArt=buildEchoWellArt({root:echoRoot,Batch,group}),echoVigil=buildWellVigil({root:echoRoot,Batch,group,nodes}),notchModel=buildEchoNotchModel({root:echoRoot,Batch,group})
+ const notchStory=buildNotchStory({root:echoRoot,index:notchModel.index,nodes,Batch,group})
  const replyLights=lanterns(nodes)
- let shown,priorAt,lit=0
+ let shown,priorAt,lit=0,notchReduced=false
  function guide(g,dt){
+  notchReduced=!!g.prefs.reduce
+  const notchReady=canVisitEchoNotch(g.s)
+  const notchCaption=notchStory.update({s:g.s,t:g.time,g,measurement:notchReady?echoNotchMeasure(g.s):null,ready:notchReady})
+  if(notchCaption&&g.live)g.say(notchCaption,4.8,'story')
+  const trussReady=!!(g.s.study&&g.s.water===2&&g.s.echoLatch&&!g.s.final)
+  const trussCue=trussWitness.update({s:g.s,g,bearing:trussReady?bearingForces(g.s):null,ready:trussReady})
+  if(trussCue&&g.live)g.say(trussCue,4.8,'story')
   replyLights(g)
+  const echoCue=echoVigil.update({s:g.s,t:g.time,g})
+  if(echoCue&&g.live)g.say(echoCue.text,6,'story')
   paving.visible=!g.s.roll&&!g.s.final&&!g.anim
   if(!g.live)return
   for(const arch of resonators){
@@ -702,11 +845,17 @@ export function build(){
  })
  let base=poses(initial),lastTime=0
  for(let [id,o] of Object.entries(nodes))o.traverse(m=>{if(m.isMesh)m.userData.landmark=true})
- function apply(s,t,id,anim,phase,display,dt){
+ function apply(s,t,id,anim,phase,display,dt,trussAttempt){
  
  let p=poses(s),u=anim?.fraction??0,f=anim?.ease??0
  for(let [key,g] of Object.entries(nodes)){
   let {x,y,z,r,a}=p[key]
+  if(key==='trussCurl')g.visible=!!(display.trussLoop||s.trussLoop)
+  else if(key==='trussSight')g.visible=!!display.trussRelayAnchored&&display.trussWarrant===226&&!display.echoFace&&display.echoShunt===1
+  else if(key==='trussSaddle')g.visible=trussCrossedSupport(display).ground&&!display.echoFace&&!display.final
+  else if(key==='trussNorth')g.visible=trussCrossedSupport(display).top&&!display.echoFace&&!display.final
+  else if(isTruss(key))g.visible=!!display.study&&!!display.echoLatch&&!display.final
+  if(isEchoWell(key))g.visible=!!display.study&&!display.final
   if(key==='o')continue
   if(key==='n'){g.rotation.z=r*H;continue}
   if(key==='u'){g.rotation.x=s.wheel*H;continue}
@@ -714,6 +863,14 @@ export function build(){
   g.position.set(x,y,z);g.rotation.set(0,(key==="g"?-a:a)*H,r*H,'ZYX')
  }
  workshop.update(s,id,anim)
+ trussModel.update(s,id,anim,display,t,trussAttempt);trussYokeModel.update(s);trussRelay.update(s,display);trussVantage.update(display,anim);trussCrossed.update(display,anim);trussOptical.update(display,anim)
+ echoRoot.visible=!!(display.study&&!display.final)
+ echoArt.setVisible(echoRoot.visible)
+ const fresh=anim?.kind==='echo-low'||anim?.kind==='echo-high'?Math.sin(PI*u)**2:0
+ const received=echoWellSignal(display,s.echoDeck||0)
+ echoArt.update({level:s.echoDeck||0,low:anim?.kind==='echo-low'?fresh:received.low*.64,
+  high:anim?.kind==='echo-high'?fresh:received.high*.75,t})
+ notchModel.update(s,t,canVisitEchoNotch(display),notchReduced)
  socket.position.y=s.vaultY||0
  for(let bar of struts){bar.position.y=(socket.position.y+3.6)/2;bar.scale.y=.5+abs(socket.position.y-3.6)}
  sail.rotation.y=s.orbit*H;wheel.rotation.x=-s.wheel*H
@@ -894,5 +1051,5 @@ export function build(){
    else o.geometry=g
   })
  }
- return {root,nodes,links,apply,trim,hg,detail,guide,workshop}
+ return {root,nodes,links,apply,trim,hg,detail,guide,workshop,echoVigil,notchModel,notchStory,trussModel,trussWitness,trussYokeModel,trussRelay,trussVantage,trussCrossed,trussOptical,returnDrum}
 }

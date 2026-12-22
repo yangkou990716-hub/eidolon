@@ -348,3 +348,18 @@ body:not(.iii) #align{display:none}
 @media(max-height:510px){.iii #menu>h2{font-size:21px}.iii #menu>.note{font-size:14px}}
 
 #msg{position:fixed;z-index:1000;left:50%;bottom:var(--bottom);transform:translateX(-50%);width:min(90vw,480px);padding:15px;border-radius:12px;border:1px solid var(--gold);background:#081b2c;color:#fff4da;font:16px/1.55 system-ui,sans-serif}
+
+/* The game stick owns the left thumb; keep it clear of home and back-edge gestures.
+   No changes to the star chart, mission HUD, or stacking of third-chapter panels. */
+@media(pointer:coarse){
+ #hud #stick,.iii #hud #stick{left:max(14px,calc(env(safe-area-inset-left,0px) + 10px));bottom:max(18px,calc(env(safe-area-inset-bottom,0px) + 9px));touch-action:none}
+ body:not(.iii) #turns{right:max(14px,calc(env(safe-area-inset-right,0px) + 10px));bottom:max(18px,calc(env(safe-area-inset-bottom,0px) + 9px))}
+ #view,#stick,#left,#right,#wheelPad{-webkit-touch-callout:none;touch-action:none}
+}
+
+/* Only the optional chapter I and II handbook. No persistent HUD added. */
+#menu[data-legacy-hint="help"] .legacy-hint-keys,#menu[data-legacy-hint="field"] .legacy-hint-keys{display:flex;flex:0 0 auto;flex-wrap:wrap;align-items:center;justify-content:center;gap:6px 9px;max-width:100%}
+#menu .legacy-hint-keys button{flex:0 0 auto;min-width:44px;min-height:46px;padding:6px 10px;font-size:17px;line-height:1.35}
+#menu .legacy-hint-keys .legacy-look{border:1px solid #c9c1a46b;border-radius:6px;color:#f1e7bf}
+#menu .legacy-hint-keys button:focus-visible,#menu[data-legacy-hint="field"] .word:focus-visible{outline:2px solid #f2df95;outline-offset:1px}
+@media(max-height:480px),(max-width:355px){#menu[data-legacy-hint="help"],#menu[data-legacy-hint="field"]{gap:5px;padding:8px 12px}#menu .legacy-hint-keys button{font-size:16px;min-height:44px;padding:5px 8px}}

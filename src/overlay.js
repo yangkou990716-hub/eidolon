@@ -3,7 +3,7 @@ import {goal,directions,tools,relationships,upName,intro,localModel,compactHUD,a
 import {txt,ring,box,line,poly,symbol,card,head,face,vec,ribbon,pt,ice,gold,cream,amber,ink,dim,glyph} from './chart.js'
 import {readout} from './workshopView.js'
 import {wheels,opening} from './guide.js'
-import {cam,v,clamp} from './world.js'
+import {T,cam,v,clamp} from './world.js'
 
 const {min,max,round,sin,cos,PI}=Math
 const cut=(text,n)=>text.length>n?text.slice(0,n-1)+'…':text
@@ -19,6 +19,35 @@ export function bearing(g,id){
  const local=point(next).sub(g.pos).applyQuaternion(g.frame().invert()).applyAxisAngle(v(0,1,0),-g.cy)
  const d=Math.hypot(local.x,local.z)
  return {next,x:local.x/(d||1),y:local.z/(d||1),arrived:next===id&&d*d<=(g.ground?.[id]?.rr??2.6**2)+1e-6}
+}
+// A registered platform changes halfway across a bridge. The current deck,
+// rather than the registered platform's centre, owns an off-platform arrow.
+export function fieldLane(g,next,gap){
+ const f=g.ground?.[g.at],p=g.pos
+ if(!f||!p)return null
+ const x=(p.x-f.p.x)*f.co+(p.y-f.p.y)*f.si,z=p.z-f.p.z
+ if(x*x+z*z<=f.rr+.02)return null
+ const candidates=[]
+ for(const l of f.lanes){
+  const u=(p.x-l.a.x)*l.co+(p.y-l.a.y)*l.si,w=p.z-l.a.z
+  const along=u*l.dx+w*l.dz,side=Math.abs(w*l.dx-u*l.dz)
+  if(along<0||along>l.distance||side>l.width/2-.44)continue
+  const riseAt=d=>l.kind==='stair'?l.rise*clamp((d-l.start)/l.length):0
+  const h=(p.y-l.a.y)*l.co-(p.x-l.a.x)*l.si
+  if(Math.abs(h-riseAt(along))>.14)continue
+  const goingOut=!gap&&(l.a.id===next||l.b.id===next)
+  const to=goingOut?next:g.at,sign=l.b.id===to?1:-1
+  // Place the engraving ahead on the *present* solid deck. Sample each
+  // vertex at the actual stair rise; never span mid-air over a turn.
+  const d=clamp(along+2.35*sign,0,l.distance)
+  const sample=(forward=0,lateral=0,height=.12)=>{
+   const a=clamp(d+forward*sign,0,l.distance),b=lateral*sign
+   const lx=l.dx*a-l.dz*b,lz=l.dz*a+l.dx*b,rise=riseAt(a)+height
+   return [l.a.x+l.co*lx-l.si*rise,l.a.y+l.si*lx+l.co*rise,l.a.z+lz]
+  }
+  candidates.push({to,mode:goingOut?'continue':'junction',sample,score:side+Math.abs(h-riseAt(along)),along,dir:sign})
+ }
+ return candidates.sort((a,b)=>a.score-b.score)[0]||null
 }
 // Keep both quarter-turn scales fixed. A hollow dot marks the previous stop.
 function wheelPanel(x,y,width,s,change,id,drag){
@@ -61,6 +90,80 @@ function drive(A,B,gap,reduced,t){
  }else svg+=line(at(.43),at(.57),ice,2,'3 6')+ring(...at(reduced?.5:(t*.64)%1),5,cream,1.7,ice)
  return svg+seal(A)+seal(B)+'</g>'
 }
+// The journal stays put except when it would cover this physically fixed
+// observation landmark while the traveller is at the hinge. Move only its
+// row and matching touch target, never the camera, character or controls.
+const witnessBoxes=new WeakMap(),journalSites=new WeakMap()
+export function witnessRect(index,W,H){
+ if(!index||!index.parent?.visible||!index.visible)return null
+ let points=witnessBoxes.get(index)
+ if(!points){
+  index.updateWorldMatrix(true,true)
+  const spec=index.userData.witnessBounds
+  const from=a=>Array.isArray(a)?v(...a):a?.isVector3?a.clone():null
+  let box=from(spec?.min)&&from(spec?.max)?new T.Box3(from(spec.min),from(spec.max)):new T.Box3().setFromObject(index).applyMatrix4(index.matrixWorld.clone().invert())
+  if(box.isEmpty())return null
+  points=[];for(const x of [box.min.x,box.max.x])for(const y of [box.min.y,box.max.y])for(const z of [box.min.z,box.max.z])points.push(v(x,y,z))
+  witnessBoxes.set(index,points)
+ }
+ const a=points.map(p=>p.clone().applyMatrix4(index.matrixWorld).project(cam))
+ if(a.some(p=>p.z<=-1||p.z>=1))return null
+ const xs=a.map(p=>(p.x+1)*W/2),ys=a.map(p=>(1-p.y)*H/2)
+ return [min(...xs),min(...ys),max(...xs),max(...ys)]
+}
+// The pin is a screen-space label, not the mechanism. Project the actual front
+// faces so the physical openings remain readable through optional survey ink.
+const apertureLoops=new WeakMap()
+function witnessInk(g,W,H){
+ if(g.at!=='echoPivot'||!g.s.echoLatch||!atLanding(g))return null
+ const index=g.city.notchModel?.index,anchors=index?.userData.witnessAnchors
+ if(!anchors?.length||!index.parent?.visible||!index.visible)return null
+ let loops=apertureLoops.get(anchors)
+ if(!loops){
+  loops=anchors.map(a=>{
+   const c=v(...a.point),n=v(...a.normal),u=Math.abs(n.x)>.9?v(0,1,0):v(1,0,0)
+   u.addScaledVector(n,-n.dot(u)).normalize()
+   const side=n.clone().cross(u),r=a.radius
+   return{c,n,edge:Array.from({length:24},(_,i)=>c.clone().addScaledVector(u,r*cos(i*PI/12)).addScaledVector(side,r*sin(i*PI/12)))}
+  });apertureLoops.set(anchors,loops)
+ }
+ const ink=[],bounds=[]
+ for(const f of loops){
+  const c=f.c.clone().applyMatrix4(index.matrixWorld),n=f.n.clone().transformDirection(index.matrixWorld)
+  if(n.dot(cam.position.clone().sub(c).normalize())<=.12)continue
+  const q=f.edge.map(p=>p.clone().applyMatrix4(index.matrixWorld).project(cam))
+  if(q.some(p=>Math.abs(p.z)>=1))continue
+  const p=q.map(d=>[(1+d.x)*W/2,(1-d.y)*H/2]),xs=p.map(a=>a[0]),ys=p.map(a=>a[1])
+  const r=[min(...xs)-4,min(...ys)-4,max(...xs)+4,max(...ys)+4]
+  if(r[0]>=W||r[2]<=0||r[1]>=H||r[3]<=0)continue
+  ink.push(poly(p,'black','black',8));bounds.push(r)
+ }
+ return bounds.length?{mask:ink.join(''),bounds}:null
+}
+function instrumentRow(g,left,right,Y,w,h,W,H,foot,avoid,bookWidth){
+ const total=w+(bookWidth?bookWidth+6:0),normal={x:left,y:Y,book:left+w+6}
+ if(g.at!=='echoPivot'||!g.s.echoLatch||!atLanding(g)){journalSites.delete(g);return normal}
+ const target=witnessRect(g.city.notchModel?.index,W,H)
+ if(!target||target[0]>=W||target[2]<=0||target[1]>=H||target[3]<=0){journalSites.delete(g);return normal}
+ const collides=(x,y,width,r,pad)=>x<r[2]+pad&&x+width>r[0]-pad&&y<r[3]+pad&&y+h>r[1]-pad
+ if(!collides(left,Y,total,target,journalSites.has(g)?17:7)){journalSites.delete(g);return normal}
+ const traveller=[foot[0]-avoid*.5,foot[1]-avoid*1.21,foot[0]+avoid*.5,foot[1]+avoid*.22]
+ const ys=[Y],positions=[]
+ // The small album button can keep the opposite edge if the whole journal
+ // plus album row cannot fit to either side of the physical witness.
+ if(bookWidth)positions.push([left,right-bookWidth])
+ positions.push([right-total,right-bookWidth])
+ if(bookWidth)positions.push([right-w,left])
+ if(!bookWidth)for(let y=Y+h+10;y+h<H*.44;y+=h+10)ys.push(y)
+ for(const y of ys)for(const [x,book] of positions.concat(y===Y?[]:[[left,left+w+6]])){
+  const layouts=[[x,w],...(bookWidth?[[book,bookWidth]]:[])]
+  if(bookWidth&&x<book+bookWidth+4&&x+w+4>book)continue
+  if(layouts.every(([xx,ww])=>!collides(xx,y,ww,target,8)&&!collides(xx,y,ww,traveller,7))){
+   journalSites.set(g,true);return{x,y,book,moved:true}
+  }
+ }
+ journalSites.delete(g);return normal
+}
 export function dial(g,W,H,mobile,status,caption,actions,labels,press,margin=[0,0,0,0],blocked=false){
  const simple=compactHUD(g)
  const low=H<510,p=narrowHUD(W,H),m=g.prefs.mode,ob=goal(g),watch=g.observe,pr=g.preview
@@ -96,8 +199,43 @@ export function dial(g,W,H,mobile,status,caption,actions,labels,press,margin=[0,
  let o='<svg xmlns="http://www.w3.org/2000/svg" width="'+W+'" height="'+H+'" viewBox="0 0 '+W+' '+H+'"><defs><linearGradient id="haze" x1="0" y1="0" x2="0" y2="1"><stop stop-color="#041321" stop-opacity=".92"/><stop offset=".64" stop-color="#061522" stop-opacity=".57"/><stop offset="1" stop-color="#08131e" stop-opacity="0"/></linearGradient></defs>'
  const top=put(vec(g.pos,...v(0,2.18,0).applyQuaternion(g.frame()).toArray()))
  const avoid=clamp(Math.hypot(top[0]-V[0],top[1]-V[1]),22,H*.25)
- o+='<defs><mask id="traveller"><rect width="100%" height="100%" fill="#fff"/><ellipse cx="'+V[0]+'" cy="'+(V[1]-avoid*.5)+'" rx="'+(avoid*.43)+'" ry="'+(avoid*.71)+'" fill="black"/></mask></defs><g mask="url(#traveller)">'
+ const bore=witnessInk(g,W,H),clearPaper='<rect width="100%" height="100%" fill="#fff"/>'
+ if(bore)o+='<defs><mask id="bore-leader">'+clearPaper+bore.mask+'</mask></defs>'
+ o+='<defs><mask id="traveller"><rect width="100%" height="100%" fill="#fff"/><ellipse cx="'+V[0]+'" cy="'+(V[1]-avoid*.5)+'" rx="'+(avoid*.43)+'" ry="'+(avoid*.71)+'" fill="black"/>'+(bore?.mask||'')+'</mask></defs><g mask="url(#traveller)">'
  const exits=g.edges.filter(([a,b])=>a===at||b===at)
+ const witness=g.fieldMark
+ if(witness&&witness.state===g.s&&witness.at===at&&g.time<witness.until&&!g.anim&&!g.ending&&!watch&&!pr){
+  const floor=g.ground?.[at],q=g.p[witness.id],lane=fieldLane(g,witness.id,witness.gap)
+  if(floor&&q&&witness.stacked&&!lane){
+   // No tangent bearing exists here: a floor engraving, never an invented direction.
+   o+='<g data-field-witness="stacked" data-first-socket="'+witness.id+'">'+loop(at,1.65,cream,.14)+loop(at,1.85,ink,.14)+'</g>'
+  }else if(floor&&q){
+   const dx=(q.x-g.p[at].x)*floor.co+(q.y-g.p[at].y)*floor.si,dz=q.z-g.p[at].z,norm=Math.hypot(dx,dz)||1
+   const u=dx/norm,w=dz/norm,r=Math.sqrt(floor.rr)*.88
+   const pos=(range,side,height=.12)=>lane?put(lane.sample(range-r,side,height)):put(face(g.p[at],u*range-w*side,height,w*range+u*side))
+   const foot=pos(r,0)
+   const clear=p=>((p[0]-V[0])/(avoid*.43+8))**2+((p[1]-(V[1]-avoid*.5))/(avoid*.71+8))**2
+   // A centre-screen badge can disappear behind the traveller. Prefer a
+   // visible peg still on the bridge; only then use a short offset leader.
+   const pegs=[[0,1.06],[.8,1.08],[-.8,1.08],[.8,1.72],[-.8,1.72],[0,2.2]].map(([s,h])=>pos(r,s,h))
+   let stem=pegs.find(p=>visible(p)&&clear(p)>=1)
+   if(!stem){
+    const raw=pegs[0],sgn=raw[0]<V[0]?-1:1
+    stem=[clamp(V[0]+sgn*(avoid*.43+12),10,W-10),raw[1],raw[2]]
+   }
+   if(visible(foot)&&visible(stem)){
+    o+='<g data-approach="'+(lane?.mode||'depart')+'" data-field-witness="'+(witness.gap&&!lane?'near-bank':'first-leg')+'" data-first-socket="'+witness.id+'">'
+    const etched=(a,b,width=2.2)=>line(a,b,ink,width+2.5)+line(a,b,cream,width)
+    if(witness.gap&&!lane){
+     for(const t of [r-.4,r])o+=etched(pos(t,-.71),pos(t,.71))
+     o+=etched(foot,stem,2)+ring(stem[0],stem[1],6,cream,1.8,ink)+line([stem[0]-3,stem[1]],[stem[0]+3,stem[1]],cream,2)
+    }else{
+     for(const t of [r-.6,r+.03])o+=etched(pos(t-.38,-.48),pos(t,0))+etched(pos(t,0),pos(t-.38,.48))
+     o+=etched(foot,stem,1.4)+symbol(stem[0],stem[1],ice,6)
+    }o+='</g>'
+   }
+  }
+ }
  if(!g.anim&&!g.ending){
   if(g.survey&&!pr&&!watch){
    // Draw just the immediate connections, never a route to the objective.
@@ -108,6 +246,22 @@ export function dial(g,W,H,mobile,status,caption,actions,labels,press,margin=[0,
     if(Math.abs(to[2])<1&&Math.abs(from[2])<1){
      o+=line(from,to,ink,7,'',.62)+line(from,to,gold,3.5)
      o+=loop(id,2.67,gold)
+     // Floor-level rungs appear only in voluntary survey. Their taper
+     // encodes the direction of world height change without sound or colour.
+     const lane=g.ground?.[at]?.lanes.find(l=>l.a.id===id||l.b.id===id),dh=g.p[id].y-g.p[at].y
+     if(lane&&Math.abs(dh)>=.5){
+      const positive=lane.a.id===at,dir=positive?1:-1,base=positive?lane.start:lane.distance-lane.stop
+      const point=(t,side)=>{const along=base+dir*t,x=lane.dx*along-lane.dz*side,z=lane.dz*along+lane.dx*side
+       const h=lane.rise*clamp((along-lane.start)/lane.length)+.09
+       return put([lane.a.x+x*lane.co-h*lane.si,lane.a.y+x*lane.si+h*lane.co,lane.a.z+z])}
+      const a=point(.45,0),b=point(2,0)
+      if([a,b].every(visible)&&Math.hypot(b[0]-a[0],b[1]-a[1])>4){
+       o+='<g data-grade="'+(dh>0?'rise':'fall')+'" data-socket-end="'+id+'">'
+       for(let k=0;k<3;k++){const t=.45+k*.62,w=Math.min(lane.width*.32,1)*(dh>0?1-k*.22:.56+k*.22)
+        o+=line(point(t,-w),point(t,w),ink,4)+line(point(t,-w),point(t,w),cream,1.8)}
+       o+='</g>'
+      }
+     }
     }
    }
    for(const [i,j] of localModel(g,0).gaps){
@@ -216,7 +370,9 @@ export function dial(g,W,H,mobile,status,caption,actions,labels,press,margin=[0,
  }
  o+='</g>'
  if(g.survey&&!pr&&!watch&&!g.anim&&!g.ending)o+=ring(V[0],V[1],15,ink,4)+ring(V[0],V[1],15,ice,2)
- o+=box(0,0,W,low?121:p?127:184,0,'url(#haze)')
+ // A full-width dark wash hid distant landmarks in short landscapes. Back only
+ // the text strip; the task and instrument cards already have their own enamel.
+ if(!p&&!low)o+=box(0,0,W,184,0,'url(#haze)')
  const clock=g.s.water===2&&(sidePath.includes(at)||at==='y')
  const buttons=p?['map']:['undo','overview','map'],gap=p?48:53
  if(!simple||clock)buttons.push('help')
@@ -224,13 +380,19 @@ export function dial(g,W,H,mobile,status,caption,actions,labels,press,margin=[0,
  buttons.push('pause')
  const edge=right-(buttons.length-1)*gap-44
  const title=regions[z]+'  ·  '+names[at]
- const fs=min(low?16:p?17:21,Math.floor((edge-left-4)/title.length))
- o+=line([left,y+26],[left+min(edge-left-9,title.length*fs+12),y+26],gold,.9,'',.66)
- o+=txt(left,y+18,title,fs,cream,'start',true)
+ const narrowTitle=(p||low)&&title.length*15>edge-left-12
+ const shownTitle=narrowTitle?names[at]:title
+ const fs=min(low?16:p?17:21,Math.floor((edge-left-4)/shownTitle.length))
+ if(p||low){
+  const tagW=min(edge-left-6,max(shownTitle.length*fs+22,112))
+  o+='<g data-local-plaque="true">'+box(left-5,y-2,tagW,47,8,ink,.9,gold,.38)+line([left+3,y],[left+22,y],gold,1.8)+'</g>'
+ }
+ o+=line([left,y+26],[left+min(edge-left-9,shownTitle.length*fs+6),y+26],gold,.9,'',.66)
+ o+=txt(left,y+18,shownTitle,fs,cream,'start',true)
  // World Y distinguishes stacked floors even on a vertical or inverted wall.
  const level=round(g.pos.y)
  const sub=g.anim?(g.anim.kind==='hinge'?'重力旋轉中':'機關運轉中'):upName(g.p[at].r)+(watch?'  /  觀察中':g.survey?' · 高度 '+level+' m · '+exits.length+' 個出口':g.persisted===false?'  /  暫存於本頁':g.time-g.savedAt<1.86?'  /  已存檔':'')
- o+=txt(left,y+40,sub,14,watch?ice:gold,'start')
+ o+=txt(left,y+40,sub,min(14,(edge-left-7)/Math.max(1,sub.length)),watch?ice:gold,'start')
  safe('chapter',left-3,y-2,min(edge-left-4,259),46)
  const icons={pause:'M12 9V23M20 9V23',help:'M16 23v1 M11 12a5 5 0 1 1 8 4l-3 2v1 M4 16a12 12 0 1 1 24 0a12 12 0 1 1 -24 0'}
  for(let [j,k] of buttons.entries()){
@@ -250,15 +412,17 @@ export function dial(g,W,H,mobile,status,caption,actions,labels,press,margin=[0,
   const info=!guided?'旅人手記':!ob.stage&&leg?leg.cue:
    (!aim?name+' · 尚未接通':name+(aim.arrived?' · 已抵達':' · '+names[aim.next]))
   const tint=cue?.kind==='blocked'?amber:cue?.kind==='use'?ice:gold
-  o+='<g data-focus="'+(cue?.kind||'detail')+'">'
-  o+=box(left,cy,w,h,9,ink,.94,tint,.64)
-  o+=line([left+9,cy+1],[left+35,cy+1],tint,2.4)
-  const x=left+22,Y=cy+h/2
+  const dock=instrumentRow(g,left,right,cy,w,h,W,H,V,avoid,simple?0:bw)
+  const cardX=dock.x,cardY=dock.y
+  o+='<g data-journal-dock="'+(dock.moved?'clear-witness':'home')+'" data-focus="'+(cue?.kind||'detail')+'">'
+  o+=box(cardX,cardY,w,h,9,ink,.94,tint,.64)
+  o+=line([cardX+9,cardY+1],[cardX+35,cardY+1],tint,2.4)
+  const x=cardX+22,Y=cardY+h/2
   if(inspectMill){
    // The camera may not fit both stations. Keep the pair inside the
    // existing card even when a station is off screen or motion is reduced.
-   o+=txt(left+9,Y+5,'水車',14,ice,'start')+txt(left+w-15,Y+5,'天窗',14,ice,'end')
-   o+=drive([left+56,Y],[left+w-61,Y],millGap,reduced,t)
+   o+=txt(cardX+9,Y+5,'水車',14,ice,'start')+txt(cardX+w-15,Y+5,'天窗',14,ice,'end')
+   o+=drive([cardX+56,Y],[cardX+w-61,Y],millGap,reduced,t)
   }else{
    o+=ring(x,Y,14,tint,1)+ring(x,Y,17,tint,.65,'none',.48)
    if(aim&&!aim.arrived)o+=line([x-3,Y],[x+3,Y],gold,1.5)
@@ -270,26 +434,26 @@ export function dial(g,W,H,mobile,status,caption,actions,labels,press,margin=[0,
    if(cue){
     const limit=Math.max(7,Math.floor((w-108)/14))
     const label=cut(cue.label,limit*2)
-    if(label.length<=limit)o+=txt(left+45,Y+5,label,min(16,Math.floor((w-108)/label.length)),cream,'start')
+    if(label.length<=limit)o+=txt(cardX+45,Y+5,label,min(16,Math.floor((w-108)/label.length)),cream,'start')
     else{
      let split=Math.ceil(label.length/2)
      while(split<limit&&'，。！？、」） ·'.includes(label[split]))split++
-     o+=txt(left+45,Y-3,label.slice(0,split),14,cream,'start')+txt(left+45,Y+14,label.slice(split),14,cream,'start')
+     o+=txt(cardX+45,Y-3,label.slice(0,split),14,cream,'start')+txt(cardX+45,Y+14,label.slice(split),14,cream,'start')
     }
-    o+=line([left+w-57,Y-10],[left+w-57,Y+10],dim,1)
-    o+=txt(left+w-28,Y+5,'手記 ›',14,tint)
+    o+=line([cardX+w-57,Y-10],[cardX+w-57,Y+10],dim,1)
+    o+=txt(cardX+w-28,Y+5,'手記 ›',14,tint)
    }else if(concise){
     const label=leg.next||showWheels?info:content
-    o+=txt(left+46,Y+5,label,min(16,Math.floor((w-59)/label.length)),cream,'start')+txt(left+w-12,Y+5,'›',17,gold)
-   }else o+=txt(left+44,cy+(low?16:19),info,min(13,Math.floor((w-48)/info.length)),ice,'start')+txt(left+44,cy+h-7,content,size,cream,'start')
+    o+=txt(cardX+46,Y+5,label,min(16,Math.floor((w-59)/label.length)),cream,'start')+txt(cardX+w-12,Y+5,'›',17,gold)
+   }else o+=txt(cardX+44,cardY+(low?16:19),info,min(13,Math.floor((w-48)/info.length)),ice,'start')+txt(cardX+44,cardY+h-7,content,size,cream,'start')
   }
   o+='</g>'
-  safe('track',left,cy,w,h)
-  const bx=left+w+6
+  safe('track',cardX,cardY,w,h)
+  const bx=dock.book
   if(simple)safe('guidebook',-140,-80,44,44)
   else{
-   o+=box(bx,cy,bw,h,12,ink,.92,ice,.45)+glyph('journal',bx+17,Y,ice,20)+txt(bx+44,Y+5,'圖鑑',15,cream)
-   safe('guidebook',bx,cy,bw,h)
+   o+=box(bx,cardY,bw,h,12,ink,.92,ice,.45)+glyph('journal',bx+17,Y,ice,20)+txt(bx+44,Y+5,'圖鑑',15,cream)
+   safe('guidebook',bx,cardY,bw,h)
   }
   if(align){
    const n=demands(g.s).filter(([,on])=>on).length
@@ -310,6 +474,15 @@ export function dial(g,W,H,mobile,status,caption,actions,labels,press,margin=[0,
    o+=txt(left,y+122,cut(info,Math.floor((right-left)/14)),14,watch?ice:cream,'start')
   }
  }else for(const id of ['track','guidebook'])safe(id,-140,-80,44,44)
+ // Keep the five courtyard controls usable without encroaching on the
+ // joystick. Compress only the visible lettering, never the hitbox's full
+ // native name, blocking reason, key or index.
+ const courtCopy={
+  移貨架向左:['貨架左移','載重移位','已到左端'],移貨架向右:['貨架右移','載重移位','已到右端'],
+  推入底撐:['推入底撐','改變承重','條件未滿'],收回底撐:['收回底撐','改變承重','條件未滿'],
+  把穿榫轉一刻:['轉穿榫一刻','換一格方向','榫已扣住'],試送穿榫:['試送穿榫','試合榫口','榫口未對']
+ }
+ const roomyCourt=at==='trussLoad'&&actions.length===5&&(p||mobile&&low)&&actions.every(a=>Object.hasOwn(courtCopy,a.label))
  // Four actions must leave the rear exit visible beside the joystick.
  let count=actions.length,bar=p?min(W-128,270):mobile?min(right-left-198,simple&&count>=4?452:520):min(W-240,670)
  let rows=p&&count>=3?2:1,cols=Math.ceil(count/rows)||1
@@ -358,44 +531,70 @@ export function dial(g,W,H,mobile,status,caption,actions,labels,press,margin=[0,
   let maxY=!above&&(text||watch)&&!underScales?capY-(beside||text&&text.length>Math.floor((right-left-34)/(p||low?14:16))?72:52):mobile&&p?obsY-28:bottom-height-33
   let valid=false
   const offsets=g.survey?[-w/2-59,w/2+59,0]:[0,-w-4,w+4]
-  for(let dx of offsets)for(let shift of [0,-47,47,-94,94]){
+  const covers=(a,b,r)=>a+w/2+4>r[0]&&a-w/2-4<r[2]&&b+24>r[1]&&b-24<r[3]
+  const blockedFace=(a,b)=>bore?.bounds.some(r=>covers(a,b,r))
+  // Preserve normal placement; when a label covers a real read face reserve a
+  // clear slot on its right (or left). The same slot owns the 44px tap target.
+  let protect=false
+  const candidates=offsets.flatMap(dx=>[0,-47,47,-94,94].map(dy=>[x+dx,clamp(Y+dy,y+(low?117:144),maxY)]))
+  for(let i=0;i<candidates.length;i++){
+   const [a,b]=candidates[i]
    if(valid)break
-   let a=x+dx,b=clamp(Y+shift,y+(low?117:144),maxY)
    if(instrument&&b<y+188&&a-w/2<left+330)continue
    if(align&&b<y+178&&a-w/2<left+152)continue
    if(showWheels&&b<y+(align?48:0)+(underScales&&text?253:188)&&a-w/2<left+334)continue
    if(b<y+(low?116:135)||a-w/2<left||a+w/2>right||occupied.some(([u,v,r,t])=>Math.abs(u-a)<r+w/2+5&&Math.abs(v-b)<t+23))continue
+   if(blockedFace(a,b)){
+    if(!protect){
+     protect=true
+     const leftEdge=min(...bore.bounds.map(r=>r[0])),rightEdge=max(...bore.bounds.map(r=>r[2]))
+     const pin=loc(id),anchor=visible(pin)?pin[0]:a
+     const rx=max(rightEdge+8,anchor+23)+w/2,lx=min(leftEdge-8,anchor-23)-w/2,by=clamp(b+8,y+(low?117:144),maxY)
+     candidates.splice(i+1,0,[rx,b],[rx,by],[lx,b],[lx,by])
+    }
+    continue
+   }
+   if(protect&&boxes.some(([,xx,yy,ww,hh])=>xx>=0&&covers(a,b,[xx,yy,xx+ww,yy+hh])))continue
    x=a;Y=b;valid=true
   }
   if(!valid||here||pr||recent?.id==='c'&&Y>capY-108){safe('pin_'+id,-150,-70,68,44);continue}
   occupied.push([x,Y,w/2,22])
   const a=loc(id)
-  if(visible(a)&&Math.hypot(x-a[0],Y-a[1])<202){
-   o+=line([x,Y],a,c,1.2,'',.86)+ring(a[0],a[1],4,c,1.5,ink)
+  if(visible(a)&&(protect||Math.hypot(x-a[0],Y-a[1])<202)){
+   const mark=line([x,Y],a,c,1.2,'',.86)+ring(a[0],a[1],4,c,1.5,ink)
+   o+=bore?'<g data-pin-leader="'+id+'" mask="url(#bore-leader)">'+mark+'</g>':mark
   }
+  if(bore)o+='<g data-world-pin="'+id+'" data-cleared="'+protect+'">' 
   o+=box(x-w/2,Y-16,w,32,14,ghost?'#10252f':ink,.86,c,.36)
   if(fork&&id==='o')o+=ring(x-w/2+11,Y,4,c,1.4)+ring(x-w/2+16,Y,4,c,1.4)
   else if(device)o+=symbol(x-w/2+13,Y,c,5)
   o+=txt(x+(device?7:0),Y+5,label,size,c)
+  if(bore)o+='</g>'
   safe('pin_'+id,x-w/2,Y-22,w,44)
  }
  for(let [j,a] of actions.entries()){
-  let x=start+(width+7)*(j%cols),Y=bottom-(rows-Math.floor(j/cols))*(height+6)+6
+  const row=Math.floor(j/cols),inRow=roomyCourt&&p?Math.min(cols,count-row*cols):cols
+  const cardW=inRow===cols?width:Math.floor(((width+7)*cols-7-(inRow-1)*7)/inRow)
+  let x=start+(cardW+7)*(j%cols),Y=bottom-(rows-row)*(height+6)+6
   let active=press===j,bright=guided&&!a.blocked&&a.index!==undefined&&a.index===ob.index&&!g.route.length
   if(!bright&&!a.blocked&&!a.quiet&&!intro(g)&&actions.filter(a=>!a.blocked).length===1)bright=true
   let c=bright?ink:a.blocked?'#b7c3ca':cream
   o+='<g data-primary="'+bright+'">'
-  o+=box(x,Y,width,height,12,bright?gold:active?'#296376':ink,.95,a.blocked?dim:gold,a.blocked?.2:.54)
-  if(bright)o+=symbol(x+10,Y+10,ink,4)
-  if(a.blocked)o+=ring(x+10,Y+10,5,dim,1.4)+line([x+7,Y+13],[x+13,Y+7],dim,1.6)
-  if(active)o+=box(x+3,Y+3,width-6,height-6,9,'none',0,bright?ink:ice,1)
+  o+=box(x,Y,cardW,height,12,bright?gold:active?'#296376':ink,.95,a.blocked?dim:gold,a.blocked?.2:.54)
+  const dot=roomyCourt?7:10,r=roomyCourt?3:5,cross=roomyCourt?2:3
+  if(bright)o+=symbol(x+dot,Y+dot,ink,roomyCourt?3:4)
+  if(a.blocked)o+=ring(x+dot,Y+dot,r,dim,roomyCourt?1.1:1.4)+line([x+dot-cross,Y+dot+cross],[x+dot+cross,Y+dot-cross],dim,roomyCourt?1.25:1.6)
+  if(active)o+=box(x+3,Y+3,cardW-6,height-6,9,'none',0,bright?ink:ice,1)
   let extra=a.key&&!mobile?16:0
   if(extra){o+=ring(x+23,Y+height/2,13,bright?ink:gold,1)+txt(x+23,Y+height/2+5,a.key,15,c)}
-  const X=x+width/2+extra
-  o+=txt(X,Y+height/2+(a.short?-2:6),a.label,min(p||low?15:17,Math.floor((width-extra*2-5)/a.label.length)),c)
-  if(a.short)o+=txt(X,Y+height/2+16,a.short,min(13,Math.floor((width-extra*2-6)/a.short.length)),bright?ink:a.blocked?'#ffb7a5':ice)
+  const X=x+cardW/2+extra,copy=roomyCourt?courtCopy[a.label]:null
+  const label=copy?copy[0]:a.label
+  const blockedCopy=a.label==='試送穿榫'&&a.blocked?.includes('喉底')?'榫已扣住':copy?.[2]
+  const note=copy?(a.blocked?blockedCopy:copy[1]):a.short
+  o+=txt(X,Y+height/2+(note?-2:6),label,min(p||low?15:17,Math.floor((cardW-extra*2-5)/label.length)),c)
+  if(note)o+=txt(X,Y+height/2+16,note,min(13,Math.floor((cardW-extra*2-6)/note.length)),bright?ink:a.blocked?'#ffb7a5':ice)
   o+='</g>'
-  safe('act'+j,x,Y,width,height)
+  safe('act'+j,x,Y,cardW,height)
  }
  if(g.anim){
   const {socket,rack,observatory}=g.city.workshop

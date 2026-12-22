@@ -44,7 +44,7 @@ export function traveler(live=false){
   })
   halo(hood,0,.07,0,1.44,0xff791e,.29)
  }
- return {root,update(t,dt,speed,wind,distance=0,look=0){
+ return {root,signalHand:arms[1],ropeHands:arms,update(t,dt,speed,wind,distance=0,look=0,signal=0){
  phase+=dt*speed*11.48;
  let sway=sin(phase),breath=sin(t*2.47);
  body.position.y=.014+.014*breath+speed*(.061*abs(sway)+.014);
@@ -82,6 +82,7 @@ export function traveler(live=false){
    arms[i].rotation.z=s*(.16+.13*stance+.72*wind)
   }
  }
+ if(live&&signal){arms[1].rotation.x+=1.85*signal;arms[1].rotation.z+=.41*signal;hood.rotation.x-=.13*signal}
  tailparts.forEach((p,i)=>{
  p.rotation.x=i===0?.51-.56*speed-.38*wind+.09*breath:.102*sin(t*4.2-i*.83)-.027;
  p.rotation.y=i===0?-.25+.14*cos(t*1.7):.09*sin(t*3.8-i*.57)+.044*wind;

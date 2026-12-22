@@ -1,4 +1,5 @@
 import {flow} from './instrument.js'
+import {watchGesture} from './signals.js'
 import {doorway,drumPortals} from './portals.js'
 // Regional masonry, suspended orchards, a barrel organ, glass vaults and the dawn sail.
 // All positions are in the same coordinate system as the docking model.
@@ -141,9 +142,16 @@ export function living({root,nodes,events,drum,sail,hframe}){
   let b=new Batch()
   for(let j=0;j<13;j++){
    let height=18+6*cos(j*.76),x=d*(33+6*cos(j*.46)),z=-30-3.43*j
+   // These three real pipe ranks straddle the new hollow-shaft bridge at
+   // z=-60, floor y=10. Drop the entire assemblies, not just their visual
+   // caps or the camera-facing walls. The tallest rim is below the soffit.
+   const ceiling=[7.15,6.50,7.38],high=Math.max(height-1.50,height-2+.545,-3+(17+j%4)*.5);
+   const drop=d===1&&j>=8&&j<=10?Math.min(0,ceiling[j-8]-high):0;
+   b.save(0,drop,0);
    b.cyl(j%2?bronze:ox,x,-13,z,1.62,2*height+23,10)
    for(let k=0;k<5;k++)b.cyl(k===4?gold:iron,x,height-2-8*k,z,1.83,1.09,12)
    b.box(light,x-d*1.57,-3,z,.12,17+j%4,.16)
+   b.restore()
   }
   place(b,d>0?12:-18,0,0)
   for(let j=0;j<4;j++){
@@ -209,7 +217,14 @@ export function living({root,nodes,events,drum,sail,hframe}){
    b.box(gold,4.8,11.2,z,.15,.27,9.26)
   }
   b.restore()
-  if(i===3)drumPortals(b)
+  if(i===3){
+   drumPortals(b)
+   // The swinging counterweight's cabin sweeps past the lower side of
+   // this lancet. In drum coordinates all old coat hits were at x=10.8–
+   // 11.11, y=5.00–5.34, z=12.70–12.97. Continue the same opening
+   // narrowly down to the moving cabin, rather than hiding the glazing.
+   doorway(b,[9.38,3.58,11.48],[12.38,5.52,13.78])
+  }
   place(b,0,0,0,drum)
  }
  for(let d of sides){
@@ -221,7 +236,10 @@ export function living({root,nodes,events,drum,sail,hframe}){
    // East lancet: local +X runs along world +Z. The inverted bridge
    // lies at local Y=21; the arch below it needs the same clearance.
    if(d===1&&j===1)doorway(b,[-.1,18.42,-2.2],[4.1,22.1,2.2])
-   let a=place(b,-48+d*21,-7,-112+12*j);a.rotation.y=-d*H
+   // The eastern end lancet is scenery, not the actual swinging garden
+   // drum. Set the whole glazed frame back from the swept h landing.
+   const setback=d===1&&j===0?9:0
+   let a=place(b,-48+d*21,-7,-112+12*j-setback);a.rotation.y=-d*H
   }
  }
  for(let j=0;j<5;j++){
@@ -229,6 +247,10 @@ export function living({root,nodes,events,drum,sail,hframe}){
   b.save(0,0,0,H);b.rim(plum,0,0,0,22,.93,2.7,42,0,PI)
   b.rim(gold,0,0,0,21.04,.14,2.8,42,0,PI);b.restore()
   if(j===1)doorway(b,[-1.58,-24,-.6],[2.1,-19,4.6])
+  // After the garden has turned, this static end of the nearby arcade
+  // was still in the shoulder of the west-south walking rim. Relieve
+  // only its lower east socket, following the existing cut-window rule.
+  if(j===0)doorway(b,[-.20,-24,-1.6],[11.3,-18.26,1.6])
   let q=place(b,-48,13,-112+j*12);q.rotation.z=H
  }
  let veil=new Batch()
@@ -241,7 +263,10 @@ export function living({root,nodes,events,drum,sail,hframe}){
   let b=new Batch()
   b.box(plum,0,0,0,.36,.29,31)
   for(let i=0;i<9;i++)b.box(gold,0,0,-14+i*3.53,.56,.57,.22)
-  let a=place(b,d*2.11,9.53,12,drum)
+  // The running guides mount on the outer crown. They do not ride
+  // through the traveller on the 2nd inner turn or on the outward exit.
+  let a=place(b,d*2.11,10.71,12,drum)
+  a.name=d<0?'house-outboard-guide-left':'house-outboard-guide-right'
   events.push(s=>a.rotation.y=-d*.155*smooth(s.hook-1))
  }
  // Lantern ribs fold out along the same arcade the player glimpsed from below.
@@ -328,7 +353,7 @@ export function lanterns(nodes){
  // The keeper takes the left baluster's place. The pivot is the
  // shoulder. Keep the handle beneath the hand as the lantern is lifted.
  const keeper=group(nodes.end,-2.43,.11,0)
- keeper.rotation.y=.36
+ keeper.rotation.y=.71
  const mantle=new Batch().cyl(ink,0,.55,0,.52,1,14,.27)
   .cyl(teal,0,.76,0,.49,.93,14,.27).cyl(gold,0,.3,0,.51,.047,12)
   .ball(teal,0,1.46,0,.36,.41,.34,14)
@@ -341,6 +366,30 @@ export function lanterns(nodes){
   .box(brass,.56,0,0,.09,.21,.23).ball(ink,.68,0,0,.124,.12,.12,8).bake(arm)
  const dusk=lamp(arm,.68,-.79,0)
  dusk.pivot.scale.setScalar(.63)
+ // A blue linen bow on a repaired bronze plate. The same split tails
+ // hang from the keeper's handle. No tag/marker or collision is added.
+ const linen=0x237eae,edge=0x62bdce
+ function knot(to,x,y,z,k){
+  const b=new Batch()
+  for(const sign of [-1,1]){
+   b.save(sign*.12,.045,0,0,0,-sign*.54).hoop(linen,0,0,0,.135,.045,0,0,12).restore()
+   b.save(sign*.062,-.035,0,0,0,sign*.24).box(linen,0,-.125,0,.091,.26,.049)
+    .box(edge,-.024,-.115,.026,.011,.22,.012).restore()
+  }
+  b.ball(linen,0,.021,.025,.096,.088,.074,8)
+  const m=b.bake(to,x,y,z);m.scale.setScalar(k);return m
+ }
+ knot(arm,.65,-.09,.1,.71)
+ const mending=group(nodes.o,1.49,.145,-.59)
+ mending.rotation.y=-.35
+ const plate=new Batch().box(0x805039,0,.027,0,.76,.083,1.35)
+  .box(0xbd8053,0,.08,-.035,.63,.043,1.16)
+ for(const x of [-.236,.236])for(const z of [-.43,.43])plate.cyl(gold,x,.119,z,.050,.031,8)
+ plate.bake(mending)
+ // The pin and knot stand proud of the broad plate, readable edge-on.
+ new Batch().box(brass,0,.18,-.34,.22,.25,.18).bake(mending)
+ knot(mending,0,.36,-.24,1.22)
+ let handLamp
  const steps=new Batch()
  for(let i=0;i<6;i++){
   const d=i%2?1:-1
@@ -387,13 +436,28 @@ export function lanterns(nodes){
   home.lens.visible=!!s.link
   echo.pivot.visible=east.lens.visible=!!s.shutter
   keeper.visible=dusk.lens.visible=dawn.lens.visible=!!s.final
-  const elapsed=g.prefs.reduce?0:g.ending
-  const wave=pair(elapsed,1.6)
+  const gesture=watchGesture(g)
+  // The start/end post is a fixture; the travelling light really belongs
+  // to the protagonist's hand and follows the arm while walking or rolling.
+  if(!handLamp&&g.pilot?.signalHand){
+   handLamp=lamp(g.pilot.signalHand,0,0,0)
+   handLamp.pivot.scale.setScalar(.43)
+   handLamp.pivot.name='journey.handlantern'
+  }
+  if(handLamp){
+   // Position the *handle* at the palm, not the base of the cage.
+   handLamp.pivot.quaternion.copy(g.pilot.signalHand.quaternion).invert()
+   const down=v(0,-1.14*.43,0).applyQuaternion(handLamp.pivot.quaternion)
+   handLamp.pivot.position.set(down.x,-.42+down.y,down.z-.035)
+   shine(handLamp,gesture.hand)
+  }
+  mending.visible=!!(s.roll||s.claw||g.anim?.kind==='hinge'&&g.anim.fraction>.5)
+  const wave=gesture.keeper
   shine(home,cue==='home'?pulse:0)
   shine(east,cue==='window'?pulse:0)
   shine(echo,cue==='window'?pulse:0)
   shine(dusk,wave)
-  shine(dawn,pair(elapsed-3.4,1.6))
+  shine(dawn,0)
   arm.rotation.z=.34+wave*.86
   dusk.pivot.rotation.z=-arm.rotation.z
   dusk.pivot.position.set(.68-.79*sin(arm.rotation.z),-.79*cos(arm.rotation.z),0)

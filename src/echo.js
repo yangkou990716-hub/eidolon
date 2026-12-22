@@ -96,6 +96,22 @@ export function coupling(kind,pan,d){
  if(kind==='leaf')sand(1730,1.7,.097,.31,.53);
  if(kind==='screw'||kind==='lift')bell(rate*2,d-.15,.064)
 }
+// A small travelling lamp has a short, dry latch. Across the gap the
+// keeper's heavier bronze latch answers in a lower register, two taps with
+// the same interval. Both sounds follow the actual gesture, not a loop.
+export function lampClick(far=false){
+ if(!ac||muted)return
+ const f=far?392:587.33
+ tone(f,0,far?.039:.05,far?.84:.30,.01,.985,far?.83:.16)
+ tone(f*2.73,.009,.016,.19,.011,.96,.23)
+ sand(f*2.5,.105,.043,0,.012,2.1)
+}
+export function seamSound(){
+ if(!ac||muted)return
+ // Cloth slipping down over new metal, not an extra bell for the puzzle.
+ sand(1160,.30,.044,0,.075,1.26)
+ tone(349.23,.11,.038,.35,.016,.957,.28)
+}
 export function memory(i){
  let f=[220,164.81,185,261.63,146.83][i];
  [1,1.5,2,2.5,3].forEach((k,j)=>bell(f*k,.34*j,.077-j*.009))

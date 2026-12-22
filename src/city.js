@@ -138,30 +138,43 @@ function platform(root,base,l,n,i,wheels){
  base.rim(teal,0,0,0,unit*.47,.27,.31,16,H,PI,.007);
  base.restore()
  }
- shelf(b,2.19*s,0,0,2.39,2.4,-s*H,true);
- b.save(2.4*s,1.36,0,0,s*H);
- b.box(teal,0,0,0,2.35,2.47,.1).hoop(gold,0,0,.09,.8,.054,0,0,32).hoop(brass,0,0,.09,.65,.021,0,0,28);
- b.box(gold,0,0,.1,.52,.52,.16,0,PI/4);
- for(let u of sides)b.box(brass,0,1.06*u,.09,2.31,.06,.09).box(brass,u*1.07,0,.09,.04,2.29,.09);
- b.restore();
- for(let a of sides){pillar(b,2.11*s,0,1.37*a,.185,3.07);finial(b,s*2.11,3.07,1.37*a,.73)}
- b.box(slate,s*2.17,2.97,0,.89,.17,3.29).box(gold,s*2.17,3.08,0,.92,.084,3.29);
+ // Keep this physical cabinet out of the open port. The two book galleries
+ // face diagonally across the slide; the original runner, stop and drive stay put.
+ const rad=4.72,ay=-Math.PI/4;
+ const bay=group(g,s*rad*.70710678,0,s*rad*.70710678);
+ bay.rotation.y=ay;const cabinet=new Batch();
+ const rear=new Batch().save(0,0,0,0,ay);
+ rear.box(ink,s*(rad-1.73),-.55,0,4.08,.26,.58)
+   .box(brass,s*(rad-.14),-.22,0,.98,.48,1.83)
+   .box(slate,s*(rad-1.61),-1.06,0,3.59,.18,.27,0,s*.38).restore().bake(g);
+ cabinet.save(-2.19*s,0,0);
+ shelf(cabinet,2.19*s,0,0,2.39,2.4,-s*H,true);
+ cabinet.save(2.4*s,1.36,0,0,s*H);
+ cabinet.box(teal,0,0,0,2.35,2.47,.1).hoop(gold,0,0,.09,.8,.054,0,0,32).hoop(brass,0,0,.09,.65,.021,0,0,28);
+ cabinet.box(gold,0,0,.1,.52,.52,.16,0,PI/4);
+ for(let u of sides)cabinet.box(brass,0,1.06*u,.09,2.31,.06,.09).box(brass,u*1.07,0,.09,.04,2.29,.09);
+ cabinet.restore();
+ for(let a of sides){pillar(cabinet,2.11*s,0,1.37*a,.185,3.07);finial(cabinet,s*2.11,3.07,1.37*a,.73)}
+ cabinet.box(slate,s*2.17,2.97,0,.89,.17,3.29).box(gold,s*2.17,3.08,0,.92,.084,3.29);
+ cabinet.restore();build(cabinet,bay);
  let ribs=new Batch();for(let z of [-1.34,1.34])ribs.box(brass,-s*.61,.24,z,1.45,.087,.1,0,-s*.34).box(gold,-s*1.33,.49,z,.17,.17,.17,0,PI/4);
  ribs.box(teal,-.61*s,.22,0,1.32,.09,2.56,0,-s*.34);
- let m=build(ribs,g,2.14*s,3.12,0);parts.push((t,q,spin)=>m.rotation.z=-s*(.32+.73*spin))
+ let m=build(ribs,bay,-.05*s,3.12,0);parts.push((t,q,spin)=>m.rotation.z=-s*(.32+.73*spin))
  }
  base.restore()
  }else if(k==='wheel'){
  // An offset pivot below the axle keeps the passenger cabin upright by counter-rotation.
  let m=group(root,n.x*unit,n.y*floor,n.z*unit),a=new Batch();wheels.push(m);
- a.save(0,0,0,-H);a.rim(ivory,0,0,0,11.1,.97,.91,64,0,TAU,.006);
- a.rim(brass,0,0,0,11.17,.18,1.14,64);a.rim(gold,0,0,0,10.12,.12,1.03,64);
- ticks(a,11.77,0,64,slate,.37,.74,.73);
+ // The upright cabin and its reversed-gravity hood/coat sweep an annulus, not a point.
+ a.save(0,0,0,-H);a.rim(ivory,0,0,0,12.47,.97,.91,64,0,TAU,.006);
+ a.rim(brass,0,0,0,12.54,.18,1.14,64);a.rim(gold,0,0,0,11.49,.12,1.03,64);
+ ticks(a,13.14,0,64,slate,.37,.74,.73);
  radial(12,(angle,k)=>{
  a.save(0,0,0,0,angle);
- a.box(gold,0,0,10.5,.26,1.31,.32,PI/4);
- a.rim(k%3?brass:light,0,0,9.41,.53,.092,.38,16);
- if(k%3===0)a.box(slate,0,0,11.04,.67,1.19,1.54);
+ a.box(gold,0,0,11.87,.26,1.31,.32,PI/4);
+ // Recess the twelve relief bosses in the wheel tyre, not the inverted riding envelope.
+ a.rim(k%3?brass:light,0,.53,12.00,.44,.092,.19,16);
+ if(k%3===0)a.box(slate,0,0,12.41,.67,1.19,1.54);
  a.restore()
  });
  a.restore();
@@ -169,12 +182,20 @@ function platform(root,base,l,n,i,wheels){
  let r=new Batch();rose(r,3.29);let rosette=build(r,m);
  let saddle=new Batch();
  for(let s of sides){
- saddle.box(brass,s*2.48,0,0,.16,3.36,.32);
- saddle.cyl(old,2.48*s,1.77,0,.32,.52,8,.09);saddle.ball(light,2.48*s,2.22,0,.11)
+ // Relieve the walk port at axle height. The upper yoke still bears back
+   // on the original axle line through a cranked under-deck support.
+   saddle.box(brass,s*2.94,0,s*1.94,.16,3.36,.32)
+    .box(slate,s*2.94,-1.44,s*.97,.31,.31,2.23)
+    .box(brass,s*2.70,-1.44,0,.66,.24,.36);
+ saddle.cyl(old,2.94*s,1.77,1.94*s,.32,.52,8,.09);saddle.ball(light,2.94*s,2.22,1.94*s,.11)
  }
  saddle.box(slate,0,-1.39,0,5.31,.43,.67);saddle.box(gold,0,-1.63,0,5.55,.083,.74);build(saddle,g);
  for(let s of sides){
- let bearing=group(m);let track=new Batch().box(brass,s*2.42,-8.71,0,.31,3.37,.33).box(slate,s*2.42,-9.49,0,.49,1.12,.59).ball(gold,s*2.42,-7.15,0,.36,.36,.36,10);
+ let bearing=group(m);let track=new Batch(); const z=s*3.21;
+ // The rods flank the berth; their cross-ties meet the tyre behind the shoe.
+ track.box(brass,s*2.67,-9.32,z,.31,4.58,.33).box(slate,s*2.67,-10.96,z,.49,1.12,.49)
+  .ball(gold,s*2.67,-7.15,z,.27,.27,.27,10)
+  .box(slate,s*2.67,-11.59,z*.5,.33,.35,Math.abs(z)+.28);
  build(track,bearing);
  parts.push((t,q)=>bearing.rotation.z=q*H)
  }
@@ -228,25 +249,41 @@ function platform(root,base,l,n,i,wheels){
  }else if(k==='echo'){
  let star=new Batch();star.hoop(gold,0,0,0,.82,.041,0).hoop(brass,0,0,0,.71,.036,0,H);
  for(let s of sides)star.save(0,0,0,0,0,s<0?PI:0).cyl(light,0,.29,0,.28,.58,5,.01).restore();
- let m=build(star,g,0,1.52,0);halo(m,0,0,0,5);
- parts.push((t,q,spin,w,found)=>{m.visible=!found;m.rotation.y=t;m.position.y=1.56+sin(t*2)*.17})
+ let m=build(star,g,0,2.99,0);halo(m,0,0,0,5);
+ parts.push((t,q,spin,w,found)=>{m.visible=!found;m.rotation.y=t;m.position.y=2.99+sin(t*2)*.11})
  }
  if(target){
- arch(b,0,3.62,-1.42,2.26,3.62,.61,.91);
- for(let s of sides)finial(b,s*1.87,4.77,-1.42,1.43);
- b.hoop(brass,0,2.44,-1.94,3.34,.147,0).hoop(gold,0,2.44,-1.94,3.57,.047,0);
+ // A true framed portal outside the free forecourt. The final stair passes
+ // *between* the open stone jambs, not through an ornamental brass circle.
+ arch(b,0,3.62,-2.42,3.59,3.62,.61,.91);
+ for(let s of sides)finial(b,s*3.22,4.77,-2.42,1.43);
+ b.save(0,3.62,-2.91,-H).rim(brass,0,0,0,3.78,.15,.15,36,-H,PI)
+  .rim(gold,0,0,0,3.96,.055,.15,36,-H,PI).restore();
+ for(let h of sides){b.box(slate,h*2.81,-.41,-2.02,2.12,.39,.83,h*.51)
+  .box(brass,h*3.29,-.17,-2.42,.92,.27,.94);}
+ b.box(ink,0,3.72,-2.44,7.18,.29,.44).box(brass,0,3.56,-2.44,6.91,.10,.34);
  for(let s of sides){
  let door=new Batch().box(teal,s*.797,1.8,0,1.59,3.55,.22).box(brass,s*.086,1.8,.16,.087,3.5,.13);
  door.save(0,1.9,.19,-H).rim(gold,0,0,0,1.18,.091,.14,24,s>0?0:PI,PI);door.restore();
- let m=build(door,g,0,0,-1.45);parts.push((t,q,spin,w,f,unlocked)=>m.position.x=s*unlocked*1.59)
+ let m=build(door,g,0,0,-2.42);parts.push((t,q,spin,w,f,unlocked)=>m.position.x=s*unlocked*2.64)
  }
- let lamp=halo(g,0,5.8,-1.13,5);b.ball(light,0,5.8,-1.14,.228);
+ let lamp=halo(g,0,6.29,-2.12,5);b.ball(light,0,6.29,-2.14,.228);
  parts.push((t,q,spin,w,f,unlocked)=>lamp.material.opacity=.2+unlocked*.7)
  }else if(!i){
- for(let s of sides){b.cyl(pearl,s*2,.57,1.31,.32,1.14,8,.25);finial(b,s*2,1.14,1.31,1.12)}
+ for(let s of sides){
+   // The finial overhangs the old collision radius. Seat the entire lamp on
+   // a corner bracket, never in the reachable hub or its cardinal links.
+   const a=Math.atan2(2.00,2.55*s),r=Math.hypot(2,2.55);
+   b.save(0,0,0,0,-a).box(ink,r-.54,-.39,0,1.60,.24,.50)
+    .box(brass,r,-.15,0,.69,.34,.67).restore();
+   b.cyl(pearl,s*2.55,.57,2,.32,1.14,8,.25);finial(b,s*2.55,1.14,2,1.12)}
  }
  if(l.water&&!moving&&k!=='echo'){
- for(let s of sides){cypress(b,1.68*s,0,0,3.15);vine(b,s*2.57,0,0,26)}
+ for(let s of sides){
+   const x=2.55*s,z=-2.44*s,a=Math.atan2(z,x),r=Math.hypot(x,z);
+   b.save(0,0,0,0,-a).box(slate,r-.65,-.58,0,1.98,.32,.73)
+    .cyl(teal,r,-.24,0,.63,.49,12).restore();
+   cypress(b,x,0,z,3.15);vine(b,x,-.08,z+.55*s,26)}
  wet.cyl(blue,0,.076,0,1.32,.046,32).box(blue,0,.08,target?1.25:-1.25,.53,.046,2.51);
  for(let s of sides)for(let j=0;j<3;j++){
  let stream=new Batch().box(j%2?0x86cbd0:blue,2.54*s,-17,(j-1)*.38,.12,33.8,.367);
@@ -298,7 +335,7 @@ function sunstairs(root,end){
  for(let w of [-1,1])b.box(brass,-1.77*s+1.62*w,.21,0,.15,.16,1.82,0,0,.16);
  b.box(gold,-1.77*s,.24,0,.17,.11,1.83,0,0,.175);
  b.save(0,0,0,H).cyl(brass,0,0,0,.25,1.8,12);b.restore();build(b,m);
- let anchor=build(new Batch().cyl(old,0,-6.6,0,.37,13,8,.55).cyl(slate,0,0,0,.64,1.37,12).cyl(gold,0,.56,0,.66,.14,12).ball(light,0,1.13,0,.28),stairs,2.09*s,0,m.position.z);
+ let anchor=build(new Batch().box(slate,-.61*s,-.73,0,1.65,.30,.44).box(brass,-.27*s,-1.03,0,.73,.20,.31,0,-s*.56).cyl(old,0,-6.6,0,.37,13,8,.55).cyl(slate,0,0,0,.64,1.37,12).cyl(gold,0,.56,0,.66,.14,12).ball(light,0,1.13,0,.28),stairs,2.98*s,0,m.position.z);
  let crown=build(new Batch().cyl(ivory,0,3.3,0,.57,6.6,8,.37).cyl(gold,0,6.7,0,.54,.23,8).cyl(teal,0,8.9,0,.51,4.4,8,.01),anchor);
  leaves.push({m,s,anchor,crown})
  }

@@ -1,24 +1,25 @@
-import {runFrames} from './frame.js'
+import {isEchoNotch,echoNotchMeasure} from './echo-notch-rules.js'
+import {isEchoWell,echoWellText} from './echo-well-rules.js'
+import {bindView,bindStick,onScreenTurn,bindHeldObservationPin,bindSecondaryButton} from './touchInput.js'
+import {framePulse,runFrames} from './frame.js'
 import {canRecord,recordPartner,playPartner,cancelPartner,partnerText} from './partner.js'
-import {mapState,mapView,chartAction,chartClick,glyph} from './chart.js'
-import {intro,keep,goal,directions,relationships,forecast,compactHUD,atLanding,narrowHUD} from './navigation.js'
+import {mapState,mapView,chartAction,chartClick,glyph,surfaceGrade} from './chart.js'
+import {intro,keep,goal,directions,relationships,forecast,plan,localModel,compactHUD,atLanding,narrowHUD} from './navigation.js'
 import {journal} from './handbook.js'
 import {outcome,sunrise,lastAction,readings} from './guide.js'
-import {knownSignals} from './signals.js'
-import {normalize} from './migration.js'
-import {dial} from './overlay.js'
+import {parseJourney,SAVE_LIMIT} from './savegame.js'
+import {dial,fieldLane} from './overlay.js'
 import {sightView} from './sightView.js'
 import {beginSight,steerSight} from './sighting.js'
 import {T,v,cam,ren,shadows,clamp,H} from './world.js'
 import {Passage} from './passage.js'
-import {sidePath,measure,names,zones,regions,titles,milestone,clues,flow,area,options,demands,initial,workshop,search} from './instrument.js'
+import {sidePath,measure,names,zones,regions,titles,milestone,clues,flow,area,options,demands,initial,search} from './instrument.js'
 import * as sound from './echo.js'
 const $=id=>document.getElementById(id),small=()=>innerWidth<760||matchMedia('(pointer: coarse)').matches
 let lastState,margin=[0,0,0,0],lastSvg,readout=[],press=-1
 let stamp=0,quality=0,scale=ren.soft?.65:1,paused=false,hidden=false,counter=0,changed='',hint=0,reportKey='',epoch=0
-let last=performance.now(),next=last,frames=0
-const timings=[]
-let lastQuality=0
+let last=performance.now()
+const timings=[],pulse=framePulse()
 try{quality=clamp(parseInt(localStorage.getItem('eidolon.living.quality'))||0,0,2)}catch{}
 let notice=null
 function say(text,sec=4,kind='notice'){
@@ -26,7 +27,7 @@ function say(text,sec=4,kind='notice'){
  $('caption').textContent=text;$('caption').style.opacity=text?1:0;stamp=g.time+sec
 }
 const g=new Passage(say)
-let sheet=null,hold=null,tabDown=false,returnPage=null
+let sheet=null,hold=null,tabDown=false,returnPage=null,inputGeneration=0,menuTrigger=null
 const fingers=new Map(),pane=$('mapPane')
 function redraw(){
  if(!sheet)return
@@ -61,6 +62,24 @@ function mapCommand(id){
  if(!sheet)return
  let before={...sheet},r=chartAction(g,sheet,id)
  if(r==='close'){closeMap();return}
+ if(r==='field-mark'){
+  const target=sheet.selected,gap=localModel(g,0).gaps.some(([a,b])=>a===g.at&&b===target||b===g.at&&a===target)
+  if(!target||target===g.at||!g.p[target]||!sheet.known?.has(target)&&!gap)return
+  // Calculate exactly one physical departure. A blocked destination cannot
+  // give the player a beacon on an unsupported span or reveal its name.
+  const trip=plan(g,target),next=trip.route[1]||(!trip.ok&&trip.gap?.[0]===g.at?trip.gap[1]:null)
+  if(!next||!g.p[next])return
+  const isGap=!trip.route[1],known=sheet.known.has(next),look=g.aimExit
+  sheet.back=null;closeMap()
+  const here=g.p[g.at],there=g.p[next],floor=g.ground[g.at]
+  const stacked=Math.hypot((there.x-here.x)*floor.co+(there.y-here.y)*floor.si,there.z-here.z)<.02
+  const approach=fieldLane(g,next,isGap)
+  if(approach||!stacked){g.faceTo(approach?.to||next);g.aimExit=look}
+  g.fieldMark={state:g.s,at:g.at,id:next,gap:isGap,stacked,until:g.time+6}
+  const levels=surfaceGrade(g.pos,there,floor),grade=levels.differ?levels.walk+'；'+levels.absolute:levels.flat?'同高':levels.walk
+  say(approach?.mode==='junction'?'先沿腳下橋面到'+names[g.at]+'，再從臺面辨認接點。':stacked?(isGap?'同一落點的另一層；這裡沒有直達橋。':'接點就在這一帶的另一層 · '+grade+'。'):isGap?'近岸雙槓：眼前沒有接通的橋。':'朝向第一段：'+(known?names[next]:'前方平台')+' · '+grade+'。',5)
+  return
+ }
  if(!sheet.preview&&sheet.selected&&sheet.selected!==before.selected&&!area(g.edges,g.at).has(sheet.selected))g.note('miss')
  if(!g.prefs.reduce&&['home','me','obj','focus','floor','plus','minus'].includes(id)){
   const pose=state=>Object.fromEntries(['dx','dy','zoom','yaw','pitch','floor'].map(k=>[k,state[k]]))
@@ -106,6 +125,7 @@ pane.onpointermove=e=>{
  if(!p.drag&&Math.hypot(x-p.x0,y-p.y0)<6)return
  const dx=x-p.x,dy=y-p.y
  p.x=x;p.y=y;p.drag=true;sheet.transition=null
+ if(sheet.nearby||sheet.districts)return
  if(before){
   const next=two()
   zoomAt(before,next,next[2]/before[2])
@@ -128,9 +148,14 @@ function finishPointer(e,cancelled){
 }
 pane.onpointerup=e=>finishPointer(e,false)
 pane.onpointercancel=e=>finishPointer(e,true)
+// The map closes on pointerup. On touch the browser can then deliver a compatibility
+// click to the newly exposed Pause underneath. Consume only that map-owned touchend;
+// a fresh touch, screen-reader click or keyboard press still works immediately.
+pane.addEventListener('touchend',e=>{if(pane.hidden&&e.cancelable)e.preventDefault()},{passive:false})
 pane.onlostpointercapture=e=>{if(e.target===pane)finishPointer(e,true)}
 pane.onwheel=e=>{
  e.preventDefault()
+ if(sheet?.nearby||sheet?.districts)return
  if(sheet){
   sheet.transition=null
   const focus=[e.clientX,e.clientY]
@@ -138,8 +163,27 @@ pane.onwheel=e=>{
  }
 }
 pane.oncontextmenu=e=>e.preventDefault()
+// Separate keyboard ownership from touch/mouse. Build the target ring from the
+// actually painted hit boxes, not visited ids or old off-screen positions.
+let pinKeys=null
+function leavePinKeys(){
+ const k=pinKeys;pinKeys=null
+ if(k&&document.hasFocus()&&document.activeElement?.closest?.('#pins'))(k.back?.isConnected&&k.back!==document.body?k.back:$('observe')).focus({preventScroll:true})
+}
+function keyPinFrame(boxes){
+ if(!pinKeys)return
+ const options=boxes.flatMap(([key,x,y,w,h])=>{
+  if(!key.startsWith('pin_')||x+w<=0||y+h<=0||x>=innerWidth||y>=innerHeight||w<1||h<1)return []
+  const id=key.slice(4),el=tags[id];return !el||el.hidden?[]:[{el,x,y,rank:id===g.at?2:el.classList.contains('reach')?0:1}]
+ }).sort((a,b)=>a.rank-b.rank||a.x-b.x||a.y-b.y)
+ pinKeys.items=options.map(o=>o.el)
+ if(!pinKeys.items.includes(document.activeElement)){
+  const to=pinKeys.items[0]||$('observe');if(document.activeElement!==to)to.focus({preventScroll:true})
+ }
+}
 function observe(on){
  g.observe=!!on&&!g.anim&&!paused&&!g.ending
+ if(!g.observe)leavePinKeys()
  g.inspect=null;g.offer=false;$('view').classList.toggle('observe',g.observe)
  if(g.observe)say('點選地名查看用途，拖曳可環視。',2.6)
  else if(!g.anim)say('',0)
@@ -179,7 +223,7 @@ pad.onpointercancel=pad.onlostpointercapture=e=>{
  if(g.dialDrag?.pointer===e.pointerId)cancelPress()
 }
 function arm(b,index){
- let used=false,down=false,started=0,pointer
+ let used=false,down=false,started=0,pointer,beganGeneration=-1
  const delay=440
  const outside=e=>{
   const r=b.getBoundingClientRect()
@@ -193,8 +237,8 @@ function arm(b,index){
  }
  b.onpointerenter=e=>{if(e.pointerType==='mouse'&&!down){clearTimeout(hold);hold=setTimeout(show,240)}}
  b.onpointerdown=e=>{
-  if(down||e.isPrimary===false&&!g.stick.some(Boolean))return
-  pointer=e.pointerId
+  if(down||e.isPrimary===false&&!driveTouch.active&&!g.stick.some(Boolean))return
+  pointer=e.pointerId;beganGeneration=inputGeneration
   started=e.timeStamp;used=false;down=true;press=index
   b.setPointerCapture(e.pointerId);clearTimeout(hold)
   hold=setTimeout(show,delay)
@@ -207,8 +251,14 @@ function arm(b,index){
  b.onlostpointercapture=e=>{if(down)b.onpointercancel(e)}
  b.onpointerup=(e={})=>{
   if(other(e))return
-  // Low frame rates can delay the preview timer beyond pointerup.
-  used=used||!down||e.timeStamp-started>=delay||outside(e)
+  // A queued release can overtake the timer on a slow touch frame. Resolve the intended
+  // preview on this release rather than silently discarding it. Never apply as a turn.
+  const valid=down&&beganGeneration===inputGeneration&&!outside(e)
+  const heldLong=e.timeStamp-started>=delay
+  if(valid&&!used&&heldLong&&e.pointerType==='touch'&&g.prefs.preview&&g.prefs.mode!==2&&!paused&&!g.anim&&!g.route.length){
+   clearTimeout(hold);hold=null;show();down=false;used=true;return
+  }
+  used=used||!valid||heldLong
   down=false;cancelPress()
   // The stick owns the primary touch. Secondary touches may have no
   // synthetic click. Commit once on a valid release, suppress any echo.
@@ -339,6 +389,8 @@ function status(){
  if(r===1)return readings(s).moon
  if(r===2)return readings(s).garden
  if(r===3)return readings(s).house
+ if(isEchoNotch(g.at)){const a=echoNotchMeasure(s);return '管差 '+(a.b-a.a).toFixed(1)+'m　／　'+(a.cancelled?'箍耳靜定':'箍耳仍有振動')+'\n'+(s.echoFace?'壁面':'正面')+'　·　補長 '+s.echoLead+' 刻'}
+ if(isEchoWell(g.at))return (s.echoPitch===2?'高管 · 兩細紋':s.echoPitch===1?'低管 · 一深紋':'未敲管')+'　／　鳴芯臺 '+(s.echoDeck?'22m':'10m')+'\n'+(s.echoLatch?'聲箍已退開':'聲箍關閉')
  return '合軸   '+demands(s).filter(x=>x[1]).length+' / 6'
 }
 function el(tag,txt='',cls='',parent=$('menu')){
@@ -353,15 +405,21 @@ function toggleSight(parallax=false){
  else beginSight(g,parallax===true)
  changed=''
 }
+// Keep the keyboard-visible chapter control and its accessible name in sync with the region table.
+function regionHeading(z){
+ if(!Number.isInteger(z)||z<0||typeof regions[z]!=='string')return '未標示區域'
+ const n=z+1,roman=n<40?'X'.repeat(Math.floor(n/10))+['','I','II','III','IV','V','VI','VII','VIII','IX'][n%10]:String(n)
+ return titles[z]?roman+'  ·  '+titles[z]:roman
+}
 function refresh(){
  let id=g.at,z=g.s.final?5:zones[id],a=g.anim
  const simple=compactHUD(g),travelling=(simple||intro(g)&&goal(g).stage===5&&!g.route.length)&&!atLanding(g)
  const showSurvey=!simple||narrowHUD(innerWidth,innerHeight)
- let k=[id,travelling,showSurvey,g.partner?.mode,g.count,!!a,!!g.ending,!!g.sight,g.survey,g.route.at(-1),g.memories.length,g.prefs.mode,g.prefs.guide].join('/')
+ let k=[id,travelling,showSurvey,g.partner?.mode,g.count,!!a,!!g.ending,!!g.sight,g.survey,g.route.at(-1),g.memories.length,g.prefs.mode,g.prefs.guide,g.returnCord?.armed].join('/')
  if(changed===k&&lastState===g.s)return
  changed=k;lastState=g.s
- $('number').textContent=['I','II','III','IV','V','VI'][z]+'  ·  '+titles[z]
- $('name').textContent=regions[z];el('small','　'+names[id]+'  ›','',$('name'))
+ $('number').textContent=regionHeading(z)
+ $('name').textContent=regions[z]??'';if(names[id])el('small','　'+names[id]+'  ›','',$('name'))
  $('meter').textContent=a?'':status()
  const align=$('align')
  align.hidden=!g.s.link||!!g.s.final||!!a||!!g.ending||!!g.sight
@@ -382,14 +440,14 @@ function refresh(){
    if(intro(g)&&id==='o'&&!g.s.roll&&i===0)return
    let b=button('',()=>{},a.blocked?'locked':'',dock)
    arm(b,i)
-   el('b',acts.length===1?'E':['Q','E','F','V'][i],'',b);b.append(document.createTextNode(a.label))
+   el('b',acts.length>4?String(i+1):acts.length===1?'E':['Q','E','F','V'][i],'',b);b.append(document.createTextNode(a.label))
    const effect=outcome(g.s,id,a)
    if(id==='g')effect.short=a.blocked?'西渠還有水':i===0?'改水流 · 橋不動':'移水橋 · 水流不變'
    if(id==='n'&&a.blocked)effect.short='水斗不在底部'
    b.title=a.blocked||'預計效果　'+effect.short
    b.setAttribute('aria-disabled',String(!!a.blocked))
    b.setAttribute('aria-label',a.label+'。'+b.title)
-   readout.push({label:a.label,index:i,short:effect.short,blocked:a.blocked,key:acts.length===1?'E':['Q','E','F','V'][i]})
+   readout.push({label:a.label,index:i,short:effect.short,blocked:a.blocked,key:acts.length>4?String(i+1):acts.length===1?'E':['Q','E','F','V'][i]})
   })
   if(id==='g'){
    const b=button('對景接橋',toggleSight,'',dock)
@@ -400,6 +458,16 @@ function refresh(){
    button('三環斜橋',()=>toggleSight(true),'',dock)
    readout.push({label:'三環斜橋',short:id==='f'?'高處眺望':'低處眺望',key:id==='f'?'F':'V'})
   }
+ }else if(g.canReturnDrum()){
+  const armed=g.returnCord.armed,label=armed?'鬆開回索':'拿起回索'
+  const short=armed?'拿著繩，照常走路':'拿繩不會自動移動'
+  const b=button(label,()=>{if(!paused&&g.canReturnDrum()){g.toggleReturnDrum();changed=''}},'',dock)
+  bindSecondaryButton(b,()=>!paused&&driveTouch.active&&g.canReturnDrum()&&Math.hypot(...g.stick)<.045&&g.speed<.12,
+   ()=>[inputGeneration,g.odometer,g.returnCord.armed].join('/'))
+  b.setAttribute('aria-keyshortcuts','G')
+  b.setAttribute('aria-description',short)
+  b.title=short
+  readout.push({label,short,key:'G'})
  }else if(showSurvey&&!canRecord(g)&&!g.partner)button('俯瞰',survey,'',dock)
  if(!a&&!g.sight&&!g.route.length&&(canRecord(g)||g.partner)){
   const mode=g.partner?.mode
@@ -444,15 +512,17 @@ export function paint(){
 }
 for(let id of Object.keys(names)){
  let tag=button(names[id],()=>{if(g.observe){g.inspect=id;return}if(!g.anim)openMap(0,id)},'pin',$('pins'))
+ bindHeldObservationPin(tag,()=>g.observe&&!paused&&!g.anim,()=>{g.inspect=id})
  tag.hidden=true;tags[id]=tag
 }
 function pins(){
  const simple=compactHUD(g)
  let all=g.survey||g.observe,reach=area(g.edges,g.at),used=[],maxY=innerHeight-(small()?126:104)
  let open=g.edges.flatMap(([a,b])=>a===g.at?[b]:b===g.at?[a]:[])
+ const shown=new Set()
  let order=Object.keys(names).sort((a,b)=>Number(reach.has(b))-Number(reach.has(a)))
  for(let id of order){
-  let tag=tags[id];tag.hidden=true
+  let tag=tags[id]
   if(simple||g.anim||g.ending||g.route.length||g.sight)continue
   if(!all&&(!open.includes(id)||g.speed>.35&&g.at!=='w'))continue
   if(!all&&intro(g)&&g.s.roll===1&&g.s.claw&&(id==='c'||g.at==='o'))continue
@@ -477,29 +547,43 @@ function pins(){
   let space=used.some(([a,b])=>Math.abs(x-a)<86&&Math.abs(y-b)<32)
   if(space&&near)y-=35
   if(used.some(([a,b])=>Math.abs(x-a)<86&&Math.abs(y-b)<32))continue
-  used.push([x,y]);tag.hidden=false
+  used.push([x,y]);shown.add(id);tag.hidden=false
   let label=id===g.at?'◆ '+names[id]:point===' ›'?names[id]+point:point+names[id]
   if(label!==tag.textContent)tag.textContent=label
   tag.className='pin '+(id===g.at?'here':near?'reach':'ghost')
   tag.mx=x;tag.my=y
  }
+ // Never temporarily hide a focused button on a frame that keeps it visible.
+ for(const id of order)if(!shown.has(id)&&!tags[id].hidden)tags[id].hidden=true
 }
-function release(){pointers.clear();tap=null;tabDown=false;cancelPress();if(g.observe)observe(false);g.keys={};g.stick=[0,0];$('stick').firstChild.style.transform=''}
-function close(){paused=false;returnPage=null;$('menu').hidden=true;last=performance.now();sound.pause(false);changed='';if(document.activeElement?.tagName==='BUTTON')document.activeElement.blur()}
+function release(){inputGeneration++;worldInput.reset();driveTouch.reset();if(g.sight){g.sight.held=false;g.sight.drag=null;}tabDown=false;cancelPress();if(g.observe)observe(false);g.keys={};g.stick=[0,0];$('stick').firstChild.style.transform=''}
+function close(){
+ const trigger=menuTrigger;menuTrigger=null;paused=false;returnPage=null
+ $('menu').hidden=true;$('hud').inert=false
+ last=performance.now();pulse.reset();sound.pause(false);changed=''
+ if(trigger?.isConnected&&trigger.closest('#hud')&&!trigger.hidden&&trigger.getBoundingClientRect().left>=0)trigger.focus({preventScroll:true})
+ else if(document.activeElement?.tagName==='BUTTON')document.activeElement.blur()
+}
 function survey(){
  if(!g.live||paused||g.ending||g.anim)return
  g.survey=!g.survey
  if(g.survey)say('金線是通路，紅色斷線是缺口。拖曳環視。',3.4)
  else say('',0)
 }
-function menu(page='pause',back=null){
+function menu(page='pause',back=null,trigger=null){
  if(!g.live)return
+ const active=trigger||document.activeElement
  if(sheet)closeMap()
+ if(!paused)menuTrigger=active?.closest?.('#hud')?active:$('pause')
  returnPage=back
  g.sight=null
  paused=true;release();hidden=false;$('hud').hidden=false
  let pane=$('menu');pane.dataset.page=page;pane.hidden=false;pane.replaceChildren();pane.scrollTop=0
  if(page!=='win')sound.pause(true)
+ $('hud').inert=true
+ pane.tabIndex=-1
+ pane.setAttribute('role','dialog');pane.setAttribute('aria-modal','true')
+ pane.setAttribute('aria-label','旅程選單');pane.focus({preventScroll:true})
  const z=zones[g.at],s=g.s,m=milestone(s)
  let eyebrow=txt=>el('div',txt,'caps'),title=txt=>el('h2',txt),para=(txt,cls)=>el('p',txt,cls),go=txt=>button(txt,close,'word')
  if(extra(page,{eyebrow,title,para,go}))return
@@ -523,6 +607,7 @@ function menu(page='pause',back=null){
  if(page==='transfer'){
   eyebrow('S A V E   /   I I I');title('攜帶旅程')
   para('可下載第三章存檔，或在下方貼上舊紀錄。選檔後仍需按「讀入並取代進度」。','note')
+  if(g.persisted===false)para('此環境無法保留瀏覽器存檔。離開前請先下載旅程紀錄。','on')
   let box=el('textarea','','savebox');box.value=JSON.stringify(g.saved);box.setAttribute('aria-label','旅程紀錄')
   button('選取紀錄',()=>{box.focus();box.select()})
   let warning=para('','note')
@@ -538,34 +623,14 @@ function menu(page='pause',back=null){
    let entry=file.files?.[0]
    if(!entry)return
    try{
-    if(entry.size>1048576)throw Error()
+    if(entry.size>SAVE_LIMIT)throw Error()
     box.value=await entry.text();warning.textContent='已選擇檔案。尚未取代進度。'
    }catch{warning.textContent='無法讀取這個檔案，請改用小於 1 MB 的存檔。'}
    file.value=''
   }
   button('讀入並取代進度',()=>{
    try{
-    let copy=normalize(JSON.parse(box.value))
-    const max={orbit:3,wheel:3,house:3,roll:2,lift:2,water:2,tank:2,rail:2,hook:2,v8:8,v5:5,v3:3}
-    function restore(d){
-     let q=d.s
-     if(q.duet&&!q.link)throw Error()
-     if(!Object.hasOwn(names,d.at)||!Object.keys(initial).every(k=>Number.isInteger(q[k])&&q[k]>=0&&q[k]<=(max[k]||1))||q.v8+q.v5+q.v3!==8)throw Error()
-     const keys=Object.keys(initial)
-     if(q.study){
-      if(q.study!==1||q.mirror&&d.at!=='i'||q.small&&d.at!=='room')throw Error()
-      for(const k of Object.keys(workshop)){
-       if(!Number.isInteger(q[k])||q[k]<0||q[k]>(k==='lens'?2:1))throw Error()
-       keys.push(k)
-      }
-     }
-     return {at:d.at,s:Object.fromEntries(keys.map(k=>[k,q[k]])),count:Number.isSafeInteger(d.count)&&d.count>=0?d.count:0}
-    }
-    const cur=restore(copy)
-    if(!search(cur.s,cur.at,(u,a)=>u.final&&a.has('end')).list)throw Error()
-    const stack=(copy.stack||[]).slice(-72).map(restore),marks={}
-    for(let i=0;i<regions.length;i++)if(copy.marks?.[i])marks[i]=restore(copy.marks[i])
-    g.saved={...cur,stack,marks,signals:knownSignals(copy),mem:['chime','z','duet'].filter(i=>copy.mem?.includes(i)),visited:Object.keys(names).filter(i=>copy.visited?.includes(i)),won:!!copy.won}
+    g.saved=parseJourney(box.value,{checkGoal:true})
     start()
    }catch{warning.textContent='無法讀入。請檢查紀錄是否完整。'}
   })
@@ -590,7 +655,7 @@ function menu(page='pause',back=null){
     '直索和交叉索的進給方向相反。看彩窗裡的金線，交叉的那條還繞過天井。',
     '塔身落下兩層可帶走水斗一格，轉向跟著逆齒。接回月舟之後，兩者再次連動。'
    ][z]
-   if(text)para(text,'note')
+   if(text||isEchoWell(g.at))para(text||echoWellText[g.at],'note')
   }
   if(s.link&&!s.final){
    let box=el('div','','measures')
@@ -631,17 +696,39 @@ function menu(page='pause',back=null){
   opt('羅盤提示',()=>menu('guide'));opt('重置此區',()=>menu('reset'))
  }
  opt('聲音　'+(sound.muted?'關':'開'),()=>{sound.mute();menu()})
- opt('畫質　'+['自動','精細','流暢'][quality],()=>{quality=(quality+1)%3;timings.length=0;try{localStorage.setItem('eidolon.living.quality',quality)}catch{}shadows(quality===1?2048:1024);resize();menu()})
+ opt('畫質　'+['自動','精細','流暢'][quality],()=>{quality=(quality+1)%3;timings.length=0;pulse.reset();try{localStorage.setItem('eidolon.living.quality',quality)}catch{}shadows(quality===1?2048:1024);resize();menu()})
  opt('顯示效能',()=>menu('timing'));if(!g.anim&&!g.ending)opt('攜帶旅程',()=>menu('transfer'))
  opt('重新開始',()=>menu('new'));opt('回到標題',()=>location.reload())
  if(g.stack.length&&!g.anim&&!g.ending)button('復原上次操作',()=>{g.undo();close()})
 }
-$('chapter').onclick=()=>menu('journal');$('overview').onclick=survey;$('undo').onclick=()=>g.undo();$('help').onclick=()=>menu(g.anim?'pause':g.s.water===2&&(sidePath.includes(g.at)||g.at==='y')?'clock':'guide');$('pause').onclick=()=>menu()
+$('chapter').onclick=()=>{if(!paused)menu('journal',null,$('chapter'))};$('overview').onclick=survey;$('undo').onclick=()=>g.undo();$('help').onclick=()=>menu(g.anim?'pause':g.s.water===2&&(sidePath.includes(g.at)||g.at==='y')?'clock':'guide',null,$('help'));$('pause').onclick=()=>menu('pause',null,$('pause'))
+// Keep real Tab order within the visible modal, including its scrollable controls.
+function tabInMenu(e){
+ const panel=$('menu')
+ if(e.code!=='Tab'||e.ctrlKey||e.metaKey||e.altKey||!paused||sheet||panel.hidden)return false
+ const items=[...panel.querySelectorAll('button,textarea,input,a[href],select,summary,[tabindex]')].filter(n=>
+  n.tabIndex>=0&&!n.disabled&&!n.closest('[hidden],[inert]')&&n.getClientRects().length)
+ const i=items.indexOf(document.activeElement),n=items.length
+ if(!n||i<0||e.shiftKey&&i===0||!e.shiftKey&&i===n-1){
+  e.preventDefault()
+  const next=items[e.shiftKey?n-1:0]||panel
+  next.focus()
+ }
+ return true
+}
 addEventListener('keydown',e=>{
+ if(tabInMenu(e))return
  if(e.target?.tagName==='TEXTAREA'&&e.code!=='Escape')return
  if(e.repeat||e.ctrlKey||e.metaKey||e.altKey)return
  let k=e.code
  if(sheet){
+  if(sheet.nearby||sheet.districts){
+   const leaf=sheet.nearby?'near':'district'
+   if(k==='Escape')mapCommand(leaf+'-back')
+   else if(k==='KeyM')closeMap()
+   else if(['ArrowLeft','ArrowRight'].includes(k))mapCommand(leaf+(k==='ArrowLeft'?'-prev':'-next'))
+   return
+  }
   if(['Escape','KeyM'].includes(k))closeMap()
   else if(k==='Equal'||k==='NumpadAdd')mapCommand('plus')
   else if(k==='Minus'||k==='NumpadSubtract')mapCommand('minus')
@@ -649,7 +736,7 @@ addEventListener('keydown',e=>{
   else if(k.startsWith('Arrow')){sheet.yaw+=(k==='ArrowLeft'?.13:k==='ArrowRight'?-.13:0);sheet.pitch=clamp(sheet.pitch+(k==='ArrowUp'?.12:k==='ArrowDown'?-.12:0),-1.47,1.47);redraw()}
   return
  }
- if(e.target===$('chapter')&&k==='Enter'){menu('journal');return}
+ if(!paused&&e.target===$('chapter')&&k==='Enter'){e.preventDefault();menu('journal',null,$('chapter'));return}
  if(!g.live){if(['Enter','Space'].includes(k)&&e.target.tagName!=='BUTTON'){e.preventDefault();start()}return}
  if(!paused&&g.sight){
   if(k==='Escape'||k==='KeyF')toggleSight()
@@ -659,7 +746,17 @@ addEventListener('keydown',e=>{
  if(k==='Escape'){if(g.preview)cancelPress();else if(g.observe)observe(false);else if(paused&&returnPage)returnPage();else paused?close():menu();return}
  if(paused)return
  if(k==='Space'){e.preventDefault();survey();return}
- if(k==='Tab'&&!g.anim){e.preventDefault();tabDown=true;observe(g.prefs.toggle?!g.observe:true);return}
+ if(k==='Tab'&&!g.anim){
+  e.preventDefault();tabDown=true;const opening=!g.observe
+  observe(g.prefs.toggle?!g.observe:true)
+  if(g.observe&&opening){pinKeys={back:document.activeElement,items:[]};say('左右鍵選地名，Enter 查看，Esc 返回。',3.5)}
+  return
+ }
+ if(pinKeys&&g.observe&&(k==='ArrowLeft'||k==='ArrowRight')){
+  e.preventDefault();const items=pinKeys.items,n=items.length,i=items.indexOf(document.activeElement)
+  if(n)items[(Math.max(0,i)+(k==='ArrowRight'?1:-1)+n)%n].focus({preventScroll:true})
+  return
+ }
  if(k==='KeyX'&&(canRecord(g)||g.partner)){
   release()
   if(!g.partner)recordPartner(g)
@@ -669,6 +766,7 @@ addEventListener('keydown',e=>{
  }
  if(g.partner?.mode==='ready'&&k==='KeyC')return recordPartner(g)
  if(g.partner&&k==='KeyG')return cancelPartner(g)
+ if(k==='KeyG'&&!e.repeat&&g.canReturnDrum()){e.preventDefault();g.toggleReturnDrum();changed='';return}
  if(k==='KeyP'){$('hud').hidden=hidden=!hidden;return}
  if(k==='KeyH'&&!g.anim)return menu('guide')
  if(k==='KeyJ')return menu('book')
@@ -682,6 +780,10 @@ addEventListener('keydown',e=>{
  if(k==='KeyM')return openMap()
  if(k==='KeyZ')return g.undo()
  if(k==='KeyR'){g.centre();g.survey=false;return}
+ if(/^Digit[1-9]$/.test(k)){
+  const i=Number(k.slice(5))-1,acts=options(g.s,g.at)
+  if(acts.length>4&&acts[i]){e.preventDefault();return command(i)}
+ }
  if(k==='KeyQ'||k==='KeyE')return command(k==='KeyQ'||options(g.s,g.at).length===1?0:1)
  if(g.s.study&&g.s.tank===1&&(k==='KeyF'&&g.at==='f'||k==='KeyV'&&g.at==='g'))return toggleSight(true)
  if(k==='KeyF'&&g.at==='g')return toggleSight()
@@ -691,40 +793,11 @@ addEventListener('keydown',e=>{
 addEventListener('keyup',e=>{if(e.code==='Tab'&&tabDown){tabDown=false;if(!g.prefs.toggle)observe(false)}g.keys[e.code]=false})
 addEventListener('blur',()=>{g.sight=null;release()})
 document.addEventListener('visibilitychange',()=>{if(document.hidden&&g.live&&!paused)menu()})
-let pointers=new Map(),tap=null,spread=0
-const distance=()=>{let [a,b]=pointers.values();return Math.hypot(a.x-b.x,a.y-b.y)}
-let canvas=$('view')
-canvas.onpointerdown=e=>{
- if(!g.live||paused)return
- if(g.sight){
-  if(!g.sight.drag){
-   canvas.setPointerCapture(e.pointerId);g.sight.held=true;g.sight.drag={id:e.pointerId,x:e.clientX}
-  }
-  return
- }
- cancelPress();let p={x:e.clientX,y:e.clientY,id:e.pointerId,len:0};pointers.set(p.id,p);canvas.setPointerCapture(p.id)
- tap=pointers.size===1?p:null
- if(!tap)spread=distance()
-}
-canvas.onpointermove=e=>{
- if(paused)return
- if(g.sight){
-  const drag=g.sight.drag
-  if(drag?.id===e.pointerId){
-   steerSight(g.sight,(drag.x-e.clientX)*.004)
-   drag.x=e.clientX
-  }
-  return
- }
- let p=pointers.get(e.pointerId);if(!p)return
- let dx=e.clientX-p.x,dy=e.clientY-p.y;p.x=e.clientX;p.y=e.clientY;p.len+=Math.hypot(dx,dy)
- if(pointers.size>1){let d=distance();g.zoom=clamp(g.zoom*Math.max(1,spread)/Math.max(1,d),6.2,33);spread=d;g.survey=false}
- else if(tap&&p.len>5){g.manual=true;g.yaw-=.006*dx;g.pitch=clamp(g.pitch+.005*dy,.09,1.39)}
-}
-canvas.onpointercancel=e=>{if(g.sight?.drag?.id===e.pointerId)toggleSight()}
-canvas.onpointerup=e=>{
- if(g.sight?.drag?.id===e.pointerId){g.sight.held=false;g.sight.drag=null;return}
- if(tap?.id!==e.pointerId||tap.len>=7||paused)return
+const canvas=$('view')
+const worldInput=bindView(canvas,{enabled:()=>g.live&&!paused&&!g.sight,begin:()=>{if(!g.dialDrag&&press<0)cancelPress()},
+ orbit(dx,dy){g.manual=true;g.yaw-=.006*dx;g.pitch=clamp(g.pitch+.005*dy,.09,1.39)},
+ pinch(ratio){g.zoom=clamp(g.zoom*ratio,6.2,33);g.survey=false},
+ tap(e){
  // A tabletop tap uses exactly the same power, rope and end stops as Q.
  if(g.at==='room'&&g.s.study&&!g.s.small&&!g.anim&&!g.pending&&!g.observe&&!g.survey&&
     !g.route.length&&atLanding(g)){
@@ -733,42 +806,50 @@ canvas.onpointerup=e=>{
   if(ray.intersectObject(g.city.workshop.model,true).length)return command(0)
  }
  g.click(e.clientX,e.clientY)
+}})
+// A fine alignment uses just its captured thumb; other touches cannot end the instrument.
+canvas.onpointerdown=e=>{
+ if(!g.sight)return worldInput.down(e)
+ if(g.live&&!paused&&!g.sight.drag){canvas.setPointerCapture(e.pointerId);g.sight.held=true;g.sight.drag={id:e.pointerId,x:e.clientX}}
 }
-canvas.onlostpointercapture=e=>{canvas.onpointercancel(e);pointers.delete(e.pointerId);if(tap?.id===e.pointerId)tap=null}
+canvas.onpointermove=e=>{
+ if(!g.sight)return worldInput.move(e)
+ const drag=g.sight.drag;if(!paused&&drag?.id===e.pointerId){steerSight(g.sight,(drag.x-e.clientX)*.004);drag.x=e.clientX}
+}
+canvas.onpointerup=e=>{if(g.sight?.drag?.id===e.pointerId){g.sight.held=false;g.sight.drag=null;return}worldInput.end(e)}
+canvas.onlostpointercapture=canvas.onpointercancel=e=>{if(g.sight?.drag?.id===e.pointerId)toggleSight();worldInput.end(e,true)}
 canvas.onwheel=e=>{if(paused||g.sight)return;g.manual=true;g.survey=false;g.zoom=clamp(g.zoom+e.deltaY*.015,6.2,33)}
-let stick=$('stick')
-stick.onpointerdown=e=>{stick.setPointerCapture(e.pointerId);steer(e)}
-function steer(e){
- if(!stick.hasPointerCapture(e.pointerId))return
- let b=stick.getBoundingClientRect(),x=e.clientX-b.x-b.width/2,y=e.clientY-b.y-b.height/2,d=Math.max(27,Math.hypot(x,y))
- g.stick=[x/d,y/d];stick.firstChild.style.transform='translate('+x/d*27+'px,'+y/d*27+'px)'
-}
-stick.onpointermove=steer;stick.onlostpointercapture=()=>{g.stick=[0,0];stick.firstChild.style.transform=''}
+const driveTouch=bindStick($('stick'),()=>g.live&&!paused,(x,y)=>{g.stick=[x,y]})
+onScreenTurn(release)
 function frame(now){
- if(sheet)mapFrame(now)
- if(g.live&&!paused&&!g.preview&&now>last&&now-last<2500){
-  timings.push(now-last);if(timings.length>180)timings.shift()
+ if(sheet&&!document.hidden)mapFrame(now)
+ const active=!paused&&!document.hidden
+ let sample=null
+ if(active&&g.live&&!g.preview)sample=pulse.take(now)
+ else pulse.reset()
+ if(sample){
+  timings.push(sample.elapsed)
+  if(timings.length>180)timings.shift()
  }
- let dt=clamp((now-last)/1000,0,.2);last=now
- if(!paused&&g.preview){paint()}
- else if(!paused){
-  g.step(dt)
-  if(counter%5===0)g.city.detail(quality===2||!quality&&(ren.soft||scale<.86),g.foot)
-  g.photo(!counter||counter%(ren.soft?6:quality===2?4:!quality&&small()?2:1)===0)
-  if(g.live){
-   if(g.time>stamp)$('caption').style.opacity=0
-   refresh();pins();paint()
-   if(g.done){g.done=false;menu('win')}
-  }
-  frames++;counter++
-  if(now-next>1900){
-   let fps=frames*1000/(now-next)
-   if(!quality&&g.live&&counter>12){
-    let r=clamp(scale*(fps<29?.86:fps>54?1.09:1),ren.soft?.49:.63,1)
-    if(Math.abs(r-scale)>.03){scale=r;resize()}
-   }
-   frames=0;next=now
-  }
+ const dt=clamp((now-last)/1000,0,.2);last=now
+ if(!active)return
+ if(g.preview){paint();return}
+ g.step(dt)
+ if(counter%5===0)g.city.detail(quality===2||!quality&&(ren.soft||scale<.86),g.foot)
+ g.photo(!counter||counter%(ren.soft?6:quality===2?4:!quality&&small()?2:1)===0)
+ if(g.live){
+  if(g.time>stamp)$('caption').style.opacity=0
+  refresh();pins();const drawing=paint();if(pinKeys)keyPinFrame(drawing.boxes)
+  if(g.done){g.done=false;menu('win')}
+ }
+ counter++
+ const fps=sample?.fps
+ if(!quality&&fps!=null&&counter>12){
+  let r=clamp(scale*(fps<29?.86:fps>54?1.09:1),ren.soft?.49:.63,1)
+  if(Math.abs(r-scale)>.03){scale=r;resize()}
  }
 }
-shadows(quality===1?2048:quality===2||small()?1024:1536);resize();addEventListener('resize',resize);runFrames(frame)
+shadows(quality===1?2048:quality===2||small()?1024:1536);resize();addEventListener('resize',resize);runFrames(frame,{
+ onLoss(){pulse.reset();if(g.live&&!paused)menu();else release()},
+ onRestore(){last=performance.now();counter=0;pulse.reset();resize()}
+})

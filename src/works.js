@@ -214,10 +214,20 @@ export function entrance(){
  let start=group(scene,0,-1.4,14);
  tower(start,0,0,4.2);let b=new Batch();pier(b,4.2);
  for(let s of [-1,1]){
- pillar(b,s*3.68,0,1.02,.36,2.13);finial(b,s*3.68,2.13,1.02,.69);
- b.cyl(ink,s*2.53,.53,-2.4,.369,1.11,8,.25).cyl(brass,s*2.53,1.09,-2.4,.32,.24,8);
- b.ball(light,s*2.53,1.405,-2.4,.157,.275,.157);
- halo(start,s*2.53,1.47,-2.4,1.85)
+ // The old floor sockets sit inside the four existing movement exclusions.
+ // Seat the full-height turnings further out on physical, under-slung shoes;
+ // the low bolt still shows why its original patch of stone is not walkable.
+ b.cyl(slate,s*3.68,.083,1.02,.209,.166,12).cyl(brass,s*3.68,.194,1.02,.174,.057,12);
+ b.cyl(slate,s*2.53,.078,-2.4,.181,.156,12).cyl(brass,s*2.53,.183,-2.4,.147,.055,12);
+ for(const [x,z,to,zt] of [[3.68*s,1.02,4.91*s,1.34],[2.53*s,-2.4,3.69*s,-3.47]]){
+  const dx=to-x,dz=zt-z,midX=(to+x)*.5,midZ=(zt+z)*.5;
+  b.box(ink,midX,-.29,midZ,Math.hypot(dx,dz)+.66,.35,.48,-Math.atan2(dz,dx));
+  b.cyl(old,to,-.13,zt,.48,.24,10,.44).cyl(brass,to,-.021,zt,.46,.071,10);
+ }
+ pillar(b,s*4.91,0,1.34,.36,2.13);finial(b,s*4.91,2.13,1.34,.69);
+ b.cyl(ink,s*3.69,.53,-3.47,.369,1.11,8,.25).cyl(brass,s*3.69,1.09,-3.47,.32,.24,8);
+ b.ball(light,s*3.69,1.405,-3.47,.157,.275,.157);
+ halo(start,s*3.69,1.47,-3.47,1.85)
  }
  b.bake(start);
  let steps=new Batch();
@@ -243,7 +253,9 @@ export function gate(parent,x,z,dir=0){
  }
  b.box(ink,0,5.62,.626,.486,.486,.136,0,PI/4);b.box(gold,0,5.62,.711,.3,.3,.065,0,PI/4);
  for(let s of [-1,1]){finial(b,s*2.26,3.46,0,.68);b.box(teal,s*2.32,1.74,.002,.71,1.88,.73)}
- b.box(slate,0,-.48,0,5.34,.77,1.49).box(brass,0,-.144,0,5.43,.23,1.56);b.hoop(gold,0,3.11,0,1.69,.053,0).hoop(brass,0,3.11,0,1.51,.034,0);
+ b.box(slate,0,-.48,0,5.34,.77,1.49).box(brass,0,-.144,0,5.43,.23,1.56);// The ceremonial rings are hung from the stone crown, not at hood height.
+ b.hoop(gold,0,4.21,0,1.69,.053,0).hoop(brass,0,4.21,0,1.51,.034,0);
+ b.box(brass,0,5.84,.032,.21,.30,.16);
  b.bake(g);
  let parts=[-1,1].map(s=>{
  let p=new Batch();p.box(slate,s*.85,1.5,0,1.68,3,.48);
@@ -262,6 +274,59 @@ export function gate(parent,x,z,dir=0){
 }
 
 
+// Read the hinge as a machine, not three identical clock faces. All furniture is
+// baked into its existing member, beyond the walking plane. The index belongs
+// to the moving drum; the shoe and the locking scale belong to the fixed frame.
+function readHinge(b,i,r){
+ const enamel=[0x274a58,0x244248,0x375260][i],chalk=0xd9d0ad,h=(i===1?1.25:.73);
+ for(const side of [-1,1]){
+  // Three different dial conventions: four quarters, split sixths, twelve hours.
+  const n=[4,6,12][i];
+  for(let j=0;j<n;j++){const a=TAU*j/n,sector=TAU/n;
+   b.rim(enamel,0,side*(h+.034),0,r-.113,.55,.05,Math.max(4,Math.ceil(42/n)),a+sector*.078,sector*.783);
+   for(let k=0;k<3;k++){const phi=a+sector*(.14+k*.24),rnow=r-.43,sz=k===0?.10:.044;
+    b.box(k===0?chalk:brass,Math.sin(phi)*rnow,side*(h+.066),Math.cos(phi)*rnow,sz,.027,k===0?.36:.19,phi);}
+   b.save(0,side*(h+.064),0,0,a);
+   b.box(j===0?light:old,0,0,r-.426,.117,.071,.47,0,.01);
+   if(j===0){ // One asymmetric witness mark for a full turn; not a floating waypoint.
+    const y=side*.068,corners=[[-.34,y,r-.66],[.34,y,r-.66],[.07,y,r-.23],[-.07,y,r-.23]];
+    if(side===1)corners.reverse();b.face(chalk,...corners);
+   }
+   b.restore();
+  }
+ }
+}
+// The two stationary meridian shutters are fastened to the existing guide
+// columns. Their concave blades stay put while the enamel dials rotate.
+// At this scale the maker's double curve reads without extra point lights.
+function meridianShutter(b,side){
+ const dark=0x243b48,panel=[0x42696e,0x578287,0x73918a],rim=0xbc9863;
+ const pos=(x,y,z)=>[side*(9.86+x),y,z];
+ function lamina(a,c,d,e,col){const t=p=>[p[0],p[1],p[2]-.125];let vv=[a,c,d,e];if(side<0)vv.reverse();b.face(col,...vv);b.face(dark,...vv.map(t).reverse());for(let j=0;j<4;j++){let A=vv[j],B=vv[(j+1)%4];b.face(rim,A,t(A),t(B),B);}}
+ for(const sg of [-1,1]){
+  const y=sg*2.0;b.box(ink,side*10.57,y,.77,1.84,.23,.46);
+  b.cyl(brass,side*10.96,y+.06,.77,.25,.18,8);
+ }
+ const row=[[.13,-2.21,1.08],[-.24,-.78,1.32],[-.81,.84,1.46],[-1.32,2.87,1.43],[-1.39,4.12,1.37]];
+ for(let j=0;j<4;j++){
+  const a=row[j],c=row[j+1],w=[.50,.71,.79,.63,.091],lp=(r,dx=0,dz=0)=>pos(r[0]+dx,r[1],r[2]+dz);
+  lamina(lp(a),lp(a,w[j],-.22),lp(c,w[j+1],-.22),lp(c),panel[j%3]);
+  lamina(lp(a,-.066,.032),lp(a,.022,.034),lp(c,.022,.034),lp(c,-.066,.032),rim);
+  if(j%2===0)b.box(brass,side*(9.96+a[0]),a[1]+.09,a[2]+.056,.16,.112,.094);
+ }
+}
+
+
+function journalShoe(b,s){
+ const x=s*6;
+ // Closed lubricated journals: bolt heads, end cap, relieved flange, witness slot.
+ b.save(x,0,.99,H);
+ b.cyl(ink,0,0,0,.77,.17,24).cyl(brass,0,.115,0,.69,.093,24);
+ b.cyl(teal,0,.184,0,.54,.078,24).cyl(0xa67e50,0,.25,0,.31,.095,16);
+ for(let j=0;j<6;j++){const a=j*TAU/6+PI/6;b.cyl(gold,.582*sin(a),.194,.582*cos(a),.062,.081,6);}
+ b.box(ink,0,.314,0,.36,.029,.075,0,0,0);b.restore();
+ for(let k of [-1,1]){b.box(0x436264,x+k*.53,0,.957,.17,2.94,.12);b.box(brass,x+k*.53,1.51,.97,.20,.105,.16);}
+}
 export function hinge(z,rotation,split=false){
  const pivot=group(scene,0,0,z);pivot.rotation.z=rotation;
  let b=new Batch();
@@ -280,7 +345,7 @@ export function hinge(z,rotation,split=false){
  b.box(teal,s*4.77,.04,0,3.73,.03,.47);b.box(brass,s*4.77,.082,0,3.69,.051,.129);
  for(let i=0;i<6;i++)b.box(brass,s*(3.66+i*.303),.039,0,.075,.037,.98);
  b.box(teal,s*6,0,0,1.41,4.12,1.88);
- b.hoop(brass,s*6,0,.96,.54,.041,0,0,32);b.ball(gold,s*6,0,1,.234,.234,.141);
+ if(split)journalShoe(b,s);else{b.hoop(brass,s*6,0,.96,.54,.041,0,0,32);b.ball(gold,s*6,0,1,.234,.234,.141);}
  for(let u of [-1,1])b.box(brass,s*6,u*1.22,.956,.079,1.29,.053);
  b.cyl(brass,s*6,2.1,0,1.09,.273,8);finial(b,s*6,2.25,0,1.35)
  }
@@ -304,7 +369,7 @@ export function hinge(z,rotation,split=false){
    })
   }
  }
- for(let s of [-1,1])ticks(drum,r-.18,s*(i===1?1.26:.74),96,i===1?gold:ink,.063,.184,.062);
+ if(split)readHinge(drum,i,r);else for(let s of [-1,1])ticks(drum,r-.18,s*(i===1?1.26:.74),96,i===1?gold:ink,.063,.184,.062);
  times(8,(j,a)=>{drum.save(0,0,0,0,a);
  drum.box(ink,0,0,r-.28,1.19,1.96,1.046);
  drum.box(brass,0,0,r-.28,.76,2.06,1.16);
@@ -313,11 +378,16 @@ export function hinge(z,rotation,split=false){
  }
  const weights=[];
  for(let s of [-1,1]){
- b=new Batch();for(let k of [-1,1])b.cyl(brass,s*11.47,-4,k*.49,.079,25,8);
+ b=new Batch();if(split)meridianShutter(b,s);for(let k of [-1,1])b.cyl(brass,s*11.47,-4,k*.49,.079,25,8);
  b.cyl(ink,s*11.47,0,0,1.15,18.6,8).cyl(brass,s*11.47,8.84,0,1.58,.76,8);
  b.cyl(ivory,s*11.47,10.26,0,1.52,2.11,8,1.01);finial(b,s*11.47,11.26,0,2.21);b.bake(scene,0,0,z);
  let w=new Batch();
  w.cyl(slate,0,0,0,1.65,6.02,12);
+ if(split){
+  // A stack of separately cast ballast plates whose dark joints can be counted.
+  for(let j=0;j<6;j++){const y=-2.39+j*.865;w.cyl(j%2?0x596263:0x72736a,0,y,0,1.78,.73,10);w.cyl(ink,0,y+.363,0,1.81,.049,10);}
+  for(let d of [-1,1]){w.box(brass,d*.92,0,1.47,.13,5.38,.16);w.box(0x711f1a,d*.92,.86,1.57,.14,.88,.053);}
+ }
  for(let dir of [-1,1]){
  w.cyl(brass,0,2.81*dir,0,1.92,.48,12);w.cyl(ivory,0,1.49*dir,0,1.73,1.86,12);
  w.cyl(gold,0,.47*dir,0,1.83,.19,12)

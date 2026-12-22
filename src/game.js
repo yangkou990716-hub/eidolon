@@ -1,4 +1,6 @@
-import {text} from './legacyText.js'
+import {keepGuideView} from './guideCamera.js'
+import {bindView,bindStick,onScreenTurn,bindTouchKey} from './touchInput.js'
+import {text,watchI,watchII} from './legacyText.js'
 import {runFrames} from './frame.js'
 import {Voyage} from './voyage.js';
 import {levels,regions} from './atlas.js';
@@ -18,6 +20,7 @@ const wall=group(scene);wall.rotation.z=H;
 const firstHinge=hinge(-33,0),lastHinge=hinge(-73,H);
 const moon=gate(scene,0,-27.82),sunGate=gate(wall,0,-64.45);
 const gates=[iris,moon,sunGate],hinges=[firstHinge,lastHinge];
+let fitGuideEye=keepGuideView();
 const dials=[disk(scene,0,0,[2,3]),disk(scene,14,-19,[1,2],2.83,true),disk(scene,0,-19,[2,3],2.83,true),disk(wall,0,-47,[2,3],2.83,true),disk(wall,14,-47,[3,0],2.83,true),disk(wall,14,-61,[0,1],2.83,true)];
 dials[2].dir=dials[4].dir=-1;
 const annex=sanctum(scene,-14,-19,[[1]],3.08,false),vault=sanctum(wall,14,-75,[[2]],3.08,false),high=sanctum(wall,0,-61,[[1],[0,5]],3.21,false);
@@ -371,6 +374,7 @@ function camera(){
  cam.position.lerp(v(0,5.94,-76.21),endingBlend);
  sight.lerp(v(0,7.17,-108),endingBlend)
  }
+ if(playing&&intro>.995&&!ending)fitGuideEye(sight,cam.position,hinges,dt,roll,position,yawCam,yaw,wide<.06&&!folded);
  cam.up.set(-sin(roll),cos(roll),0);cam.lookAt(sight);
  wall.visible=!(folded?.index===1||stage===3&&cam.position.z>position.z);
  const done=stage===3||folded?.index===1;
@@ -400,6 +404,7 @@ function save(clear=false){
  else{resume={stage,discoveries,turns};localStorage.setItem(storeKey,JSON.stringify(resume))}}catch{}
 }
 function reset(j,fresh=false){
+ fitGuideEye=keepGuideView(); // explicit journey reset: no previous station boom or swipe state
  if(fresh){discoveries=turns=guided=0;braked=false;save(true)}
  stopTravel();folded=turn=null;ending=rise=0;finished=false;stage=j;roll=j===2?H:0;
  vx=vz=face=yaw=0;pitch=.7;zoom=16;overview=false;wide=0;
@@ -424,16 +429,23 @@ function begin(){
  }else{chapter();say(mobile?text.walkTouch:text.walkKeys,6)}
 }
 function leaveMenu(){
- $('menu').hidden=true;paused=false;sound.pause(false);last=performance.now()
+ const fromHint=$('menu').dataset.legacyHint; $('menu').dataset.legacyHint='';$('menu').hidden=true;if(fromHint)$('help').focus({preventScroll:true});paused=false;sound.pause(false);last=fpst=adapt=performance.now();counter=0
 }
 function showMenu(page='pause'){
  if(!playing||ending)return;
  $('hud').hidden=false;suspended();paused=true;
  $('menu').hidden=false;
  if(page!=='end')sound.pause(true);
- let a=$('menu');a.replaceChildren();
+ let a=$('menu'),fromField=a.dataset.legacyHint==='field';a.dataset.legacyHint=page==='field'||page==='help'?page:'';a.replaceChildren();
  function label(el,s,c=''){let n=document.createElement(el);n.className=c;n.textContent=s;a.append(n);return n}
  function button(s,fn,c=''){let el=label('button',s,c);el.onclick=fn;return el}
+ // Existing hint buttons keep their order, names, callbacks and text.
+ // The separate observation sheet only compares what is visible right now.
+ function row(){const group=label('div','','legacy-hint-keys');return (name,fn,c='')=>{const b=document.createElement('button');b.className=c;b.textContent=name;b.onclick=fn;group.append(b);return b}}
+ function opts(next,key){const inspect=key('觀察眼前',()=>showMenu('field'),'legacy-look');button(text.back,leaveMenu,'word');(fromField?inspect:next||inspect).focus({preventScroll:true})}
+ function field(note,relation,branch){label('h2','觀察眼前');label('p',note);const key=row(),first=key('讀現場關係',()=>{const s=relation();leaveMenu();say(s,10)});
+  if(branch)key('辨認支路',()=>{const s=branch();leaveMenu();say(s,10)});
+  button('返回手記',()=>showMenu('help'),'word');first.focus({preventScroll:true})}
  if(page==='pause'||page==='home'||page==='end')button('EIDOLON   ·   I   II   III',()=>{location.hash='';location.reload()},'caps');
  if(journey.live){
  const j=journey,l=j.l,mem=levels.filter((n,i)=>j.data.found>>i&1);
@@ -458,14 +470,15 @@ function showMenu(page='pause'){
  if(!mem.length)label('p',text.fragments);
  button(text.back,leaveMenu,'word');return
  }
- label('h2',l.name);
+ if(page!=='field')label('h2',l.name);
+ if(page==='field'){
+  field(watchII[j.index],()=>j.fieldRelation(),()=>j.fieldRelation(true));return
+ }
  if(page==='help'){
- label('p',l.clue);
- label('p',text.wheels);
- label('p',mobile?text.cityTouch:text.cityKeys);
- button(text.next,()=>{let hint=j.hint();leaveMenu();say(hint,7.8)});
- if(l.secret>=0&&!(j.data.found>>j.index&1))button(text.find,()=>{let hint=j.hint(l.secret);leaveMenu();say(hint,7)});
- button(text.back,leaveMenu,'word');return
+  label('p',l.clue);label('p',text.wheels);label('p',mobile?text.cityTouch:text.cityKeys);
+  const key=row();const next=key(text.next,()=>{let hint=j.hint();leaveMenu();say(hint,7.8)});
+  if(l.secret>=0&&!(j.data.found>>j.index&1))key(text.find,()=>{let hint=j.hint(l.secret);leaveMenu();say(hint,7)});
+  opts(next,key);return
  }
  button(text.resume,leaveMenu,'word');
  if(j.stack.length&&!j.final&&!j.exit)button(text.undo,()=>{j.undo();leaveMenu()});
@@ -490,19 +503,39 @@ function showMenu(page='pause'){
  label('h2',text.confirm);label('p',text.clear);
  button(text.again,()=>{reset(0,true);leaveMenu()},'word');button(text.keep,leaveMenu);return
  }
+ if(page==='field'){
+  field(watchI[stage],fieldRelationI);return
+ }
  if(page==='help'){
- label('h2',$('name').textContent);
- label('p',text.clues[stage]);
- label('p',mobile?text.observatoryTouch:text.observatoryKeys);
- if(stage>0&&stage<3&&stars[stage].star.visible)label('p',text.wander);
- if(stage<3)button(text.next,()=>{leaveMenu();say(hint(),8.4)});
- button(text.back,leaveMenu,'word');return
+  label('h2',$('name').textContent);label('p',text.clues[stage]);label('p',mobile?text.observatoryTouch:text.observatoryKeys);
+  if(stage>0&&stage<3&&stars[stage].star.visible)label('p',text.wander);
+  const key=row();const next=stage<3?key(text.next,()=>{leaveMenu();say(hint(),8.4)}):null;
+  opts(next,key);return
  }
  label('h2',text.pause);
  button(text.resume,leaveMenu,'word');
  button(text.enterII,()=>chapterTwo());button(text.notes,()=>showMenu('help'));button(sound.muted?text.off:text.on,function(){sound.mute();this.textContent=sound.muted?text.off:text.on});
  button(text.center,()=>{pitch=.68;yaw=0;overview=false;zoom=16;leaveMenu()});
  button(text.retry,()=>{reset(stage);leaveMenu()});button(text.fresh,()=>showMenu('restart'))
+}
+function fieldRelationI(){
+ if(folded||turn)return '踏面還在移動。看固定外框，等輪緣停穩再比較。';
+ if(stage===3)return '階面一級高過一級；拱門是遠景，能走的是腳邊這列石階。';
+ if(stage===0){
+  // A light follows the intended state, not the passable height of the
+  // physical gate. Read the very same floor used by walking.
+  const across=valid(14,-3.344);
+  if(iris.opened&&!across)return '金線已亮，門扇還沒退開，門檻暫時不能走。';
+  if(iris.opened&&across)return iris.p<1?'門扇還在退，門檻已讓出能落腳的位置。':'門扇已退開，門檻現在可以走。';
+  if(iris.p>0)return across?'門扇正合攏，門檻還留著空隙。':'門扇正合攏，門檻已經擋住了。';
+  return '門下的金線還是斷的。看橋的兩端，不只看拱門的輪廓。'
+ }
+ let ds=active(),near=ds.reduce((a,b)=>dist(a.x,a.z)<=dist(b.x,b.z)?a:b),i=ds.indexOf(near);
+ let pairs=stage===1?[[0,3,1,1]]:[[0,1,1,3],[1,0,2,2]];
+ let pair=pairs.filter(([a,_,b])=>a===i||b===i).sort(([a,ad,b,bd],[c,cd,d,dd])=>(has(ds[a],ad)&&has(ds[b],bd))-(has(ds[c],cd)&&has(ds[d],dd)))[0];
+ const [a,ad,b,bd]=pair,first=i===a?has(near,ad):has(near,bd),other=i===a?has(ds[b],bd):has(ds[a],ad);
+ let relation=first&&other?'兩座輪心之間，橋臂已在同一條線上。':first?'腳下的橋臂朝著對岸，但對面的輪子還沒接上。':other?'對岸的橋臂朝著你，但還沒接到腳下這座輪子。':'兩個輪緣之間現在都是缺口。';
+ return (stage===2?'現在腳下的牆就是地板。':'')+relation+(held()?'你正壓在黃銅輪心上。':'');
 }
 function hint(){
  if(turn||folded)return text.wait;
@@ -529,7 +562,7 @@ function hint(){
  }
  return text.ride
 }
-function suspended(){for(let key in keys)keys[key]=false;stick.x=stick.y=0;$('stick').firstChild.style.transform=''}
+function suspended(){fieldInput.reset();stickInput.reset();cancelLeft();cancelRight();for(let key in keys)keys[key]=false;stick.x=stick.y=0;$('stick').firstChild.style.transform=''}
 function toggleOverview(){
  if(!playing||paused||folded||ending)return;
  overview=!overview;
@@ -539,12 +572,13 @@ $('pause').onclick=()=>showMenu();$('help').onclick=()=>showMenu('help');$('over
 $('part').disabled=false;$('part').onclick=()=>chapterTwo();
 $('part').textContent=journey.data.history[journey.data.index]?text.resumeII:text.enterII;
 $('begin').disabled=false;$('begin').textContent=resume?text.resumeI:text.enterI;$('begin').onclick=begin;
-$('left').onclick=()=>windUp(-1);$('right').onclick=()=>windUp(1);
+const cancelLeft=bindTouchKey($('left'),()=>windUp(-1),()=>playing&&!paused&&!ending&&!folded);
+const cancelRight=bindTouchKey($('right'),()=>windUp(1),()=>playing&&!paused&&!ending&&!folded);
 addEventListener('keydown',e=>{
  if(e.repeat)return;
  if(!playing&&e.target?.tagName!=='BUTTON'&&['Enter','Space'].includes(e.code)){e.preventDefault();return chapterTwo()}
  if(!playing)return;
- if(e.code==='Escape'){if(finished&&paused)$('hud').hidden=false;paused?leaveMenu():showMenu();return}
+ if(e.code==='Escape'){if(paused&&$('menu').dataset.legacyHint==='field'){showMenu('help');return}if(finished&&paused)$('hud').hidden=false;paused?leaveMenu():showMenu();return}
  if(paused||ending)return;
  if(e.code==='Space'){e.preventDefault();toggleOverview();return}
  if(e.code==='KeyP')$('hud').hidden=!$('hud').hidden;
@@ -556,35 +590,14 @@ addEventListener('keydown',e=>{
 addEventListener('keyup',e=>keys[e.code]=false);
 addEventListener('blur',suspended);
 document.addEventListener('visibilitychange',()=>{if(document.hidden&&playing&&!paused&&!ending)showMenu()});
-const fingers=new Map();
-let drag=null,pinch=0;
-const spread=()=>{let [a,b]=fingers.values();return Math.hypot(a[0]-b[0],a[1]-b[1])};
-$('view').onpointerdown=e=>{if(playing&&!paused&&!ending&&!folded){$('view').setPointerCapture(e.pointerId);
- fingers.set(e.pointerId,[e.clientX,e.clientY]);if(fingers.size>1){pinch=spread();drag=null;return}
- drag={x:e.clientX,y:e.clientY,travel:0,id:e.pointerId}}};
-$('view').onpointermove=e=>{
- if(fingers.has(e.pointerId))fingers.set(e.pointerId,[e.clientX,e.clientY]);
- if(fingers.size>=2){
- let d=spread();if(overview)toggleOverview();
- zoom=clamp(zoom*max(1,pinch)/max(1,d),6,27);pinch=d;return
- }
- if(drag?.id===e.pointerId){
- let dx=e.clientX-drag.x,dy=e.clientY-drag.y;
- drag.travel+=Math.hypot(dx,dy);
- if(drag.travel>6){
- if(overview)toggleOverview();yaw-=dx*.006;pitch=clamp(pitch+dy*.005,.095,1.411)
- }
- drag.x=e.clientX;drag.y=e.clientY
-}};
-$('view').onpointerup=e=>{if(drag?.id===e.pointerId&&drag.travel<7)pointTo(e.clientX,e.clientY)};
-$('view').onlostpointercapture=e=>{fingers.delete(e.pointerId);if(e.pointerId===drag?.id)drag=null};
-$('view').onwheel=e=>zoom=clamp(zoom+e.deltaY*.015,6,27);
-
-$('stick').onpointerdown=e=>{$('stick').setPointerCapture(e.pointerId);moveStick(e)};
-function moveStick(e){if(!$('stick').hasPointerCapture(e.pointerId))return;
- let rect=$('stick').getBoundingClientRect(),x=e.clientX-rect.left-rect.width/2,y=e.clientY-rect.top-rect.height/2,b=max(32,Math.hypot(x,y));
- stick.x=x/b;stick.y=y/b;$('stick').firstChild.style.transform='translate('+stick.x*31+'px,'+stick.y*31+'px)'}
-$('stick').onpointermove=moveStick;$('stick').onlostpointercapture=()=>{stick.x=stick.y=0;$('stick').firstChild.style.transform=''};
+const fieldReady=()=>playing&&!paused&&!ending&&!folded;
+const fieldInput=bindView($('view'),{enabled:fieldReady,
+ orbit(dx,dy){if(overview)toggleOverview();yaw-=dx*.006;pitch=clamp(pitch+dy*.005,.095,1.411)},
+ pinch(ratio){if(overview)toggleOverview();zoom=clamp(zoom*ratio,6,27)},
+ tap(e){pointTo(e.clientX,e.clientY)}});
+$('view').onwheel=e=>{if(fieldReady())zoom=clamp(zoom+e.deltaY*.015,6,27)};
+const stickInput=bindStick($('stick'),fieldReady,(x,y)=>{stick.x=x;stick.y=y});
+onScreenTurn(suspended);
 let last=performance.now(),counter=0,fpst=last,adapt=last;
 
 function frame(now){
@@ -603,4 +616,5 @@ function frame(now){
  }fpst=now}
  }
 }
-runFrames(frame);
+runFrames(frame,{onLoss(){suspended();if(playing&&!paused&&!ending)showMenu()},
+ onRestore(){last=fpst=adapt=performance.now();counter=0;resize()}});

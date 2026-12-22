@@ -22,6 +22,25 @@ export function buildWorkshop(root,nodes){
  bed.hoop(gold,-.93,1.22,.24,.33,.058,0)
  bed.box(water,.93,1.22,.24,.5,.5,.08,0,PI/4)
  bed.bake(rack)
+ // The round stop is only a bump stop. The diamond pushes an actual
+ // piston connected to the chain beneath the side gallery.
+ const shoe=(x,working)=>{
+  const z=.59,y=1.69,edge=working?water:brass
+  const part=group(rack,x,y,z)
+  new Batch().box(ink,0,.2,-.12,.82,.27,.93)
+   .box(brass,-.33,.09,-.06,.094,.46,.7)
+   .box(brass,.33,.09,-.06,.094,.46,.7).bake(part)
+  const piston=group(part,0,.02,0)
+  const shape=new Batch().box(edge,0,0,0,.72,.108,.67)
+  if(working){
+   shape.box(light,0,.071,.045,.35,.062,.35,0,PI/4)
+    .box(brass,0,.22,-.33,.102,.32,.103)
+    .ball(gold,0,.39,-.33,.103)
+  }else shape.hoop(light,0,.067,.046,.248,.034).cyl(brass,0,.038,.046,.091,.05,10)
+  shape.bake(piston)
+  return {part,piston}
+ }
+ const round=shoe(-.93,false),diamond=shoe(.93,true)
  const ball=new Batch().ball(light,0,0,0,.31).hoop(brass,0,0,0,.315,.045,0).bake(rack)
  // Continue the chain beneath the gallery, around the outer edge
  // of the lane and into the diamond socket. These are world points,
@@ -108,7 +127,34 @@ export function buildWorkshop(root,nodes){
   .box(light,4.6,0,24,.64,.64,.23,0,PI/4).bake(landmarks)
  const observatory={pivot,arm,outer,landmarks,drum,carriage}
  const pin=new Batch().box(gold,0,0,0,.088,.09,.48).bake(model)
+ // The far-side differential is recessed beside (not on) the walking line.
+ // Both catches transmit to the real wheel; this model does not create a path.
+ const differential=group(nodes.hub,2.33,.08,-1.8)
+ const iron=0x52626b, bearing=new Batch().box(ink,0,0,0,1.72,.15,.95)
+ for(const d of [-1,1])bearing.box(brass,.56*d,.14,-.24,.26,.47,.35)
+ bearing.cyl(iron,0,.40,-.24,.12,.39,10).rim(iron,0,.42,-.24,.124,.037,.06).bake(differential)
+ const pawls=[-.51,.51].map((x,i)=>{
+  let col=i?gold:water
+  const arm=group(differential,x,.47,-.31)
+  const link=new Batch().box(brass,0,-.11,0,.11,.34,.14)
+   .box(col,0,.047,.155,.37,.12,.32)
+  if(i)link.box(light,0,.123,.24,.18,.045,.17,0,PI/4)
+  else link.hoop(light,0,.125,.24,.097,.019)
+  link.bake(arm)
+  new Batch().hoop(brass,0,0,0,.213,.039,0).bake(arm,0,-.09,-.114)
+  return arm
+ })
+ differential.traverse(o=>{o.userData.instrument=true})
  function update(s,id,anim){
+  differential.visible=!!(s.study&&s.duet&&s.return&&!s.final)
+  if(differential.visible){
+   const f=anim?.kind==='balance-pair'?anim.ease:0
+   for(let n=0;n<2;n++){
+    let stroke=smooth((f-(n?.5:.05))/.20)*(1-smooth((f-(n?.84:.37))/.15))
+    pawls[n].rotation.x=-(anim?.dir??1)*.92*stroke
+    pawls[n].position.y=.47-.13*stroke
+   }
+  }
   const attaching=id==='c'&&anim?.kind==='slide'&&anim.next.claw
   relay.visible=!!(s.study&&s.roll===1&&!s.final&&['c','w','o'].includes(id)&&(attaching||s.claw))
   rack.visible=!!s.study&&!s.final&&(id==='o'||relay.visible)
@@ -125,6 +171,9 @@ export function buildWorkshop(root,nodes){
   if(rack.visible){
    const p=weight(s.roll,s.channel)
    ball.position.set(p.x,p.y,.58)
+   const stroke=smooth((s.roll-1.63)/.37)*s.claw
+   round.piston.position.y=.02+.156*stroke*(1-s.channel)
+   diamond.piston.position.y=.02+.225*stroke*s.channel
   }
   if(river.visible){
    // Once the player is back, the ordinary locked span owns the deck.
@@ -186,5 +235,5 @@ export function buildWorkshop(root,nodes){
   ghost.visible=!!(p?.mode==='play'&&p.ghost)
   if(ghost.visible){ghost.position.copy(p.ghost);ghost.rotation.z=3*H}
  }
- return {update,focus,river,ring,pier,east,hand,model,observatory,ball,partner,rack,socket,relay,pulse}
+ return {update,focus,river,ring,pier,east,hand,model,observatory,ball,partner,rack,socket,relay,pulse,round,diamond,differential,pawls}
 }

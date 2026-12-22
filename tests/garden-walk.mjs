@@ -1,6 +1,6 @@
 import {locate} from '../src/support.js'
 import assert from 'node:assert/strict'
-import {install,load,ready} from './runtime.mjs'
+import {install,load,ready,$} from './runtime.mjs'
 import {area,code,journeyStart,options,search,path,bridges,poses} from '../src/instrument.js'
 import {gardenFields,inPool} from '../src/garden.js'
 import {hints,forecast} from '../src/navigation.js'
@@ -34,6 +34,29 @@ function act(id,k){
   assert(i<180);g.step(1/20)
  }
  assert.deepEqual(g.s,preview.next)
+ // 連荷的閘會換面。帶著落水後的進度到另一趟旅程，復原時應回到上閘。
+ if(g.s.pool===5&&id==='bank'&&g.s.bud){
+  const raft=g.snapshot(),before=g.stack.at(-1)
+  const save=localStorage.getItem('eidolon.infinite.3')
+  assert.equal(before.at,'bank');assert.equal(before.s.under,0)
+  assert.equal(raft.s.under,1)
+  ui.start(true)
+  ui.menu('transfer')
+  const item=find=>$('menu').children.find(find)
+  item(x=>x.tagName==='TEXTAREA').value=save
+  item(x=>x.textContent==='讀入並取代進度').click()
+  assert(!ui.paused)
+  assert.deepEqual(g.snapshot(),raft)
+  assert(path(g.edges,'bank','shade'))
+  assert(!path(g.edges,'bank','s'))
+  g.undo()
+  assert.deepEqual(g.snapshot(),before)
+  assert(path(g.edges,'bank','s'))
+  assert(g.command(k))
+  for(let i=0;g.anim||g.pending;i++){assert(i<180);g.step(1/20)}
+  assert.deepEqual(g.snapshot(),raft)
+  console.log('連荷攜帶存檔、復原至上閘、再渡影岸通過')
+ }
  assert(g.locate(g.pos.clone()))
  gardenFields(g.s,g.at)
  ui.refresh();assert(!/NaN|undefined/.test(ui.paint().svg))

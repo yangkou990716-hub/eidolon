@@ -1,4 +1,4 @@
-import {onReturn,reading,returnHint,filterReturn} from './guituView.js'
+import {onReturn,reading,returnHint,filterReturn,returnLinks} from './guituView.js'
 import {currentCourt,courts,arrows,landing} from './xuanshi.js'
 // 所有通路判斷來自同一份插槽定義。catalog 只用來找斷點，絕不交給碰撞或自動行走。
 import {gardenWater,initial,names,zones,regions,options,poses,bridges,path,area,mod,milestone,clues,ready,flow,demands,nextStep,search,vessels,measure} from './instrument.js'
@@ -197,7 +197,7 @@ export function relationships(g){
   rel.push(['l','o',s.gear?'雙輪咬合 · 倒弦':'雙輪分離 · 左弦',true])
   rel.push(['v','l','雙弦橋',!!s.duet])
  }
- return rel
+ return rel.concat(returnLinks(s))
 }
 // The skylight has two independent sockets. Derive the visible reason
 // from the live state, never from a remembered hint or the last action.

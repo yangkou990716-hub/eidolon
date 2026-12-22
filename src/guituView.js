@@ -36,7 +36,45 @@ export function returnHint(s,at){
  return {id,index,lines:[clues[s.home],why[s.home],reading(s),'在'+names[id]+'選擇「'+options(s,id)[index].label+'」。']}
 }
 export function filterReturn(shown,s){
- for(const id in homeNames)if(!s.home||s.link||floors[s.home]&&!floors[s.home].includes(id))shown.delete(id)
+ for(const id in homeNames)if(!liveRing(s,id))shown.delete(id)
+}
+export const liveRing=(s,id)=>!!s.home&&!s.link&&floors[s.home]?.includes(id)&&
+ !(s.home===8&&s.pawl===5&&id!=='blade')
+export function returnLinks(s){
+ if(!s.home||s.link||s.home===8&&s.pawl===5)return []
+ const {from,to,ghost}=contacts(s),links=[]
+ if(s.home===7&&s.pawl)links.push(['raft','relay','前段腳步',true])
+ if(from&&to)links.push([from,to,'錄下的腳步',!!ghost])
+ if(to&&ghost&&to!==ghost)links.push([to,ghost,'回放落點',true])
+ return links
+}
+const ringNotes={
+ out:'東壁的腳步能留下來。',tab:'牆上的高環繫著側邊的橋。',sideTab:'低環的銅索繞向東壁。',
+ turn:'橋面翻過去，牆就成了路。',part:'橋轉過去，齒痕也跟著走。',inlet:'近岔的銅痕在橋面上。',sill:'遠岔背面有一道閘。',
+ beam:'擋桿下只能站一個人。',cove:'窄口旁的石臺能容下一人。',stall:'支架一動，橫梁就會移位。',
+ catcher:'兩端的索都繞過這裡。',low:'低處的繩頭隨上方的索擺動。',high:'高處的索能把橋拉回來。',
+ knock:'懸槌在兩岸的繩頭之外。',heel:'背軸把橋面的重量送到岔口。',spur:'外臂會隨岔口收起。',
+ tooth:'逆齒跟著岔口轉動。',axis:'橋的另一面通往懸錘。',brake:'岸上還繫著引渡臺的纜繩。',
+ weight:'止輪藏在懸錘下。',raft:'移臺下有一層較低的橋。',relay:'前栓承住側橋。',
+ peg:'側索的另一端垂在後栓。',shoe:'兩條索都繃緊時，橋才穩。',blade:'橋面翻回來，兩側的索才看得清。',
+ eye:'中銷只容得下一人。',westPin:'左索的銅痕朝著合流橋。',eastPin:'右索穿過對面的鎖舌。'
+}
+export function returnBook(s,base){
+ if(!s.home)return base
+ const book={...base}
+ for(const [id,note] of Object.entries(ringNotes)){
+  const read=q=>{
+   if(!liveRing(q,id))return '已離開這段路'
+   const {origin,from,to,ghost}=contacts(q)
+   if(ghost===id||q.home===7&&q.pawl&&id==='relay')return '殘影在這裡'
+   if(origin===id)return '正在錄製'
+   if(from===id)return '錄製起點'
+   if(to===id)return '錄製終點'
+   return titles[q.home]
+  }
+  book[id]=['在雙環間錄製腳步，走到另一端再回放。',note,read]
+ }
+ return book
 }
 export function feedback(s,n,result){
  const h=s.home

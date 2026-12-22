@@ -1,13 +1,14 @@
-import {reading} from './guituView.js'
+import {returnBook,liveRing} from './guituView.js'
 import {names,regions,zones,options,path,demands} from './instrument.js'
 import {goal,forecast,intro,directions,relationships} from './navigation.js'
-import {book,lessons,stories,lastAction,outcome,purpose,journey} from './guide.js'
+import {book as baseBook,lessons,stories,lastAction,outcome,purpose,journey} from './guide.js'
 import {alignment} from './alignment.js'
 import {plates} from './plates.js'
 
 export function journal(page,g,{el,button,menu,close,openMap,setPrefs,mobile,back}){
  if(!['journal','book','lessons','history','notes','links','stars'].includes(page)&&!page.startsWith('entry/'))return false
  const {s,at,prefs}=g,ob=goal(g),busy=g.anim||g.ending
+ const book=returnBook(s,baseBook)
  const seen=Object.keys(book).filter(id=>g.visited.includes(id))
  const leg=directions(g),trail=journey(g)
  const count=demands(s).filter(([,ok])=>ok).length
@@ -18,6 +19,7 @@ export function journal(page,g,{el,button,menu,close,openMap,setPrefs,mobile,bac
  const btn=(label,fn,cls='',target=panel)=>button(label,fn,cls,target)
  const row=()=>add('div','','bookRow')
  const photo=(id,target)=>{
+  if(!plates[id])return add('div',book[id][1],'note',target)
   const image=add('img','','',target)
   image.alt=names[id]+'的遊戲實景'
   image.src=plates[id]
@@ -224,11 +226,12 @@ export function journal(page,g,{el,button,menu,close,openMap,setPrefs,mobile,bac
    if(!back)btn('回任務',()=>menu('journal'),'minor')
    return true
   }
-  const [use,why,read]=id==='turn'&&s.home?['在雙環之間錄下腳步。','殘影會守住牆上的壓板。',q=>q.home===1?reading(q):'已離開東壁']:book[id],banner=add('div','','banner')
-  photo(id,banner)
+  const [use,why,read]=book[id],banner=add('div','',plates[id]?'banner':'')
+  if(plates[id])photo(id,banner)
   chip(regions[zones[id]]+'　／　'+names[id],banner)
-  add('p',purpose[id]);fact('現在',read(s));fact('操作',use);fact('影響',s.study&&['o','c'].includes(id)?'掛鉤後，配重要落在菱形壓板上，倒庭才會接橋。回到左牆可以換軌。':why)
-  if(!busy)destination(id,row())
+  if(purpose[id])add('p',purpose[id])
+  fact('現在',read(s));fact('操作',use);fact('影響',s.study&&['o','c'].includes(id)?'掛鉤後，配重要落在菱形壓板上，倒庭才會接橋。回到左牆可以換軌。':why)
+  if(!busy&&(!s.home||book[id]===baseBook[id]||liveRing(s,id)))destination(id,row())
   if(id===at)btn('看這裡的操作和結果',()=>menu('history'),'minor')
   if(stories[id]){
    const more=add('details')

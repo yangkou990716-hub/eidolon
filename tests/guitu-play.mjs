@@ -34,9 +34,9 @@ try{
    const p=g.p[to],end=g.pos.clone().set(p.x,p.y,p.z)
    const y=end.clone().set(0,1,0)
    for(let i=0;g.pos.distanceTo(end)>.07;i++){
-    if(i>600)throw Error('blocked '+to)
+    if(i>600)throw Error('blocked '+to+' at '+g.pos.toArray()+' gap '+g.pos.distanceTo(end))
     const d=end.clone().sub(g.pos).applyQuaternion(g.frame().invert()).applyAxisAngle(y,-g.cy)
-    d.normalize();g.stick=[d.x,d.z];g.step(1/30)
+    d.normalize();g.stick=[d.x,d.z];g.step(g.pos.distanceTo(end)<.3?1/90:1/30)
    }
    g.stick=[0,0];g.step(.1)
   },to)

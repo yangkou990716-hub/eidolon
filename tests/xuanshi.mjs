@@ -9,6 +9,7 @@ const expected=[
  ['折角','左左左右左'],
  ['承閘','右右右左左左轉右'],
  ['逆口','右左左左右右左右右右'],
+ ['借石','右右左左右右右右右右右'],
 ]
 assert.equal(expected.length,courts.length)
 install()

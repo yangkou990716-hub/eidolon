@@ -7,6 +7,8 @@ export const courts=[
   walls:[7,1,18],shutter:[20,22],hint:'閘在實心格，轉到空框。'},
  {id:'reed',title:'逆口',at:[12,-12,-14],start:[0,8],target:[2,23],
   walls:[18,9,11,13],arrow:[22,0],hint:'順著箭頭才能進槽。'},
+ {id:'rest',title:'借石',at:[24,-12,-14],start:[2,2,13],target:[3,22],
+  walls:[20,3,8],hint:'銅石也能擋住白石。'},
 ]
 export const arrows='↓→↑←'
 const delta=[5,1,-5,-1]

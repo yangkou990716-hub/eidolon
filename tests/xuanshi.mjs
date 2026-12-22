@@ -108,7 +108,9 @@ for(const [i,[title,word]] of expected.entries()){
    ui.closeMap()
    assert.deepEqual(g.snapshot(),snapshot)
   }
+  if(j===list.length-1){g.lastMove=g.time-120;g.mistakes=4;g.helpCheck();assert(g.offer)}
   play(k)
+  if(j===list.length-1){g.helpCheck();assert(!g.offer);assert.equal(g.mistakes,0)}
   s=options(s,id)[k].next
   assert.deepEqual(g.s,s)
   assert.deepEqual(g.edges,preview.edges)

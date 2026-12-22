@@ -24,7 +24,7 @@ try{
  await p.keyboard.press('Escape')
  assert.equal(await active(),'pause')
  await p.keyboard.press('Escape')
- await p.getByText('攜帶旅程',{exact:true}).click()
+ await p.getByText('存檔與讀檔',{exact:true}).click()
  const field=p.locator('#menu textarea')
  await field.focus()
  await p.keyboard.press('Tab')

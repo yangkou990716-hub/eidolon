@@ -34,8 +34,8 @@ export function buildGarden(root,nodes){
    b.restore()
   }
   const face=b.bake(parent)
-  const hand=new Batch().box(cyan,0,.18,1.55,.18,.11,1)
-   .box(cyan,0,.18,2,.34,.1,.34,PI/4).bake(parent)
+  const hand=new Batch().box(cyan,0,.24,1.55,.18,.11,1)
+   .box(cyan,0,.24,2,.34,.1,.34,PI/4).bake(parent)
   const mark=new Batch().box(ivory,0,.16,2.71,.36,.1,.36,PI/4)
    .box(ink,0,.22,2.71,.19,.04,.19,PI/4).bake(parent)
   return (active,n,target)=>{

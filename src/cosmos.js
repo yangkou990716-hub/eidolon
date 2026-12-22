@@ -1,3 +1,4 @@
+import {inPool} from './garden.js'
 import {buildGarden} from './gardenScene.js'
 import {currentCourt} from './xuanshi.js'
 import {buildCourts} from './xuanshiScene.js'
@@ -374,6 +375,7 @@ export function build(){
  events.push(s=>cistern.scale.y=Math.max(.001,s.water-1))
  for(let [x,y,z,r] of [[0,14,-50,6.43],[22,31,-94,11.7],[-27,23,-10,7.65],[11,7,-121,23.2]]){
   let o=bg(orrery(root,x,y,z,r,true,r>7));sight.push(...o.children.filter(m=>m.isMesh))
+  if(x===22)events.push(s=>o.position.x=inPool(s)?46:x)
   if(x===0)events.push(s=>{o.position.x=23*smooth(s.final);o.position.y=y-12*s.final})
  }
  // The tower's one protruding tongue follows its screw.
@@ -407,9 +409,12 @@ export function build(){
   let b=new Batch();shaft(b,3.7,52);b.cyl(pearl,0,-.44,0,4.29,.93,16)
   leaves(b,4.12,26)
   for(let j=-2;j<=2;j++)pine(b,sin(j*2.8)*2.24,0,cos(j*2.8)*2.24,4.3+2*sin(j*3.7))
-  backdrop(b,x,y,z)
+  const orchard=backdrop(b,x,y,z)
+  // 泉眼翻面後，東面的懸島與瀑布退到新水路外。
+  if(x>0)events.push(s=>orchard.position.x=x+(inPool(s)?24:0))
   for(let k of sides){
    let o=bg(mesh(new Batch().box(sea,0,-22,0,.58,44,.29).box(blue,k*.36,-20,0,.11,40,.19),root,x+k*1.4,y,z+4.25))
+   if(x>0)events.push(s=>o.position.x=orchard.position.x+k*1.4)
    events.push((s,t)=>o.scale.x=.88+.17*sin(t*1.67+z))
   }
  }
@@ -429,7 +434,7 @@ export function build(){
   let rip=mesh(drops,o)
   events.push((s,t,end,mech)=>{o.visible=!!condition(s)&&!(mech>.01&&mech<.99&&d!==12.001);rip.position.z=t*1.73%1.2})
  }
- water(12,-86,-H,12.001,()=>true)
+ water(12,-86,-H,12.001,s=>!inPool(s))
  const westOpen=s=>!s.valve&&!s.slide
  water(0,-86,-H,12,westOpen)
  water(-12,-86,Math.atan2(-9,-2),Math.hypot(9,2),westOpen)

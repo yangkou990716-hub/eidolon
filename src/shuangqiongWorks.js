@@ -39,9 +39,15 @@ export function mechanism(root,h,tiny,points){
  }
  if(h===3){
   if(tiny){
-   b.box(teal,4,1.48,0,.46,2.96,4.3)
-   for(let i=-1;i<=1;i++)b.box(water,4.24,1.7,i*.83,.12,1.77,.33)
-   const cover=new Batch().box(brass,0,0,0,.16,2.44,3.47).bake(root,4.47,1.62,0)
+   // 缺口朝向繞行的終點，讓三道陰刻從旅人肩後看得見。
+   const screen=group(root,4,0,0)
+   screen.rotation.y=-.52
+   const panel=new Batch().box(teal,0,1.48,0,.46,2.96,3.94)
+   for(const y of [.11,2.97])panel.box(brass,0,y,0,.55,.19,4.14)
+   for(let i=-1;i<=1;i++)panel.box(ink,.24,1.7,i*.83,.07,2,.48)
+    .box(water,.27,1.7,i*.83,.12,1.77,.31)
+   panel.bake(screen)
+   const cover=new Batch().box(brass,0,0,0,.16,2.44,3.47).bake(screen,.45,1.62,0)
    moving(cover,(m,a,c)=>m.position.y=1.62-3*c)
   }else{
    for(const [j,id] of ['leaf','spur','seal'].entries()){
@@ -82,14 +88,24 @@ export function mechanism(root,h,tiny,points){
  if(h===7){
   for(const d of [-1,1]){
    if(!tiny){
+    // 兩翼各有半穹。肋條和輪軸一同轉，留空正面的步行區。
     lintel(9*d,-2.5,d===1?2:1)
+    const dome=group(root,9*d,3.24,-2.5)
+    const shell=new Batch().hoop(ivory,0,0,0,2.64,.19,0,0,32,PI)
+    for(let n=-3;n<=3;n++){
+     shell.save(0,0,0,0,n*.34)
+      .hoop(n?brass:light,0,0,0,2.58,.071,0,0,20,PI).restore()
+    }
+    shell.rim(teal,0,0,0,2.71,.32,.26,40).rim(brass,0,.16,0,2.8,.09,.14,40)
+     .cyl(brass,0,3.1,0,.31,1.14,8,.04).ball(water,0,3.81,0,.24).bake(dome)
+    moving(dome,(m,a)=>m.rotation.y=d*a*H)
     moving(wheel(9*d,2.74,-3.36,1.37),(m,a)=>m.rotation.z=d*a*.62)
    }else{
     const wing=group(root,d*4,0,d*3)
     wing.rotation.y=Math.atan2(4,3)
     const leaves=new Batch()
     for(let j=0;j<5;j++)leaves.box(j===2?water:ivory,0,.35+j*.65,0,4,.51,.25)
-    moving(leaves.bake(wing),(m,a,c)=>m.position.y=a===(d<0?1:2)?-3.75:0)
+    moving(leaves.bake(wing),(m,a,c)=>m.position.y=a===(d<0?1:2)||c&(d<0?1:2)?-3.75:0)
    }
   }
  }

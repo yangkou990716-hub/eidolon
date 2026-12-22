@@ -58,8 +58,8 @@ export function layout(s,tiny=s.small){
  }
  if(h===7){
   if(tiny){
-   span('spur',-8,-6,a===1)
-   span('rim',8,6,a===2)
+   span('spur',-8,-6,a===1||b&1)
+   span('rim',8,6,a===2||b&2)
   }else{
    span('leaf',-9,0)
    span('spur',9,0)
@@ -83,7 +83,7 @@ export function hallCommands(s,id,cmd){
    if(h===3&&b)turn('轉動拱門')
    if(h===4&&a)act('放索',{lever:0,catch:b?2:0})
    if(h===5)turn('轉動分水口')
-   act('收回側廊',hallStart())
+   act('收回並重置',hallStart())
   }
   return
  }
@@ -106,7 +106,8 @@ export function hallCommands(s,id,cmd){
   if(id==='spur')act('移動偏軸',{catch:1-b,lever:(a+(b?2:1))%3})
  }
  if(h===7){
-  if(!small&&['leaf','spur'].includes(id))act(id==='leaf'?'轉左翼':'轉右翼',{lever:id==='leaf'?1:2})
+  const wing=id==='leaf'?1:2
+  if(!small&&['leaf','spur'].includes(id)&&a!==wing&&!(b&wing))act(wing===1?'轉左翼':'轉右翼',{lever:wing})
   const bit=id==='spur'?1:2
   if(small&&!(b&bit))act(bit===1?'扣上葉':'扣下葉',{catch:b|bit})
  }

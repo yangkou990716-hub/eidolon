@@ -16,6 +16,15 @@ function buildFloor(root,s,tiny){
    .rim(brass,0,-.4,0,r+.03,.12,.21,32).cyl(teal,0,-.78,0,1.7,.61,16,2.8)
    .rim(brass,0,.012,0,2.36,.064,.024,32)
    .rim(id==='room'?gold:water,0,.023,0,1.14,.11,.04,24)
+  for(let n=0;n<24;n++)b.save(0,0,0,0,n*Math.PI/12)
+   .box(n%6?brass:gold,0,.019,2.61,n%6?.054:.14,.04,n%6?.21:.42).restore()
+  if(!tiny){
+   b.cyl(teal,0,-1.85,0,.7,1.66,12,1.85)
+    .rim(brass,0,-1.21,0,1.89,.11,.19,24)
+    .cyl(brass,0,-2.98,0,.12,.86,12,.76)
+   for(let j=0;j<8;j++)b.save(0,0,0,0,j*Math.PI/4)
+    .box(brass,0,-1.95,1.25,.105,2.1,.1,0,0,.61).restore()
+  }
   if(id==='seal')b.box(teal,0,.021,0,1.18,.04,1.18,Math.PI/4)
    .box(water,0,.05,0,.79,.025,.79,Math.PI/4)
   b.restore()
@@ -32,6 +41,9 @@ function buildFloor(root,s,tiny){
    deck.box(brass,sign*(width/2-.05),-.11,0,.12,.22,len)
    deck.box(teal,sign*.92,-.47,0,.31,.2,len)
   }
+  const joints=Math.ceil(len/1.24)
+  for(let n=1;n<joints;n++)for(const d of [-1,1])
+   deck.box(brass,d*.81,.013,len*(n/joints-.5),1.32,.012,.035)
   const gap=new Batch()
   for(let k=0;k<6;k++)gap.box(red,0,.06,(k-2.5)*len/6,.11,.044,len/11)
   return [deck.bake(g),gap.bake(g)]

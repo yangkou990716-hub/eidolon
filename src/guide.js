@@ -115,7 +115,7 @@ export function outcome(s,id,a){
  const n=a.next
  if(!n)return {short:'條件未滿',note:a.blocked,links:[]}
  const result=(short,note,links=[])=>({short,note,links})
- if(s.hall!==n.hall||activeHall(s))return result(n.hall===0?'重回第一廊':'',feedback(s,n))
+ if(s.hall!==n.hall||activeHall(s))return result(n.hall===0?'進度回到枕梁':'',feedback(s,n))
  if(s.study){
   if(id==='hub'&&!s.link){
    const moved=pins.filter(([key])=>s[key]!==n[key])

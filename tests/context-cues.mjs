@@ -69,7 +69,10 @@ for(const [w,h] of [[390,844],[844,390],[1366,768]]){
   assert(!text.includes('目前任務')&&!text.includes('長期目標'))
   if(label==='moon-use')assert.match(text,/輪軸咬合 · 同向/)
   if(label==='water-block'){
-   assert.match(text,/西渠還有水/);assert.doesNotMatch(text,/先在分水盤/)
+   assert.equal(text.match(/西渠還有水/g)?.length,1);assert.doesNotMatch(text,/先在分水盤/)
+  }
+  if(label==='moon-block'){
+   assert.match(text,/不能越軸/);assert.doesNotMatch(text,/水斗不在底部/)
   }
   if(label==='water-use')assert.match(text,/改水流.*移水橋/)
   if(label==='window-walk')assert.match(text,/穿過天窗，進入雙穹室/)
@@ -134,6 +137,33 @@ place('g',{...states.g,valve:0,tank:1},.44,0,0,1)
 assert.match(paint().svg,/data-focus="blocked"/)
 for(let i=0;i<65;i++)g.step(.05)
 assert.match(paint().svg,/data-focus="use"/)
+// Leave before the three-second notice expires, still on the same half
+// of the bridge. A quick return must not revive the dismissed warning.
+function walk(code,ticks){
+ emit('keydown',code)
+ for(let i=0;i<ticks;i++)g.step(.05)
+ emit('keyup',code)
+ return paint()
+}
+for(const [at,state,action] of [['g',{...states.g,valve:0,tank:1},1],['n',{...states.n,orbit:3,gear:0},3]]){
+ assert.match(place(at,state,0,0,0,action).svg,/data-focus="blocked"/)
+ const away=walk('KeyS',17)
+ assert.equal(g.at,at);assert(!atLanding(g))
+ assert.match(away.svg,/data-focus="walk"/)
+ assert.doesNotMatch(away.text,/西渠還有水|不能越軸/)
+ const back=walk('KeyW',10)
+ assert(atLanding(g));assert.match(back.svg,/data-focus="use"/)
+}
+g.signals=['court','pipe'] // Already heard on the way to the garden.
+place('g',states.g);tap('KeyQ')
+for(let i=0;i<60&&g.anim;i++)g.step(.05)
+assert.match(paint().text,/水已轉向/)
+assert.doesNotMatch(walk('KeyS',17).text,/水已轉向|查看變化/)
+place('i',room)
+const arrival=walk('KeyD',33)
+assert.equal(g.at,'door');assert(!atLanding(g))
+assert.match(arrival.svg,/data-focus="walk"/)
+assert.doesNotMatch(arrival.text,/繩子從窗縫/)
 place('room',room);tap('KeyF')
 for(let i=0;i<60&&g.anim;i++)g.step(.05)
 assert(g.s.small);assert.match(paint().text,/模型內/)

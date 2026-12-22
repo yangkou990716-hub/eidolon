@@ -234,7 +234,7 @@ export class Passage{
    const change=forecast(s,this.at,a.index,a.access)
    this.result={...change,applied:true,started:this.time}
    if(a.kind==='duet')sound.bell(659.25,.15)
-   this.say(answer?(this.at==='j'?'螺旋塔已供水。':'')+answer:change.note,6)
+   this.say(answer?(this.at==='j'?'螺旋塔已供水。':'')+answer:change.note,6,'result')
    return this.s
   }
   return p

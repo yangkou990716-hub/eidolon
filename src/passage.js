@@ -249,6 +249,7 @@ export class Passage{
    this.aimExit=birth&&(birth[0]===this.at?birth[1]:birth[0]);this.watch=this.aimExit?4.1:0
    this.anim=null;this.count++;this.s=a.next;this.p=a.newp;this.edges=a.e1;this.ground=ground(this.p,this.edges,this.city.nodes,this.s);this.pos.copy(pt(this.p[this.at]))
    this.note('turn:'+JSON.stringify(this.s))
+   if(s.pool!=null&&this.at==='g'&&!this.s.valve&&!this.s.slide&&!this.s.tank)this.aimExit='m'
    if(!this.s.small&&!this.manual&&this.aimExit&&this.prefs.mode!==2)this.faceTo(this.aimExit)
    if(milestone(s)<milestone(this.s)||s.court!==this.s.court)this.progress()
    const answer=this.replyToLamp()

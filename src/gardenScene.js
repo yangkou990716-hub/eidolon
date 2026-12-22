@@ -1,8 +1,10 @@
+import {westCanal} from './gardenCanal.js'
 import {group,Batch,teal,brass,ivory,light,ink,red,H,PI} from './world.js'
 import {shores,inPool,gates,targets} from './garden.js'
 
 const cyan=0x76e9dc
 export function buildGarden(root,nodes){
+ const canal=westCanal(root)
  const water=group(root),ripples=group(water)
  // 水面留透空，兩面都看得到下層渡槽與刻度。
  const basin=new Batch()
@@ -59,6 +61,7 @@ export function buildGarden(root,nodes){
   m.rotation.y=Math.atan2(x,z);m.scale.z=Math.hypot(x,z)
  }
  return (s,display)=>{
+  canal(display)
   const on=inPool(display)
   water.visible=on
   for(const id in shores)nodes[id].visible=on

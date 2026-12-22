@@ -115,8 +115,10 @@ export function outcome(s,id,a){
  if(!n)return {short:'條件未滿',note:a.blocked,links:[]}
  const result=(short,note,links=[])=>({short,note,links})
  const board=currentCourt(s)
+ if(id==='o'&&currentCourt(n))return result('接上倒庭','腳印通到橋下。走到倒庭，看看石槽。')
  if(board?.id===id){
-  if(n.court!==s.court)return result('壓板落下','金線接到'+(currentCourt(n)?.title??'下弦門')+'。')
+  if(!currentCourt(n))return result('金線接到下弦門','門邊有兩道燈油印。沿金線走到月舟。')
+  if(n.court!==s.court)return result('壓板落下','金線接到'+currentCourt(n).title+'。')
   const moved=n.stone!==s.stone||n.copper!==s.copper
   return result('重力 '+arrows[n.tilt],(moved?'配重滑到槽底。':'配重停在原處。')+'出口朝'+arrows[board.target[0]]+'。')
  }

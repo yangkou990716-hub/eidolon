@@ -77,7 +77,7 @@ export function courtPorts(s,port){
  if(s.court==null||s.link)return
  courts.forEach(({id,target},i)=>{
   const next=courts[i+1]
-  if(next||id==='wick')port(id,next?.id??'v',s.court===i+1&&s.tilt===target[0])
+  if(i+1>=s.court)port(id,next?.id??'v',s.court===i+1&&s.tilt===target[0])
  })
 }
 
@@ -108,6 +108,8 @@ export function courtFields(s,at){
   if(courtKey(s)!==courtKey(courtStart(i))||dock>0&&(s.link||dock!==i-1))throw Error('無法停在這座橋')
  }else{
   if(!board||s.link||!reachable(board,i).has(courtKey(s)))throw Error('配重偏離石槽')
+  if(!i&&(dock>0||!['a','o','w','c','b'].includes(at)||at==='b'&&!currentCourt(s)||
+      at!=='b'&&s.tilt!==board.start[0]))throw Error('倒庭入口尚未接合')
   if(i>0&&(!currentCourt(s)||!(dock===i||dock===i-1&&s.tilt===board.start[0])))throw Error('橋面已經轉開')
  }
  return keys

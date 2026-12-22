@@ -95,7 +95,7 @@ export function bridges(s,p=poses(s),catalog=false){
  port('a','o',!s.roll&&!s.final)
  port('o','w',s.roll===1&&!s.final);port('w','c',s.roll===1)
  port('o','b',s.roll===2&&s.claw&&!s.final&&(!s.study||plate(s)===1)&&p.b.r===2)
- port('b','v',s.roll===2&&s.claw&&!currentCourt(s)&&(!s.study||s.channel||s.court==null))
+ if(s.court==null||s.court===courts.length)port('b','v',s.roll===2&&s.claw)
  courtPorts(s,port)
  port('v','n',!s.orbit&&!s.flip);port('n','l',s.orbit===3&&!s.flip)
  port('n','u',s.orbit===1&&s.flip&&!s.wheel)

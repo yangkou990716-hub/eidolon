@@ -21,6 +21,9 @@ await ready()
 ui.start(true)
 function play(k){
  assert(g.command(k))
+ if(g.anim&&g.s.court>=1&&g.s.court<=6){
+  assert(!g.command(k));assert.match(ui.paint().svg,/暫不接受連點/)
+ }
  for(let j=0;g.anim||g.pending;j++){
   assert(j<180)
   g.step(1/20)

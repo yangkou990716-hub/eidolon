@@ -46,6 +46,16 @@ for(const x of [-24,-36])for(const z of [-1.51,-1.09,0,1.09,1.51]){
   }
  }
 }
+// The hall landing is wider than the bridge. A .42 m body turning toward
+// the skylight can graze the east window even when its centre is clear.
+place('i')
+const rim=v(-25.2,14,-95.8)
+assert(g.locate(rim.clone()))
+for(const side of [-.4,.4]){
+ const shoulder=rim.clone().add(v(0,-.3,side))
+ const block=hit(shoulder,shoulder.clone().add(v(0,-1.9,0)),nearby)[0]
+ assert(!block,'hall shoulder in window: '+block?.point.toArray());rays++
+}
 // At the outer rim the pier is wider than the bridge. Probe both shoulders.
 for(const [x,z] of [[-37.4,-100.07],[-37.25,-95.85],[-26.15,-99.24]]){
  assert(g.ground[x<-30?'door':'i'].rr>(x+(x<-30?36:24))**2+(z+98)**2)

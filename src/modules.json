@@ -18,6 +18,7 @@
   "./instrument.js",
   "./signals.js",
   "./guide.js",
+  "./opening.js",
   "./alignment.js",
   "./navigation.js",
   "./xuanshiView.js",

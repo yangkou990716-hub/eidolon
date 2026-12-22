@@ -4,7 +4,7 @@ import assert from 'node:assert/strict'
 import {journeyStart,search,area,bridges,code,options,zones,names} from '../src/instrument.js'
 import {homeStart} from '../src/guitu.js'
 const start={...journeyStart,...homeStart()}
-const plan=search(start,'a',s=>s.latch&&s.house===3&&s.inside&&s.rail===2&&s.shutter)
+const plan=search(start,'a',s=>!s.small&&s.latch&&s.house===3&&s.inside&&s.rail===2&&s.shutter)
 let s=start,at='out'
 for(const [id,k] of plan.list)s=options(s,id)[k].next
 export const entry=s

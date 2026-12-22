@@ -1,3 +1,4 @@
+import {buildHome} from './guituScene.js'
 import {Batch,group,halo,v,H,PI,brass,ink,ivory,gold,light,teal,smooth,clamp} from './world.js'
 import {gardenWater} from './instrument.js'
 const water=0x60e7ed
@@ -180,7 +181,9 @@ export function buildWorkshop(root,nodes){
   .hoop(ivory,0,.18,0,.47,.038).bake(root)
  const plate=new Batch().hoop(water,0,.14,0,1.07,.056)
   .hoop(light,0,.15,0,.73,.046).bake(nodes.turn,0,0,-1.42)
+ const home=buildHome(root,nodes,ghost)
  const partner=g=>{
+  home(g)
   const p=g.partner
   plate.visible=!!p
   ghost.visible=!!(p?.mode==='play'&&p.ghost)

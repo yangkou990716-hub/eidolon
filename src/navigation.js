@@ -349,6 +349,7 @@ export function interpolate(s,a,f,u){
  let p={...s}
  for(let k in a.delta)p[k]+=a.delta[k]*f
  const ease=x=>(x=Math.max(0,Math.min(1,x)),x*x*(3-2*x))
+ if(s.home===6&&a.delta.home===1){p.home=6;p.sounding=2+f}
  if(s.court!=null&&f<1){
   p.court=s.court
   if(Math.abs(a.delta.tilt)===3)p.tilt=s.tilt-Math.sign(a.delta.tilt)*f

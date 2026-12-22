@@ -126,3 +126,16 @@ export function homeCommands(s,id,cmd){
   if(id==='blade'&&p===3)action('翻橋',end,'hinge')
  }
 }
+
+export const homeNotes=['','東壁的雙環還空著。','近岔與遠岔共用一根軸。','橋的兩頭都能托住橫梁。',
+ '低聲臺的索穿過高聲臺。','橋背的逆齒朝外。','配重懸在移臺下方。','前栓扣住時，後栓才有支點。','燈還暗著。迴流臺就在前面。']
+export function homeResult(s,n,result){
+ if(n.home>s.home)return result('接橋',homeNotes[n.home])
+ if(n.writing)return result('錄製中','腳步從這裡開始。沿金線走到另一道雙環。')
+ if(s.writing)return n.tapes===s.tapes?result('取消錄製',homeNotes[s.home]):result('收錄腳步','腳步停在這裡。殘影會等你。')
+ if(n.pawl!==s.pawl)return result(n.pawl?'扣住':'鬆開',s.home===6&&n.sounding===2?'配重沿導軌沉下去了。':n.pawl?'棘爪咬住了。':'軸又能轉了。')
+ if(!n.sounding)return result('收回殘影',homeNotes[s.home])
+ return result('回放',[null,'殘影踩住了壓板。','兩道腳步沒有在近岔相遇。','殘影托住了橋的這一頭。',
+  n.sounding===1?'低聲還沒散。高聲臺的閘門開了。':'高聲撞上了閘門。','軸從逆齒上滑開了。',
+  '牽索岸有人拉住了繩子。',n.sounding===3?'兩道腳步沿著軸接上了。':n.sounding===2?'後栓底下沒有支點。':'殘影在前栓等你。'][s.home])
+}

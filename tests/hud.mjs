@@ -118,6 +118,7 @@ async function run(){
  const {chromium}=createRequire(import.meta.url)('playwright')
  const browser=await chromium.launch({executablePath:process.env.CHROMIUM_PATH||undefined,args:['--use-gl=angle','--use-angle=swiftshader','--enable-unsafe-swiftshader','--no-zygote']})
  try{
+  if(process.argv.includes('--self-test'))return await selfTest(browser)
   for(const profile of profiles){
    const size=profile.slice(0,2).join('x')
    if(arg('size')&&arg('size')!==size)continue
@@ -275,7 +276,32 @@ async function inspect({page,cdp,size,f,panel,walk,insets,native}){
  const records=evidence.get(size);records.push(state)
  await writeFile(join(dir,'report.json'),JSON.stringify(records))
 }
-if(!process.argv.includes('--stations')){
+
+// A deterministic detector canary: no game source/snapshot is changed. Verify exact pass/fail
+// boundaries and visibility exclusions independently of what happens to be broken on main.
+async function selfTest(browser){
+ const ctx=await browser.newContext({viewport:{width:320,height:568},deviceScaleFactor:1})
+ try{
+  const p=await ctx.newPage()
+  await p.setContent(`<style>*{box-sizing:border-box}body{margin:0;font:16px sans-serif}
+  #menu{position:fixed;inset:0}button{position:absolute;top:120px;width:44px;height:44px}
+  svg{display:block}#small{width:43px;left:70px}#edge{position:absolute;left:1px;top:230px}
+  #clipped{position:absolute;top:290px;width:12px;white-space:nowrap;overflow:hidden}</style>
+  <section id="menu"><svg width="250" height="90"><text x="70" y="45">ABCD</text><text x="72" y="45">ABCD</text></svg>
+  <button id="ok">OK</button><button id="small">X</button><button hidden>hidden</button><p id="edge">edge</p>
+  <p id="clipped">clipped contents</p></section>`)
+  const r=await p.evaluate(audit,{panel:'pause',insets:{top:0,right:0,bottom:0,left:8}})
+  assert(r.findings.some(f=>f.type==='touch'&&f.element.includes('#small')&&f.metric==='43×44'))
+  assert(!r.findings.some(f=>f.type==='touch'&&f.element.includes('#ok')))
+  assert(r.findings.some(f=>f.type==='safe'&&f.element.startsWith('edge')))
+  assert(r.findings.some(f=>f.type==='clip'&&f.element==='clipped contents'))
+  assert(r.findings.some(f=>f.type==='overlap'&&f.element.includes('ABCD')))
+  assert(!r.findings.some(f=>f.element.includes('hidden')))
+  console.log('HUD canaries: 43/44 px, overlap, clipped text, simulated safe edge and hidden controls passed.')
+ }finally{await ctx.close()}
+}
+if(process.argv.includes('--self-test'))await run()
+else if(!process.argv.includes('--stations')){
  await run()
  const views=[...evidence.values()].flat(),samples=views.flatMap(x=>x.samples),n=samples.reduce((a,x)=>a+x.findings.length,0)
  assert(views.length>0,'no matching views')

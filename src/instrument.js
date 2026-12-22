@@ -1,3 +1,4 @@
+import {homeNames,homePoses,homePorts,homeCommands,homeKey} from './guitu.js'
 import {courtStart,courts,courtPoses,courtPorts,courtCommands,courtKey,currentCourt} from './xuanshi.js'
 // World distances are metres. A surface has its own up vector Rz(r * pi/2) Y.
 // The horizontal bearing a is applied in this local frame, never to the sky.
@@ -12,6 +13,7 @@ export const names={
 }
 export const zones=Object.keys(names).reduce((a,id,i)=>(a[id]=i<6?0:i<14?1:i<25?2:i<29?3:i<33?4:id==='end'?5:1,a),{})
 for(const {id,title} of courts.slice(1)){names[id]=title;zones[id]=0}
+for(const [id,title] of Object.entries(homeNames)){names[id]=title;zones[id]=4}
 export const initial={roll:0,claw:0,orbit:0,flip:0,gear:1,wheel:1,water:0,lift:0,reverse:0,
  valve:1,slide:0,tank:0,garden:0,gate:0,siphon:0,house:0,inside:0,rail:0,hook:0,shutter:0,return:0,link:0,duet:0,sun:0,final:0,v8:8,v5:0,v3:0}
 // Legacy saves keep their original graph. These fields travel with every
@@ -69,6 +71,7 @@ export function poses(s){
  put('bolt',-60+20*escape,-2+8*escape+5*sin(escape*Math.PI),-86+6*escape,2+escape)
  put('out',-40,6,-62,3);put('turn',-40,0,-62,3-s.return)
  put('hub',-40,0,-50,2);put('arc',-40+14*s.link,0,-26,2)
+ homePoses(s,put)
  put('end',0,16,-32,2)
  put('cup5',12,20,-38);put('cup3',12,20,-26)
  put('tower8',24,20+(s.v8-4)*1.72,-26,0,s.v8)
@@ -115,8 +118,8 @@ export function bridges(s,p=poses(s),catalog=false){
  port('i','door',F.power&&!s.mirror);port('door','room',!s.small&&!s.house&&!s.rail&&!s.inside)
  port('room','key',!s.small&&s.house===1&&!s.rail&&s.inside)
  port('room','bolt',!s.small&&(s.shutter&&s.hook===2?s.house===3&&s.rail===2&&s.inside:s.house===2&&s.rail===1&&s.inside))
- port('room','out',!s.small&&(!s.study||s.latch)&&s.house===3&&s.inside&&s.rail===2&&s.shutter)
- port('out','turn',!s.return);port('turn','hub',s.return)
+ port('room','out',(!s.home||!s.writing&&!s.tapes)&&!s.small&&(!s.study||s.latch)&&s.house===3&&s.inside&&s.rail===2&&s.shutter)
+ port('out','turn',!s.return);homePorts(s,port,catalog)
  port('hub','l',s.link);port('hub','arc',s.link);port('arc','v',s.link)
  // Unlocked only after the long return route already connects both docks.
  if(s.link)port('v','l',!!s.duet,'duet')
@@ -146,6 +149,7 @@ export function options(s,id,access=''){
  let out=[],F=flow(s)
  const cmd=(label,change,kind,blocked='',dir=1)=>out.push({label,kind,blocked,dir,next:blocked?null:{...s,...change}})
  if(s.final)return out
+ if(s.home&&zones[id]===4)homeCommands(s,id,cmd)
  const board=currentCourt(s)
  if(board?.id===id)courtCommands(s,board,cmd)
  if(vessels.includes(id)&&s.water===2){
@@ -235,7 +239,7 @@ export function options(s,id,access=''){
  if(!s.shutter&&s.hook!==2)cmd('交叉繞索',{hook:2},'screw')
  break
  case 'bolt':if(!s.shutter)cmd('放下配重',s.hook===2?{shutter:1,house:3,rail:2}:{shutter:1},s.hook===2?'swing':'lift');break
- case 'turn':cmd('折回',{return:1-s.return},'hinge');break
+ case 'turn':if(!s.home)cmd('折回',{return:1-s.return},'hinge');break
  case 'hub':if(s.study&&!s.link){
   // A side rope also moves the centre pin. The last drop releases the deck.
   for(const [label,left,right] of [['拉左索',1,0],['拉中索',0,0],['拉右索',0,1]]){
@@ -254,7 +258,7 @@ export function options(s,id,access=''){
  // They are never enumerated as ordinary levers by the route search.
  if(s.study&&access==='sight'&&['g','f'].includes(id)&&s.tank===1)
   cmd('對齊斜橋',{lens:id==='g'?1:2},'slide')
- if(s.study&&access==='echo'&&id==='turn'&&!s.return&&!s.link)
+ if(!s.home&&s.study&&access==='echo'&&id==='turn'&&!s.return&&!s.link)
   cmd('雙人折橋',{return:1,link:1},'link')
  return out
 }
@@ -285,7 +289,7 @@ export function code(s,reach){
  if(!s.study)return base
  // Avoid exceeding Number.MAX_SAFE_INTEGER as independent levers grow.
  return base+'/'+s.channel+s.mirror+s.brace+s.small+s.latch+s.lens+
-  (s.link?'':s.pinLeft+''+s.pinMiddle+s.pinRight)+courtKey(s)
+  (s.link?'':s.pinLeft+''+s.pinMiddle+s.pinRight)+courtKey(s)+homeKey(s)
 }
 export function search(s,at,goal=(u)=>u.final,limit=90000){
  let q=[{s,at}],seen=new Set()

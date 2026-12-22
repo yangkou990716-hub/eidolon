@@ -15,6 +15,7 @@
   "./voyage.js",
   "./game.js",
   "./xuanshi.js",
+  "./guitu.js",
   "./instrument.js",
   "./signals.js",
   "./guide.js",

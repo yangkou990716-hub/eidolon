@@ -1,0 +1,64 @@
+// Walk components are free. Keep all tied shortest paths and also every
+// non-optimal action, including cancellations and incorrect replay orders.
+import assert from 'node:assert/strict'
+import {journeyStart,search,area,bridges,code,options,zones,names} from '../src/instrument.js'
+import {homeStart} from '../src/guitu.js'
+const start={...journeyStart,...homeStart()}
+const plan=search(start,'a',s=>s.latch&&s.house===3&&s.inside&&s.rail===2&&s.shutter)
+let s=start,at='out'
+for(const [id,k] of plan.list)s=options(s,id)[k].next
+export const entry=s
+const shapes=new Map()
+const shape=path=>{
+ const ids=[],verbs=[]
+ const mark=(set,x)=>set.includes(x)?set.indexOf(x):set.push(x)-1
+ return path.map(([id,action])=>mark(ids,id)+'.'+mark(verbs,action)).join('/')
+}
+export const sections=[]
+for(let h=1;h<=8;h++){
+ const done=u=>u.home>h||u.link
+ const graph=new Map(),won=[],q=[]
+ function add(u,id){
+  const reach=area(bridges(u),id),key=code(u,reach)
+  if(!graph.has(key)){
+   const node={u,reach,prev:[],paths:[],depth:Infinity}
+   graph.set(key,node);q.push(node)
+   if(done(u))won.push(node)
+  }
+  return graph.get(key)
+ }
+ const root=add(s,at)
+ root.depth=0;root.paths=[[]]
+ for(const node of q){
+  if(done(node.u))continue
+  for(const id of node.reach){
+   if(zones[id]!==4)continue
+   for(const {label,next} of options(node.u,id,'echo')){
+    if(!next)continue
+    assert(!next.link||h===8)
+    const n=add(next,id)
+    n.prev.push(node)
+    if(node.depth+1<=n.depth){
+     n.depth=node.depth+1
+     for(const path of node.paths)n.paths.push([...path,[id,label]])
+    }
+   }
+  }
+ }
+ const can=new Set(won)
+ for(const node of can)for(const prev of node.prev)can.add(prev)
+ assert.equal(can.size,graph.size,'無法離開第 '+h+' 題')
+ const paths=won.flatMap(n=>n.paths).filter(p=>p.length===won[0].depth)
+ const {list}=search(s,at,done)
+ assert.equal(list.length,won[0].depth)
+ for(const p of paths){
+  const key=shape(p)
+  assert.equal(shapes.get(key)??h,h,'同形 '+key)
+  shapes.set(key,h)
+ }
+ sections.push({s,at,list,paths})
+ console.log(h,graph.size+' 態',paths.length+' 解',list.length+' 步',paths[0].map(([id,l])=>names[id]+'·'+l).join(' → '))
+ for(const [id,k] of list){s=options(s,id)[k].next;at=id}
+}
+assert(search(s,at).list)
+assert(!options(entry,'turn','echo').some(a=>a.next?.link))

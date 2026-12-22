@@ -1,3 +1,4 @@
+import {homeNames} from './guitu.js'
 import {currentCourt} from './xuanshi.js'
 import {buildCourts} from './xuanshiScene.js'
 import {profile,widthOf,steps,pierRadius} from './support.js'
@@ -180,6 +181,7 @@ export function build(){
  let sail=group(root,0,0,-50),socket=group(sail,0,0,12),wheel=group(root,24,10,-50),arm=group(wheel,0,-10,0)
  let drum=group(root,-48,6,-98),railcar=group(drum,0,8,0)
  for(let id of Object.keys(names))if(id!=='o')nodes[id]=tile(id,id==='n'?socket:id==='u'?arm:id==='room'?railcar:id==='end'?dawn:root)
+ for(const id in homeNames)nodes[id].visible=false
  // Matching paired arcs hang above the two inverted docks. They are
  // completely outside the head clearance of every entrance.
  const resonators=['v','l'].map(id=>{

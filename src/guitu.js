@@ -14,7 +14,7 @@ export const homeKey=s=>s.home?'/'+[s.home,s.writing,s.tapes,s.sounding,s.pawl].
 export const homeNames={
  part:'分岔臺',inlet:'近岔',sill:'遠岔',beam:'承石',catcher:'接索臺',
  low:'低聲臺',high:'高聲臺',heel:'背軸',axis:'倒懸橋',brake:'牽索岸',
- raft:'引渡臺',relay:'前栓',shoe:'後栓',blade:'合流橋'
+ tooth:'逆齒座',peg:'側栓',raft:'引渡臺',relay:'前栓',shoe:'後栓',blade:'合流橋'
 }
 export function homePoses(s,put){
  const h=s.home||0,stage=h===6?s.sounding:h>6?3:0
@@ -22,6 +22,7 @@ export function homePoses(s,put){
  put('beam',-60,0,-79,2);put('catcher',-70,0,-79,2)
  put('low',-77,0,-70,2);put('high',-63,0,-70,2)
  put('heel',-70,0,-60,2)
+ put('tooth',-61,0,-55,2);put('peg',-40,-19,-62,3)
  put('axis',-70,0,-50,2+Math.min(1,Math.max(0,h-5)))
  put('brake',-70,-10,-50,3)
  // The carriage travels under the inbound span, then across the gap.
@@ -40,12 +41,15 @@ export function homePorts(s,port,catalog){
  span('sill','beam',h===3)
  span('beam','catcher',h===3&&s.sounding)
  span('catcher','low',h===4);span('catcher','high',h===4)
+ span('low','high',h===4&&s.tapes===3)
  span('high','heel',h===5)
+ span('heel','tooth',h===5&&!s.tapes);span('axis','tooth',h===5&&s.tapes)
  span('heel','axis',h===5)
  span('axis','brake',h===6&&s.sounding<2)
  span('brake','raft',h===6&&s.sounding<2)
  span('raft','relay',h===7)
  span('relay','shoe',h===7)
+ span('relay','peg',h===7&&s.tapes===3);span('peg','shoe',h===7&&s.tapes===3)
  span('shoe','blade',h===7&&s.sounding===3)
  span('blade','hub',h===8)
 }
@@ -92,14 +96,14 @@ export function homeCommands(s,id,cmd){
   }
   break
  case 4:
-  if(t===3&&(id==='catcher'||id==='high')){
-   if(!p)play({sounding:id==='catcher'?1:2},'slide',id==='catcher'?'回放低聲':'回放高聲')
+  if(t===3&&(id==='low'||id==='high')){
+   if(!p)play({sounding:id==='low'?1:2},'slide',id==='low'?'回放低聲':'回放高聲')
    else if(p===1&&id==='high')play(end,'link','回放高聲')
    else action('收回殘影',{sounding:0})
   }
   break
  case 5:
-  if(id==='heel')latch()
+  if(id==='tooth')latch()
   if(id==='axis')play(q?end:{sounding:1},q?'hinge':'switch')
   break
  case 6:
@@ -111,7 +115,7 @@ export function homeCommands(s,id,cmd){
   }
   break
  case 7:
-  if(id==='relay'&&t===3&&p!==3){
+  if(id==='peg'&&t===3&&p!==3){
    if(!p)play({sounding:1},'switch','回放前段')
    else action('收回殘影',{sounding:0,pawl:0})
   }

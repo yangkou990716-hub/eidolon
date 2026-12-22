@@ -146,7 +146,7 @@ assert(has(g.result.added,'o','b'))
 await snap('inverted',1280,720)
 walk('b');stage(7)
 while(!has(g.edges,'b','v')){
- assert(g.count<88)
+ assert(g.count<89)
  const {id,index}=hints(g)
  if(g.at!==id)walk(id)
  stage(7);act(index)
@@ -156,7 +156,7 @@ emit('keydown','KeyT')
 click('重看新手任務')
 assert.equal(nodes().filter(n=>n.textContent==='✓').length,7)
 click('回到遊戲')
-assert.equal(g.count,88)
+assert.equal(g.count,89)
 console.log('Guide passed: 7 stages, 3 gravity frames, 28 photos, skip/review, long press, undo/reload and hook links')
 
 // Continue from the actual lesson exit, using the same stick and controls.

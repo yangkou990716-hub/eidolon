@@ -571,7 +571,8 @@ export function build(){
   }
   g.visible=true;g.position.set(a.x,a.y,a.z)
   g.rotation.set(0,yaw,a.r*H,'ZYX')
-  if(kind==='oneway')g.children[0].rotation.x=H*(1-f)
+  if(kind==='side')g.children[0].rotation.x=-H*(1-f)
+  else if(kind==='oneway')g.children[0].rotation.x=H*(1-f)
   else g.children[0].scale.z=f
  }
  let lamp=mesh(new Batch().rim(light,0,0,0,2.024,.042,.036,64).rim(gold,0,0,0,2.169,.021,.033,64),root)

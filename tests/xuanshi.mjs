@@ -10,7 +10,7 @@ const expected=[
  ['承閘','右右右左左左轉右'],
  ['逆口','右左左左右右左右右右'],
  ['借石','右右左左右右右右右右右'],
- ['分星','右右右左左左右左右右右右右右'],
+ ['分星','右右右左左左右左右閘左左右右右'],
  ['疊落','右右轉左轉左右左左右轉左轉左右左左'],
  ['雙芯','左左左左左左右左轉左左左轉左右右左轉左'],
 ]
@@ -70,7 +70,7 @@ function distinct(list){
 }
 const boarding=(_,area)=>area.has('n')
 assert.equal(search({...initial,...workshop},'a',boarding).list.length,4)
-assert.equal(search(journeyStart,'a',boarding).list.length,88)
+assert.equal(search(journeyStart,'a',boarding).list.length,89)
 for(const [goal,expected] of [[u=>u.claw,[['o',1],['c',0]]],[(_,area)=>area.has('b'),[['o',2],['o',1]]]]){
  const {list}=search(g.s,g.at,goal)
  assert.deepEqual(list,expected)
@@ -90,7 +90,7 @@ for(const [i,[title,word]] of expected.entries()){
  walk(id)
  const {list}=search(s,id,u=>u.court>i)
  assert(list,title)
- assert.equal(list.map(([j,k])=>'左右轉'[k]).join(''),word)
+ assert.equal(list.map(([j,k],i)=>j==='wing'&&list[i-1][0]==='fork'?'閘':'左右轉'[k]).join(''),word)
  distinct(list)
  for(const [j,[id,k]] of list.entries()){
   if(g.at!==id)walk(id)
@@ -99,7 +99,7 @@ for(const [i,[title,word]] of expected.entries()){
   const preview=forecast(s,id,k)
   assert.deepEqual(g.snapshot(),snapshot)
   assert.equal(hints(g).index,k)
-  assert.deepEqual(plan(g,'n').gap,[id,id==='reed'?'lip':courts[i+1]?.id??'v'])
+  assert.deepEqual(plan(g,'n').gap,[id,id==='reed'?'lip':id==='fork'?'wing':courts[i+1]?.id??'v'])
   if(!j)for(const [w,h] of [[390,844],[844,390],[320,568],[568,320]]){
    resize(w,h);ui.refresh();ui.pins()
    const {svg,boxes}=ui.paint()
@@ -126,7 +126,7 @@ for(const [i,[title,word]] of expected.entries()){
    $('menu').children.find(b=>b.textContent==='讀入並取代進度').click()
    assert(!ui.paused);assert.equal(g.stack.length,depth)
    assert.deepEqual(g.s,s)
-   for(const bad of [{stone:25},{copper:s.stone},{stop:7},{tilt:0.5}])
+   for(const bad of [{stone:25},{copper:s.stone},{stop:99},{tilt:0.5}])
     assert.throws(()=>courtFields({...s,...bad},id))
   }
   g.undo()
@@ -138,7 +138,7 @@ for(const [i,[title,word]] of expected.entries()){
  console.log(title,list.length,word)
 }
 walk('n')
-assert.equal(g.count,88)
+assert.equal(g.count,89)
 assert.equal(shapes.size,9)
 const most=Math.max(...visits.values())
 assert(most<=2)

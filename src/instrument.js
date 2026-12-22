@@ -12,6 +12,7 @@ export const names={
 }
 export const zones=Object.keys(names).reduce((a,id,i)=>(a[id]=i<6?0:i<14?1:i<25?2:i<29?3:i<33?4:id==='end'?5:1,a),{})
 for(const {id,title} of courts.slice(1)){names[id]=title;zones[id]=0}
+names.wing='側閘臺';zones.wing=0
 names.lip='箭橋彼岸';zones.lip=0
 export const initial={roll:0,claw:0,orbit:0,flip:0,gear:1,wheel:1,water:0,lift:0,reverse:0,
  valve:1,slide:0,tank:0,garden:0,gate:0,siphon:0,house:0,inside:0,rail:0,hook:0,shutter:0,return:0,link:0,duet:0,sun:0,final:0,v8:8,v5:0,v3:0}

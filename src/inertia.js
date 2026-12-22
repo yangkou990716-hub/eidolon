@@ -12,7 +12,7 @@ export const inertiaStages = [
   // 第六題兩排一一配對。咬合時同進同停，繞幾圈都無法拉開一格。
   {exit:7,  maxPush:3, teeth:[6,8,10],  wheel:2, outer:[6,8,10],second:3, docks:{l:2}},
   {exit:2,  maxPush:3, teeth:[5,9,10], wheel:3, outer:[2,4,8], second:0, docks:{h:7}, latch:1},
-  {exit:3,  maxPush:3, teeth:[9,10,11],wheel:1, outer:[1,3,6], second:2, docks:{h:5,d:8}, latch:2, back:true}
+  {exit:3,  maxPush:3, teeth:[9,10,11],wheel:1, outer:[1,3,6], second:3, docks:{h:5,d:8}, latch:2, back:true}
 ]
 
 export function inertiaStart(stage){

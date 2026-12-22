@@ -5,7 +5,7 @@ import {inertiaGraph as graph,inertiaStages,inertiaStart} from '../src/inertia.j
 const names={'dock-h':'翻','dock-l':'離','dock-d':'逆'}
 const symbol=(at,action)=>action.power ?? (action.label==='咬合輪軸'?'咬':names[at])
 const push=(state,n)=>graph.options(state,'disc')[n-1].next
-const shapes=new Map()
+const shapes=new Map(),endings=new Map()
 let states=0,edges=0
 
 // Compare the equality patterns of commands even under arbitrary renaming.
@@ -103,6 +103,11 @@ function verify(stage,board){
     }
     if(stage>1)assert(landing,'中段沒有岸可走 '+route)
     assert(graph.goal(u))
+    if(stage>=6){
+      const end=route.slice(-3)
+      assert.equal(endings.get(end)??stage,stage,'後三題收尾重複 '+end)
+      endings.set(end,stage)
+    }
     if(stage===8)assert(route.indexOf('逆')<route.indexOf('翻'))
     checkShape(stage,route)
     checkShape(stage,route.replace(/[123]/g,'推'))

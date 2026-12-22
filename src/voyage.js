@@ -4,7 +4,7 @@ import {district} from './city.js';
 import {pose,change,connections,walkable,open,solve,unit,floor} from './kinetics.js';
 import {levels,regions} from './atlas.js';
 import * as sound from './echo.js';
-const $=id=>document.getElementById(id),Z=v(0,0,1),key='eidolon.voyage.2',ids=['○','I','II','III','IV','V','VI','VII'];
+const $=id=>document.getElementById(id),Z=v(0,0,1),key='eidolon.voyage.2',ids=['○','一','二','三','四','五','六','七'];
 const names=text.actions;
 const dist=(a,b)=>Math.hypot(a.x-b.x,a.z-b.z),eq=(a,b)=>abs(a-b)<.04;
 const direction=(a,b)=>atan2(sin(b-a),cos(b-a));

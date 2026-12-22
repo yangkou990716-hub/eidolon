@@ -240,7 +240,7 @@ export function dial(g,W,H,mobile,status,caption,actions,labels,press,margin=[0,
  o+=txt(left,y+18,title,fs,cream,'start',true)
  // World Y distinguishes stacked floors even on a vertical or inverted wall.
  const level=round(g.pos.y)
- const sub=g.anim?(g.anim.kind==='hinge'?'重力旋轉中':'機關運轉中'):upName(g.p[at].r)+(watch?'  /  觀察中':g.survey?' · 高度 '+level+' m · '+exits.length+' 個出口':g.persisted===false?'  /  暫存於本頁':g.time-g.savedAt<1.86?'  /  已存檔':'')
+ const sub=g.anim?(g.anim.kind==='hinge'?'重力旋轉中':'機關運轉中'):upName(g.p[at].r)+(watch?'  /  觀察中':g.survey?' · 高度 '+level+' 公尺 · '+exits.length+' 個出口':g.persisted===false?'  /  暫存於本頁':g.time-g.savedAt<1.86?'  /  已存檔':'')
  o+=txt(left,y+40,sub,14,watch?ice:gold,'start')
  safe('chapter',left-3,y-2,min(edge-left-4,259),46)
  const icons={pause:'M12 9V23M20 9V23',help:'M16 23v1 M11 12a5 5 0 1 1 8 4l-3 2v1 M4 16a12 12 0 1 1 24 0a12 12 0 1 1 -24 0'}
@@ -342,7 +342,7 @@ export function dial(g,W,H,mobile,status,caption,actions,labels,press,margin=[0,
   safe('change',x,Y,92,h)
  }else safe('change',-140,-80,92,45)
  let text=pr?pr.blocked||'預演 · '+pr.note+'　／　'+upName(pr.p[at].r):watch&&g.inspect?names[g.inspect]+' · '+(tools[g.inspect]||'這裡是通行平台。'):g.offer?'需要一點方向嗎？':caption
- if(!text&&!watch&&!g.survey&&!g.anim&&!g.route.length&&!rack&&guided&&intro(g))text=ob.stage===1?(mobile?'推左下搖桿走路，拖曳空白處轉頭。':'用 WASD 走路，拖曳畫面轉頭。')+(low?'':'沿金線走到大圓環下。'):ob.note
+ if(!text&&!watch&&!g.survey&&!g.anim&&!g.route.length&&!rack&&guided&&intro(g))text=ob.stage===1?(mobile?'推左下搖桿走路，拖曳空白處轉頭。':'用方向鍵走路，拖曳畫面轉頭。')+(low?'':'沿金線走到大圓環下。'):ob.note
  if(!rack&&!simple&&!text&&!watch&&!g.survey&&!g.anim&&!g.route.length&&guided&&ob.note&&m===0)text=ob.note
  if(simple&&blocked)text=''
  if(inspectMill)text=millGap||'水車轉動，天窗前的橋已接上'
@@ -351,7 +351,7 @@ export function dial(g,W,H,mobile,status,caption,actions,labels,press,margin=[0,
  // The scales already show coupling. Keep both destinations in a narrow caption.
  if(beside&&recent?.id==='n'&&text===recent.note)text=text.slice(text.indexOf('。')+1)
  if(!caption&&!g.survey&&!g.route.length&&!g.count&&!g.s.roll&&!g.anim&&!watch&&!pr&&!g.offer&&!g.rehearsal&&['a','o'].includes(at)&&!g.visited.includes('w')){
-  text=opening+(at==='a'&&guided?(mobile?'推左下搖桿走路。':'用 WASD 走路。'):'')
+  text=opening+(at==='a'&&guided?(mobile?'推左下搖桿走路。':'用方向鍵走路。'):'')
  }
  let occupied=[[V[0],V[1]-27,p?41:45,58]]
  // Keep non-interactive portrait narration by the objective, off the return path.

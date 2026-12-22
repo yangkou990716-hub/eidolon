@@ -192,7 +192,7 @@ export function outcome(s,id,a){
  case 'turn':return result(n.return?'接迴流臺':'接東壁','歸途鉸橋已接上'+(n.return?'迴流臺。':'東壁。'))
  case 'hub':return n.link!==s.link?result('接回舊路','迴廊已架好，從這裡能走到離合臺和星弧。'):result(n.wheel!==s.wheel?'水斗到'+bucket[n.wheel]:'水斗不動','塔已降到底層。'+(n.wheel!==s.wheel?'水斗轉到'+bucket[n.wheel]+'。':'水斗位置不變。'),[['hub','t']])
  }
- throw Error('Missing operation '+id+' '+a.label)
+ throw Error(names[id]+'無法執行「'+a.label+'」。')
 }
 export function lastAction(g){
  const old=g.stack.at(-1)

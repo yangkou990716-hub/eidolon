@@ -14,7 +14,7 @@ const shape=path=>{
  const mark=(set,x)=>set.includes(x)?set.indexOf(x):set.push(x)-1
  return path.map(([id,action])=>mark(ids,id)+'.'+mark(verbs,action)).join('/')
 }
-export const sections=[]
+export const sections=[],crossings=new Map()
 for(let h=1;h<=8;h++){
  const done=u=>u.home>h||u.link
  const graph=new Map(),won=[],q=[],wrong=new Set()
@@ -31,6 +31,12 @@ for(let h=1;h<=8;h++){
  root.depth=0;root.paths=[[]]
  for(const node of q){
   if(done(node.u))continue
+  // Capture each walkable bridge, including alternate and mistaken routes.
+  for(const [a,b] of bridges(node.u)){
+   const key=[a,b].sort().join('/')
+   if(zones[a]===4&&zones[b]===4&&node.reach.has(a)&&!crossings.has(key))
+    crossings.set(key,{a,b,s:node.u})
+  }
   // Record actual playback choices. Later exclude every optimal take.
   if(node.u.sounding&&node.u.tapes&&node.prev.some(prev=>prev.u.tapes===node.u.tapes&&!prev.u.sounding))
    wrong.add(node.u.tapes)

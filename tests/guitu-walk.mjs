@@ -1,7 +1,7 @@
 import assert from 'node:assert/strict'
 import {install,ready,load} from './runtime.mjs'
-import {sections,entry} from './guitu.mjs'
-import {options,path,zones} from '../src/instrument.js'
+import {sections,entry,crossings} from './guitu.mjs'
+import {options,path} from '../src/instrument.js'
 import {homeFields} from '../src/guitu.js'
 install()
 const {ui}=await load('interface.js'),{g}=ui
@@ -14,7 +14,6 @@ const place=(s,at)=>{
  g.intro=0;g.manual=true;g.step(.03)
  g.city.root.updateMatrixWorld(true)
 }
-const spans=new Set()
 let samples=0,walks=0
 function cross(s,a,b,type){
  place(s,a)
@@ -49,18 +48,10 @@ function cross(s,a,b,type){
  assert.equal(g.at,b)
  walks++
 }
-for(const {s:before,list} of sections){
- let s=before
- for(const [id,k] of list){
-  place(s,id)
-  for(const [a,b] of g.edges){
-   if(zones[a]!==4||zones[b]!==4||spans.has(a+'/'+b))continue
-   spans.add(a+'/'+b)
-   for(const type of [0,-1,1,-2,2]){cross(s,a,b,type);cross(s,b,a,type)}
-  }
-  s=options(s,id)[k].next
- }
+for(const {a,b,s} of crossings.values()){
+ for(const type of [0,-1,1,-2,2]){cross(s,a,b,type);cross(s,b,a,type)}
 }
+assert(crossings.has('out/turn')&&crossings.has('sideTab/turn'))
 const counts=new Map()
 let longest=0,operations=0
 place(entry,'out')
@@ -93,4 +84,4 @@ for(const {list} of sections)for(const [id,k] of list){
 assert(g.s.link)
 const visits=Math.max(...counts.values())
 assert(visits<=2)
-console.log({spans:spans.size,walks,samples,operations,longest,visits})
+console.log({spans:crossings.size,walks,samples,operations,longest,visits})

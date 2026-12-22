@@ -41,3 +41,9 @@ ui.menu()
 const info=$('menu').children.flatMap(x=>x.children).find(b=>b.textContent==='查看站況')
 assert(info);info.click()
 assert.match(ui.paint().svg,/倒影廳/)
+for(const w of [320,390,430]){
+ resize(w,w*2)
+ g.step(.15)
+ const point=g.pilot.root.position.clone().project(cam)
+ assert(Math.abs(point.x)<.8,JSON.stringify(point))
+}

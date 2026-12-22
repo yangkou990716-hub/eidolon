@@ -179,7 +179,7 @@ export function buildWorkshop(root,nodes){
    g.pilot.root.position.lerp(target.clone().add(offset),tiny)
    target.add(v(.29,0,0).applyQuaternion(frame))
   }
-  if(reflection)target.lerp(g.pos,.42)
+  if(reflection)target.lerp(g.pos,cam.aspect<1?.61:.42)
   const delta=tiny?v(0,1.52,1.62):v(0,6.4,8.3)
   if(cam.aspect<1)delta.multiplyScalar(Math.min(1.65,.69/cam.aspect))
   const amount=g.prefs.reduce?+(tiny+reflection>.5):smooth(tiny+reflection)

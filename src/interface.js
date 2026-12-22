@@ -674,7 +674,7 @@ function menu(page='pause',back=null){
  if(!g.anim&&!g.ending){
   opt('星儀地圖',()=>openMap());opt('俯瞰',()=>{close();survey()})
   opt('朝向目標',()=>{const {target,next}=directions(g);if(next){close();g.faceTo(next)}else openMap(1,target)})
-  if(intro(g))opt('略過開場引導',()=>{g.prefs.guide=false;setPrefs();close();say('已收起引導。可在暫停選單重新開啟。',3)})
+  if(intro(g))opt('略過引導',()=>{g.prefs.guide=false;setPrefs();close();say('已收起引導。可在暫停選單重新開啟。',3)})
  }
  opt('鏡頭歸中',()=>{g.centre();g.survey=false;close()})
  if(!g.anim&&!g.ending){

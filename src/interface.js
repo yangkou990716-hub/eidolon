@@ -1,3 +1,4 @@
+import {openingCue} from './opening.js'
 import {courtFields,currentCourt} from './xuanshi.js'
 import {runFrames} from './frame.js'
 import {canRecord,recordPartner,playPartner,cancelPartner,partnerText} from './partner.js'
@@ -388,7 +389,9 @@ function refresh(){
    if(currentCourt(g.s)?.id===id)effect.short=''
    if(id==='g')effect.short=a.blocked?'西渠還有水':i===0?'改水流 · 橋不動':'移水橋 · 水流不變'
    if(id==='n'&&a.blocked)effect.short='水斗不在底部'
-   b.title=a.blocked||'預計效果　'+effect.short
+   const learning=!!openingCue(g,goal(g).stage,small())
+   if(learning)effect.short=''
+   b.title=a.blocked||(learning?(g.prefs.preview?'長按預演':''):'預計效果　'+effect.short)
    b.setAttribute('aria-disabled',String(!!a.blocked))
    b.setAttribute('aria-label',a.label+'。'+b.title)
    readout.push({label:a.label,index:i,short:effect.short,blocked:a.blocked,key:acts.length===1?'E':['Q','E','F','V'][i]})
@@ -426,7 +429,7 @@ export function paint(){
  const simple=compactHUD(g)
  const title=simple?'手記 · 任務、圖鑑與提示':goal(g).title
  if($('track').title!==title){$('track').title=title;$('track').setAttribute('aria-label','任務　'+title)}
- const fresh=notice?.s===g.s&&notice.at===g.at&&g.time<=stamp&&(notice.kind!=='ambient'||!simple)
+ const fresh=notice?.s===g.s&&notice.at===g.at&&g.time<=stamp&&(notice.kind!=='ambient'||!simple&&!openingCue(g,goal(g).stage,small()))
  let {svg,boxes}=g.sight?sightView(g,innerWidth,innerHeight,small(),margin):dial(g,innerWidth,innerHeight,small(),status(),partnerText(g)||(fresh?$('caption').textContent:''),acts,labels,press,margin,fresh&&notice.kind==='blocked')
  for(const control of ['guidebook','help'])$(control).hidden=!boxes.some(([id,x])=>id===control&&x>=0)
  pad.hidden=!boxes.some(([id,x])=>id==='wheelPad'&&x>=0)
@@ -449,14 +452,14 @@ for(let id of Object.keys(names)){
  tag.hidden=true;tags[id]=tag
 }
 function pins(){
- const simple=compactHUD(g)
+ const simple=compactHUD(g),quiet=openingCue(g,goal(g).stage,small())
  let all=g.survey||g.observe,reach=area(g.edges,g.at),used=[],maxY=innerHeight-(small()?126:104)
  let open=g.edges.flatMap(([a,b])=>a===g.at?[b]:b===g.at?[a]:[])
  let order=Object.keys(names).sort((a,b)=>Number(reach.has(b))-Number(reach.has(a)))
  for(let id of order){
   let tag=tags[id];tag.hidden=true
   if(id==="wing"&&g.at==="fork"&&g.s.tilt===2&&!all)continue // Keep the recessed latch in view.
-  if(simple||g.anim||g.ending||g.route.length||g.sight)continue
+  if(simple||g.anim||g.ending||g.route.length||g.sight||quiet)continue
   if(!all&&(!open.includes(id)||g.speed>.35&&g.at!=='w'))continue
   if(!all&&intro(g)&&g.s.roll===1&&g.s.claw&&(id==='c'||g.at==='o'))continue
   if(!all&&g.at!=='w'&&g.prefs.track&&intro(g)&&goal(g).stage<5&&goal(g).id!==id)continue

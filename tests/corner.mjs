@@ -66,7 +66,8 @@ for(const touch of [false,true]){
    ui.refresh();ui.pins()
    const {svg}=ui.paint()
    assert(!svg.includes('data-exit="c"')&&!svg.includes('>牽引栓<'))
-   assert.match(svg,/沿金線回初始鉸橋/)
+   assert.match(svg,/銅鏈繃向哪個圓環/)
+   assert.doesNotMatch(svg,/data-exit=|沿金線回初始鉸橋/)
    sawCorner=true
    if(touch){
     stop()

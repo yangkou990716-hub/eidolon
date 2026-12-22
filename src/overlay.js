@@ -1,3 +1,4 @@
+import {openingCue} from './opening.js'
 import {currentCourt} from './xuanshi.js'
 import {zones,names,regions,options,area,path,demands,sidePath} from './instrument.js'
 import {goal,directions,tools,relationships,upName,intro,localModel,compactHUD,atLanding,focusCue,skylightReason,narrowHUD} from './navigation.js'
@@ -77,14 +78,15 @@ export function dial(g,W,H,mobile,status,caption,actions,labels,press,margin=[0,
  // Explicit blocking reasons replace the ordinary cue. Keep instructions
  // following the first sentence for the optional detailed view.
  const cue=simple?(blocked&&caption?{kind:'blocked',label:caption.split('。')[0]}:focusCue(g,leg,near)):null
- const aim=leg&&!watch&&(!cue||cue.kind==='walk')?bearing(g,cue?.target||leg.target):null
+ const lesson=openingCue(g,ob.stage,mobile)
+ const aim=!lesson&&leg&&!watch&&(!cue||cue.kind==='walk')?bearing(g,cue?.target||leg.target):null
  const inspectMill=watch&&(['e','door'].includes(g.inspect||at)||(g.inspect||at)==='i'&&(!g.s.study||g.s.gate))
  const millGap=inspectMill&&skylightReason(g.s,'i','door')
  const showWheels=near&&guided&&!ob.stage&&!watch&&!g.survey&&!g.anim&&!g.ending&&['n','l','u','p','j','d'].includes(at)
  const rack=currentCourt(g.s)?.id===at&&atLanding(g)&&!g.anim&&!g.survey&&!watch
  const rackWidth=low?min(326,Math.max(218,W*.5-left-42)):min(326,right-left)
  const instrument=rack?drawCourt(pr?.landing||g.s,left,y+(low?99:106),rackWidth,low,!!pr?.landing):
-  near&&(!simple||guided||at==='room'&&!g.s.small)&&g.s.study&&!g.anim&&!g.ending&&!g.survey&&!watch&&readout(pr?.next||g.s,g.prefs.reduce&&at==='c'&&g.s.claw?'o':at,left,y+(low?99:106),min(320,right-left),g.city.workshop.observatory,!!pr?.next)
+  (!lesson||g.prefs.reduce)&&near&&(!simple||guided||at==='room'&&!g.s.small)&&g.s.study&&!g.anim&&!g.ending&&!g.survey&&!watch&&readout(pr?.next||g.s,g.prefs.reduce&&at==='c'&&g.s.claw?'o':at,left,y+(low?99:106),min(320,right-left),g.city.workshop.observatory,!!pr?.next)
  const align=!!g.s.link&&!g.s.final&&!g.anim&&!g.ending
  const recent=(g.result?.id!=='c'||at==='c')&&(!simple||near&&g.result?.id===at)&&!pr&&!watch&&!g.anim&&!g.ending&&g.result&&g.time-g.result.started<7?g.result:null
  const reach=area(g.edges,g.at)
@@ -248,10 +250,10 @@ export function dial(g,W,H,mobile,status,caption,actions,labels,press,margin=[0,
  if(!g.anim&&!g.ending){
   const cueWidth=p&&cue&&!inspectMill?clamp(112+cue.label.length*16,216,326):340
   const cy=y+50,h=low||p?45:51,bw=68,w=simple?min(cueWidth,right-left-(!p&&recent?99:0)):min(p?310:326,right-left-bw-6-(!p&&recent?98:0))
-  let content=guided?ob.title:'查看任務',size=min(low||p?15:17,Math.floor((w-48)/content.length))
+  let content=lesson||(guided?ob.title:'查看任務'),size=min(low||p?15:17,Math.floor((w-48)/content.length))
   const concise=guided&&!ob.stage&&leg&&!g.survey
   const name=ob.stage?'新手任務 '+ob.stage+' / 7':g.rehearsal&&g.s.duet&&!g.memories.includes('duet')?'雙弦合鳴':showWheels?'長期目標':'目前任務'
-  const info=!guided?'旅人手記':!ob.stage&&leg?leg.cue:
+  const info=lesson?name:!guided?'旅人手記':!ob.stage&&leg?leg.cue:
    (!aim?name+' · 尚未接通':name+(aim.arrived?' · 已抵達':' · '+names[aim.next]))
   const tint=cue?.kind==='blocked'?amber:cue?.kind==='use'?ice:gold
   o+='<g data-focus="'+(cue?.kind||'detail')+'">'
@@ -335,7 +337,8 @@ export function dial(g,W,H,mobile,status,caption,actions,labels,press,margin=[0,
   safe('change',x,Y,92,h)
  }else safe('change',-140,-80,92,45)
  let text=pr?pr.blocked||'預演 · '+pr.note+'　／　'+upName(pr.p[at].r):watch&&g.inspect?names[g.inspect]+' · '+(tools[g.inspect]||'這裡是通行平台。'):g.offer?'需要一點方向嗎？':caption
- if(!text&&!watch&&!g.survey&&!g.anim&&!g.route.length&&!rack&&guided&&intro(g))text=ob.stage===1?(mobile?'推左下搖桿走路，拖曳空白處轉頭。':'用 WASD 走路，拖曳畫面轉頭。')+(low?'':'沿金線走到大圓環下。'):ob.note
+ if(lesson&&text===g.result?.note)text=''
+ if(!lesson&&!text&&!watch&&!g.survey&&!g.anim&&!g.route.length&&!rack&&guided&&intro(g))text=ob.stage===1?(mobile?'推左下搖桿走路，拖曳空白處轉頭。':'用 WASD 走路，拖曳畫面轉頭。')+(low?'':'沿金線走到大圓環下。'):ob.note
  if(!rack&&!simple&&!text&&!watch&&!g.survey&&!g.anim&&!g.route.length&&guided&&ob.note&&m===0)text=ob.note
  if(simple&&blocked)text=''
  if(inspectMill)text=millGap||'水車轉動，天窗前的橋已接上'
@@ -344,7 +347,7 @@ export function dial(g,W,H,mobile,status,caption,actions,labels,press,margin=[0,
  // The scales already show coupling. Keep both destinations in a narrow caption.
  if(beside&&recent?.id==='n'&&text===recent.note)text=text.slice(text.indexOf('。')+1)
  if(!caption&&!g.survey&&!g.route.length&&!g.count&&!g.s.roll&&!g.anim&&!watch&&!pr&&!g.offer&&!g.rehearsal&&['a','o'].includes(at)&&!g.visited.includes('w')){
-  text=opening+(at==='a'&&guided?(mobile?'推左下搖桿走路。':'用 WASD 走路。'):'')
+  text=lesson?(at==='a'?opening:''):opening+(at==='a'&&guided?(mobile?'推左下搖桿走路。':'用 WASD 走路。'):'')
  }
  let occupied=[[V[0],V[1]-27,p?41:45,58]]
  // Keep non-interactive portrait narration by the objective, off the return path.
@@ -385,7 +388,7 @@ export function dial(g,W,H,mobile,status,caption,actions,labels,press,margin=[0,
  }
  for(let [j,a] of actions.entries()){
   let x=start+(width+7)*(j%cols),Y=bottom-(rows-Math.floor(j/cols))*(height+6)+6
-  let active=press===j,bright=guided&&!a.blocked&&a.index!==undefined&&a.index===ob.index&&!g.route.length
+  let active=press===j,bright=!lesson&&guided&&!a.blocked&&a.index!==undefined&&a.index===ob.index&&!g.route.length
   if(!bright&&!a.blocked&&!a.quiet&&!intro(g)&&actions.filter(a=>!a.blocked).length===1)bright=true
   let c=bright?ink:a.blocked?'#b7c3ca':cream
   o+='<g data-primary="'+bright+'">'
@@ -414,7 +417,7 @@ export function dial(g,W,H,mobile,status,caption,actions,labels,press,margin=[0,
      box(x-43,Y+26,86,26,11,ink,.94,ice,.7)+txt(x,Y+44,'菱形壓板',14,ice)+'</g>'
    }
   }
-  let a=g.anim,title=a.kind==='duet'?'雙弦橋 · 下弦門與離合臺':a.duration===6.3?'鉸橋翻轉 · 牆面正在轉成地板':a.label
+  let a=g.anim,title=lesson?a.label:a.kind==='duet'?'雙弦橋 · 下弦門與離合臺':a.duration===6.3?'鉸橋翻轉 · 牆面正在轉成地板':a.label
   if(currentCourt(g.s)?.id===at)title+='中 · 暫不接受連點'
   let w=max(174,title.length*15+32),Y=bottom-25
   o+=box(W/2-w/2,Y-20,w,40,18,ink,.89,gold)+txt(W/2,Y+5,title,15,gold)+line([W/2-w/2+14,Y+14],[W/2-w/2+14+(w-28)*a.fraction,Y+14],gold,2)

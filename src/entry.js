@@ -6,5 +6,6 @@ if(legacy){
  document.getElementById(part==='#I'?'begin':'part').click()
 }else{
  document.body.classList.add('iii')
- await import('./interface.js')
+ if(location.hash==='#fog')await import('./fogPlay.js')
+ else await import('./interface.js')
 }

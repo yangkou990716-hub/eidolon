@@ -1,0 +1,140 @@
+import {basins,aligned} from './fog.js'
+import {FogWalk} from './fogWalk.js'
+import {fogView} from './fogView.js'
+import {runFrames} from './frame.js'
+import * as sound from './echo.js'
+
+const $=id=>document.getElementById(id)
+const canvas=$('view'),stick=$('stick'),dock=$('dock'),controls=$('controls'),chapter=$('chapter')
+const undo=$('undo'),overview=$('overview'),name=$('name')
+const view=fogView(canvas),keys=new Set(),pointers=new Map()
+let game,index=0,axis=[0,0],last,hold,preview,previous=''
+// Use the existing touch controls directly. The chapter's SVG overlay is absent.
+$('title').hidden=true
+document.body.append(controls,dock,chapter)
+controls.replaceChildren(undo,overview)
+controls.style.display=dock.style.display='flex'
+$('hud').replaceChildren(stick)
+$('hud').hidden=false
+function button(label,action){
+ const b=document.createElement('button')
+ b.textContent=label
+ b.onclick=action
+ dock.append(b)
+ return b
+}
+const bell=button('敲鐘',()=>act(0))
+const drive=button('',e=>{if(!e.detail)act(1)})
+const onward=button('走向下一岸',()=>{
+ if(!game.done)return
+ if(index+1<basins.length){index++;enter()}
+ else{location.hash='#III';location.reload()}
+})
+function center(){
+ view.yaw=0;view.zoom=1;view.overhead=false
+ overview.setAttribute('aria-pressed','false')
+}
+function enter(){
+ release()
+ center()
+ game=new FogWalk(basins[index])
+ $('number').textContent='水聲庫　'+(index+1)+' / '+basins.length
+ onward.textContent=index+1<basins.length?'走向下一岸':'返回第三章'
+ previous=''
+}
+function act(k){
+ if(preview)return
+ const action=game.act(k)
+ if(!action)return
+ sound.start()
+ if(k===0){
+  sound.bell(293.66,0,.075)
+  const p=game.basin.poses[action.echo]
+  const right=(p.x-game.pos.x)*Math.cos(view.yaw)-(p.z-game.pos.z)*Math.sin(view.yaw)
+  sound.coupling('wheel',right/8,1.8)
+ }else sound.coupling(action.kind==='turn'?'wheel':'hinge',0,.7)
+}
+chapter.onclick=center
+chapter.setAttribute('aria-label','回正鏡頭')
+chapter.onkeydown=e=>{if(e.key==='Enter'||e.key===' ')center()}
+undo.onclick=()=>{release();game.undo()}
+overview.onclick=()=>overview.setAttribute('aria-pressed',String(view.overhead=!view.overhead))
+function cancel(){
+ clearTimeout(hold?.timer)
+ hold=preview=null
+}
+drive.onpointerdown=e=>{
+ if(hold)return
+ drive.setPointerCapture(e.pointerId)
+ hold={id:e.pointerId,at:game.at,timer:setTimeout(()=>{preview=game.actions[1]?.next},380)}
+}
+drive.onpointerup=e=>{
+ if(hold?.id!==e.pointerId)return
+ if(!preview&&hold.at===game.at&&document.elementFromPoint(e.clientX,e.clientY)===drive)act(1)
+ cancel()
+}
+drive.onpointercancel=drive.onlostpointercapture=cancel
+drive.oncontextmenu=e=>e.preventDefault()
+const shortcuts={KeyQ:bell,KeyE:drive,KeyZ:undo,KeyR:chapter,Space:overview,Enter:onward}
+addEventListener('keydown',e=>{
+ if(e.target.tagName==='BUTTON'&&['Space','Enter'].includes(e.code))return
+ if(!e.repeat)shortcuts[e.code]?.click()
+ keys.add(e.code)
+})
+addEventListener('keyup',e=>keys.delete(e.code))
+function rest(){
+ axis=[0,0]
+ stick.firstChild.style.transform=''
+}
+function release(){cancel();rest();keys.clear();pointers.clear()}
+stick.onpointerdown=e=>{stick.setPointerCapture(e.pointerId);stick.onpointermove(e)}
+stick.onpointermove=e=>{
+ if(!stick.hasPointerCapture(e.pointerId))return
+ const box=stick.getBoundingClientRect(),x=e.clientX-box.x-box.width/2,z=e.clientY-box.y-box.height/2
+ const d=Math.max(27,Math.hypot(x,z))
+ axis=[x/d,z/d]
+ stick.firstChild.style.transform='translate('+axis[0]*27+'px,'+axis[1]*27+'px)'
+}
+stick.onlostpointercapture=stick.onpointercancel=rest
+const distance=(a,b)=>Math.hypot(a.clientX-b.clientX,a.clientY-b.clientY)
+canvas.onpointerdown=e=>{canvas.setPointerCapture(e.pointerId);pointers.set(e.pointerId,e)}
+canvas.onpointermove=e=>{
+ const old=pointers.get(e.pointerId)
+ if(!old)return
+ const other=[...pointers.values()].find(p=>p!==old)
+ if(other)view.zoom=Math.max(.7,Math.min(2,view.zoom*distance(e,other)/Math.max(1,distance(old,other))))
+ else view.yaw-=.006*(e.clientX-old.clientX)
+ pointers.set(e.pointerId,e)
+}
+canvas.onlostpointercapture=canvas.onpointercancel=e=>pointers.delete(e.pointerId)
+addEventListener('resize',view.resize)
+addEventListener('blur',release)
+document.addEventListener('visibilitychange',()=>{release();last=null;sound.pause(document.hidden)})
+enter()
+runFrames(now=>{
+ const dt=last==null?0:(now-last)/1000
+ last=now
+ const down=(a,b)=>Number(keys.has(a)||keys.has(b))
+ const x=axis[0]+down('KeyD','ArrowRight')-down('KeyA','ArrowLeft')
+ const z=axis[1]+down('KeyS','ArrowDown')-down('KeyW','ArrowUp')
+ const c=Math.cos(view.yaw),s=Math.sin(view.yaw)
+ if(!hold){
+  game.step(dt,c*x+s*z,c*z-s*x)
+  if(Math.hypot(x,z)>.09)game.facing=view.yaw+Math.atan2(-x,-z)
+ }
+ const status=[game.at,game.landed,game.history.length,!!preview].join('/')
+ if(status!==previous){
+  previous=status
+  const action=game.actions[1]
+  drive.hidden=!action
+  drive.textContent=action?.label??''
+  undo.hidden=!game.history.length
+  onward.hidden=!game.done
+  name.textContent=game.basin.name
+  if(preview){
+   const count=game.basin.lanes.filter(l=>aligned(preview,l)&&!aligned(game.s,l)).length
+   name.textContent='預演 · 新接 '+count+' 段'
+  }
+ }
+ view.draw(game,preview||game.s)
+})

@@ -35,5 +35,9 @@
   "./plates.js",
   "./handbook.js",
   "./interface.js",
+  "./fog.js",
+  "./fogWalk.js",
+  "./fogView.js",
+  "./fogPlay.js",
   "./entry.js"
 ]

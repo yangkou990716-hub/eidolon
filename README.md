@@ -1,3 +1,18 @@
+## 私人站 V12 原始碼備份
+
+- **Base commit：** `072eb331c4aa211bac351025d80684706db34576`（當初建立私人版時使用的 GitHub commit，非推定）。
+- **內容：** 已發布的私人站 V12（楔岩索廊）原始碼與同版 `dist/index.html`。這是備份分支，不含後續開發，也不部署。
+- **建置：** 安裝 Node.js/npm 及 Python 3；在儲存庫根目錄執行：
+
+  ```sh
+  npm install --no-package-lock
+  npm run build
+  npm test
+  ```
+
+- **驗證：** Node.js `v24.24.0`、Python `3.12.16` 下，`npm run build` 與 `npm test` 均以 exit 0 結束。建置產出 68 模組，`dist/index.html` 的 SHA-256 為 `bde1973588acfdf973eef14ab08d6544a2d4e1834b987d715370b96fb5bd9033`，與私人站 V12 留存單檔逐位元一致。另跑 `npm run test:offline`，三章皆通過。
+- **缺檔：** 對照 V12 來源封存包，建置與預設測試所需檔案無缺。原包未附 `package-lock.json`，未另生成。選跑的 `tests/phone-browser.cjs` 需另外安裝 Playwright 與 Chromium（原預設的 `qa/browser/node_modules/@sparticuz/chromium/` 不在封存包）；部分見證回放測試另需遊戲匯出的存檔。私人站專用的 `.openai/hosting.json` 不納入 GitHub 備份，與建置無關。
+
 # EIDOLON III.2 · 尋路之藝
 
 一座會翻面的天文臺。走到鉸橋上，轉動它，再試試沿著剛才的牆走回去。

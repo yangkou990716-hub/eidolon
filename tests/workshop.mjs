@@ -1,6 +1,6 @@
 import assert from 'node:assert/strict'
 import {install,load,ready,$,emit,resize,compose} from './runtime.mjs'
-import {journeyStart,gardenWater,flow,options,search,bridges,path,poses} from '../src/instrument.js'
+import {journeyStart,courtJourney,gardenWater,flow,options,search,bridges,path,poses} from '../src/instrument.js'
 import {forecast,has} from '../src/navigation.js'
 import {lastAction} from '../src/guide.js'
 install()
@@ -262,6 +262,12 @@ assert(dragWheel(55).blocked);assert.equal(g.s.wheel,1)
 dragWheel(-55);assert.equal(g.s.wheel,0)
 console.log('Wheel drag, coupling, cancel and overweight stops passed')
 
+// The timed shortcut remains playable in existing court saves.
+let legacy=courtJourney
+for(const [id,k] of search(legacy,'a').list){
+ if(id==='turn'){stops.set('折回',{at:id,s:legacy});break}
+ legacy=options(legacy,id)[k].next
+}
 // Two manual walks from exactly the same starting point. On playback the
 // second traveller moves to the other end of the platform and waits.
 for(hz of [12,30,60]){

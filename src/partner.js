@@ -2,7 +2,7 @@ import {v} from './world.js'
 import {options} from './instrument.js'
 
 const limit=10,grace=2.5
-export const canRecord=g=>g.s.study&&!g.s.return&&!g.s.link&&g.at==='out'&&!g.anim&&!g.pending
+export const canRecord=g=>!g.s.home&&g.s.study&&!g.s.return&&!g.s.link&&g.at==='out'&&!g.anim&&!g.pending
 export const pad=v(-40,0,-63.42)
 const sample=g=>({t:g.partner.elapsed,pos:g.pos.clone()})
 // Rehearsal uses the live collision solver, but never writes visited flags,

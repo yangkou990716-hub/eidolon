@@ -139,3 +139,33 @@ export function homeResult(s,n,result){
   n.sounding===1?'低聲還沒散。高聲臺的閘門開了。':'高聲撞上了閘門。','軸從逆齒上滑開了。',
   '牽索岸有人拉住了繩子。',n.sounding===3?'兩道腳步沿著軸接上了。':n.sounding===2?'後栓底下沒有支點。':'殘影在前栓等你。'][s.home])
 }
+
+const legal=new Set()
+function indexTakes(){
+ const queue=[homeStart()]
+ for(const s of queue){
+  const key=homeKey(s)
+  if(legal.has(key))continue
+  legal.add(key)
+  for(const id of ['out','turn',...Object.keys(homeNames)])
+   homeCommands(s,id,(_,change)=>queue.push({...s,...change}))
+ }
+}
+export function homeFields(s,id){
+ const keys=Object.keys(homeStart())
+ if(!Object.hasOwn(s,'home')){
+  if(homeNames[id]||keys.some(k=>Object.hasOwn(s,k)))throw Error('舊旅程沒有這段錄製')
+  return []
+ }
+ if(!legal.size)indexTakes()
+ if(!s.study||!keys.every(k=>Number.isInteger(s[k])&&s[k]>=0&&s[k]<10)||
+    !legal.has(homeKey(s))||s.return!==+(s.home>1)||s.link&&s.home!==8)
+  throw Error('殘影紀錄錯位')
+ const live=new Set()
+ homePorts(s,(a,b,on)=>{if(on){live.add(a);live.add(b)}})
+ if(s.home===6&&s.sounding===2)live.add('raft')
+ if(s.home===1){live.add('turn');live.add('out')}
+ if((homeNames[id]||!s.link&&(s.home>1||s.writing||s.tapes))&&!live.has(id))
+  throw Error('踏點已經離開')
+ return keys
+}

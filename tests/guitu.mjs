@@ -2,8 +2,8 @@
 // non-optimal action, including cancellations and incorrect replay orders.
 import assert from 'node:assert/strict'
 import {journeyStart,search,area,bridges,code,options,zones,names} from '../src/instrument.js'
-import {homeStart} from '../src/guitu.js'
-const start={...journeyStart,...homeStart()}
+import {homeFields} from '../src/guitu.js'
+const start=journeyStart
 const plan=search(start,'a',s=>!s.small&&s.latch&&s.house===3&&s.inside&&s.rail===2&&s.shutter)
 let s=start,at='out'
 for(const [id,k] of plan.list)s=options(s,id)[k].next
@@ -33,6 +33,7 @@ for(let h=1;h<=8;h++){
   if(done(node.u))continue
   for(const id of node.reach){
    if(zones[id]!==4)continue
+   assert.equal(homeFields(node.u,id).length,5)
    for(const {label,next} of options(node.u,id,'echo')){
     if(!next)continue
     assert(!next.link||h===8)
@@ -61,4 +62,7 @@ for(let h=1;h<=8;h++){
  for(const [id,k] of list){s=options(s,id)[k].next;at=id}
 }
 assert(search(s,at).list)
+assert.throws(()=>homeFields({...s,tapes:8},'hub'))
+assert.throws(()=>homeFields({...entry,writing:2},'out'))
+assert.throws(()=>homeFields({},'raft'))
 assert(!options(entry,'turn','echo').some(a=>a.next?.link))

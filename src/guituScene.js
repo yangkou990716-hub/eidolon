@@ -42,6 +42,7 @@ function plate(node,i){
 }
 export function buildHome(root,nodes,model){
  const figures=[model.clone(),model.clone()]
+ for(const m of figures)m.visible=false
  root.add(...figures)
  const rings={},lights={}
  for(const id of [...Object.keys(homeNames),'out','turn']){

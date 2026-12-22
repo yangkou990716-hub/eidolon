@@ -1,5 +1,5 @@
 import assert from 'node:assert/strict'
-import {journeyStart,initial,options,area,bridges,code,search,poses,path,vessels} from '../src/instrument.js'
+import {journeyStart,courtJourney,initial,options,area,bridges,code,search,poses,path,vessels} from '../src/instrument.js'
 
 // Check every walking component, including optional routes. A reverse flood
 // from the sun detects a stranded player after a legal but unhelpful turn.
@@ -49,6 +49,7 @@ function route(origin){
  assert(s.final)
  return {metres,legs,repeats,actions:list.length}
 }
-const classic=route(initial),current=route(journeyStart)
-console.log({classic,current})
+const classic=route(initial),current=route(courtJourney),home=route(journeyStart)
+console.log({classic,current,home})
+assert(home.actions>current.actions)
 assert(current.metres<classic.metres&&current.repeats<classic.repeats)

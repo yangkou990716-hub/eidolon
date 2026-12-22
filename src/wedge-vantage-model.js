@@ -1,6 +1,8 @@
 import {v,brass,gold,teal} from './world.js'
 import {fin,viewXZ,viewPose,viewReceiver,worldVantageAngle,viewRims} from './wedge-vantage.js'
 import {wedgeRelayCheck} from './wedge-zone-rules.js'
+import {vaneSeated} from './wedge.js'
+const released=(a,s)=>a.open&&(a.which==='lower'||vaneSeated(s))
 const black=0x101b28, stone=0xb5a488,copper=0xd49742
 export function buildVantageModel({Batch,group,root,nodes}){
  const p=group(root),[fx,fz]=viewXZ(fin.x,fin.z)
@@ -49,13 +51,13 @@ export function buildVantageModel({Batch,group,root,nodes}){
  })
  for(const q of [0,1,2])for(const a of viewRims(q))for(const side of [-.38,.38])
   nodes.wedgeSight.userData.solids.push({x:a.x+a.tangent[0]*side,z:a.z+a.tangent[1]*side,r:.207,
-   active:s=>(s.wedgeView??1)===q&&!a.open&&wedgeRelayCheck(s).tension})
+   active:s=>(s.wedgeView??1)===q&&!released(a,s)&&wedgeRelayCheck(s).tension})
  function update(s,anim){
   p.visible=!!s.study&&s.link&&!s.final&&wedgeRelayCheck(s).tension&&!s.wedgeYoke
   const q=s.wedgeView??1
   viewRims(q).forEach((a,i)=>{
    const model=rims[i]
-   model.open=p.visible&&a.open&&anim?.kind!=='wedge-vantage'
+   model.open=p.visible&&released(a,s)&&anim?.kind!=='wedge-vantage'
    model.g.position.set(a.x,0,a.z);model.g.rotation.y=a.yaw
    model.hinge.rotation.x=model.open?Math.PI/2:0
    model.hinge.position.y=model.open?-.059:.037

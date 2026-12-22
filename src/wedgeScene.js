@@ -76,6 +76,7 @@ export function buildWedgeScene(parent,nodes){
  const args={root,nodes,Batch,group},cut=buildWedgeZoneModel(args)
  const witness=buildWedgeWitness(args),yoke=buildWedgeYokeModel(args)
  const relay=buildWedgeRelay(args),sight=buildVantageModel(args)
+ const vane=buildCrossedLeaves(args,true)
  const leaves=buildCrossedLeaves(args),mirror=buildOpticalModel(args)
  cut.linkWitness(witness.parts)
  const solid=(id,x,z,r,active)=>nodes[id].userData.solids.push({x,z,r,active})
@@ -104,6 +105,7 @@ export function buildWedgeScene(parent,nodes){
   nodes.wedgeCurl.visible=!!s.wedgeLoop
   cut.update(s,id,anim,stable,t)
   yoke.update(s);relay.update(s,stable);sight.update(stable,anim)
+  vane.update(stable,anim)
   leaves.update(stable,anim);mirror.update(stable,anim)
   witness.update({s:stable,g:{edges:wedgeGraph.bridges(stable)},bearing:bearingForces(s)})
  }

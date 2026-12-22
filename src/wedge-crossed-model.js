@@ -2,8 +2,10 @@
 import {T,v} from './world.js'
 import {basis,transit,shelves,geometry} from './wedge-crossed-leaves.js'
 const oldStone=0x253646,dark=0x101b28,metal=0xd49742,ivory=0xe6d6b8,blue=0x296165
-export function buildCrossedLeaves({Batch,group,nodes}){
- const actual=group(nodes.wedgeSill,-1.13,1.86,-4.65),part=group(actual),stand=group(actual)
+export function buildCrossedLeaves({Batch,group,nodes},vane=false){
+ const actual=vane?group(nodes.wedgeSight,-1.2,.94,-1.09):group(nodes.wedgeSill,-1.13,1.86,-4.65)
+ if(vane)actual.scale.setScalar(.43)
+ const part=group(actual),stand=group(actual)
  // The whole moving envelope is outside both possible walking deck envelopes.
  // Deep basalt columns connect the assembly below the entry lip.
  new Batch().box(oldStone,0,-1.86,0,.56,3.22,.85)
@@ -38,9 +40,9 @@ export function buildCrossedLeaves({Batch,group,nodes}){
  const M=new T.Matrix4()
  const assign=m=>part.quaternion.setFromRotationMatrix(M.makeBasis(...m.map(p=>v(...p))))
  function update(display,anim){
-  const i=display.wedgeCrossLeaf??0
+  const i=(vane?display.wedgeVane:display.wedgeCrossLeaf)??0
   let read=geometry(basis[i]),m=basis[i]
-  if(anim?.kind?.startsWith('wedge-leaf-')){
+  if(anim?.kind?.startsWith(vane?'wedge-vane-':'wedge-leaf-')){
    const axis=anim.kind.split('-')[2],sign=anim.kind.endsWith('minus')?-1:1
    const blend=transit(i,axis,sign,anim.ease)
    read=blend;m=blend.visual

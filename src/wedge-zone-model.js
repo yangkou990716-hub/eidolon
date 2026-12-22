@@ -71,6 +71,30 @@ export function buildWedgeZoneModel(args){
    .box(gold,side*.095,.424,0,.18,.096,.148).bake(handle)
   return {M,parts,joints,handle}
  }
+ // The same five rope marks run past two sight windows. At the wall
+ // the loaded side changes, so the witness notch is on the other side.
+ const brakes=[nodes.wedgeJaw,nodes.wedgeWall].map((node,i)=>{
+  const mount=group(node,i?2.19:0,i?1.56:3.93,i?1.85:-1.43)
+  if(i)mount.rotation.y=.82
+  const dial=new Batch().hoop(teal,0,0,0,.68,.16,0)
+   .hoop(brass,0,0,.04,.52,.049,0).box(ink,0,-.81,0,.32,.89,.31)
+  for(let j=-2;j<=2;j++){
+   const a=.72*j
+   dial.box(j===(i?-1:1)?light:brass,.63*Math.sin(a),.63*Math.cos(a),.12,
+    j===(i?-1:1)?.155:.068,.22,.08,0,-a)
+  }
+  dial.bake(mount)
+  const pin=group(mount)
+  new Batch().box(gold,0,.26,.14,.097,.68,.11)
+   .box(ivory,0,.47,.19,.18,.18,.08,0,PI/4)
+   .hoop(brass,0,0,.21,.14,.071,0).bake(pin)
+  return pin
+ })
+ const cheeks=[-1,1].map(side=>{
+  const cheek=group(lip,side*.89,.38,.32)
+  new Batch().box(teal,0,.26,0,.19,.69,.15).box(gold,0,.56,0,.25,.09,.18).bake(cheek)
+  return cheek
+ })
  const L=linkage(nodes.wedgeJaw,-1,3),H=linkage(nodes.wedgeAnchor,1,5)
  let witness=null
  function linkWitness(parts){witness=parts}
@@ -89,7 +113,9 @@ export function buildWedgeZoneModel(args){
   for(const {joint} of stops)joint.visible=visible
   if(!visible)return
   const q=bearingForces(s)
-  const caught=id==='wedgeJaw'&&anim?.kind==='wedge-lock'?(anim.ease||0):+(stable.wedgeKeel===1)
+  for(const pin of brakes)pin.rotation.z=.72*(2-(s.wedgeReins||0))
+  cheeks.forEach((piece,i)=>piece.rotation.z=(i?1:-1)*q.wedgeAngle*PI/180)
+  const caught=id==='wedgeLower'&&anim?.kind==='wedge-lock'?(anim.ease||0):+(stable.wedgeKeel===1)
   const age=attempt?t-attempt.started:0
   const aLow=attempt?.at==='wedgeJaw',aHigh=attempt?.at==='wedgeAnchor'
   const pull=clamp(age/.13,0,1)*(1-clamp((age-.98)/.38,0,1))

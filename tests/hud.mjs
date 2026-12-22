@@ -69,8 +69,8 @@ async function setup(browser,[width,height,top,right,bottom,left]){
  await page.locator('#third').click()
  await page.evaluate(async()=>{
   const a=window.__hudAudit
-  for(const [blob,url] of a.links)if((await blob.text()).includes('export const ui={g,start,')){a.ui=(await import(url)).ui;break}
-  if(!a.ui)throw Error('bundled interface export not found')
+  for(const [blob,url] of a.links)if((await blob.text()).includes('export const ui={g,start,'))a.ui=(await import(url)).ui;else if((await blob.text()).includes('export function chartClick('))a.chartClick=(await import(url)).chartClick
+  if(!a.ui||!a.chartClick)throw Error('bundled interface export not found')
   a.links.length=0
   await document.fonts.ready
  })
@@ -154,7 +154,18 @@ function audit({panel,insets:S}){
   // For a scrollable menu compare intrinsic height, not the partial slice while scrolling.
   const dw=visible.r-visible.l,dh=isScroll?h:visible.b-visible.t
   if(dw<43.99||dh<43.99)push('touch',label+' ['+i+']',rnd(dw)+'×'+rnd(dh),r)
-  if(b.id==='stick'||hit(b,(visible.l+visible.r)/2,(visible.t+visible.b)/2))hits.push([b,r])
+  const mx=(visible.l+visible.r)/2,my=(visible.t+visible.b)/2
+  let owns=(x,y)=>hit(b,x,y)
+  if(panel==='map'){
+   const a=window.__hudAudit,sh=a.ui.sheet,n=sh.buttons.length
+   const key=i<n?sh.buttons[i][0]:'pin:'+sh.labels[i-n]?.[0]
+   owns=(x,y)=>a.chartClick(a.ui.g,sh,x,y)===key
+  }
+  if(owns(mx,my))hits.push([b,r])
+  // Exact nominal hit rectangles + centre hit resolution (including the map's pointer dispatcher).
+  // A missing centre is an occlusion candidate, not proof the player cannot hit another point.
+  else if(!isScroll||b===document.elementFromPoint(mx,my)?.closest('button')||!document.elementFromPoint(mx,my)?.closest('.bookHead'))
+   push('hit-centre',label+' ['+i+']','中心 '+rnd(mx)+','+rnd(my)+' 命中其他元素',r)
   if(panel==='play'){
    const group=b.closest('#controls')||b.id==='chapter'?'章名／工具列':b.closest('#dock')?'站上動作列':
     b.closest('#pins')?'方向標記':({track:'任務卡',stick:'搖桿',observe:'觀察',wheelPad:'機關儀表'})[b.id]||label
@@ -228,8 +239,46 @@ function audit({panel,insets:S}){
  return {findings,groups:[...groups],scroll:root.scrollTop,textLines:lines.length,activeCentres:hits.length}
 }
 
-async function inspect({page,panel,insets}){
+
+// Report mode is non-blocking; --strict fails on findings. Setup/coverage errors always fail.
+// CHROMIUM_PATH=... node tests/hud.mjs --out=/tmp/hud [--size=390x844] [--station=room]
+// --native=1 leaves CSS safe-area values unmodified (the default runs the named synthetic profiles).
+const evidence=new Map()
+async function inspect({page,cdp,size,f,panel,walk,insets,native}){
  assert.equal(await page.locator('#msg').isVisible(),false)
- const row=await page.evaluate(audit,{panel,insets});console.log(panel,row.textLines,row.groups.length,row.findings.length)
+ assert.equal(await page.evaluate(()=>[innerWidth,innerHeight].join('x')),size)
+ const dir=join(out,size)
+ await mkdir(dir,{recursive:true})
+ const state={size,station:f.key,name:names[f.at],panel,walk,insets,native,samples:[]}
+ const limits=await page.evaluate(panel=>{
+  const el=document.getElementById('menu')
+  return ['journal','pause','timing'].includes(panel)?[el.scrollHeight-el.clientHeight,el.clientHeight]:[0,1]
+ },panel)
+ const offsets=new Set([0])
+ for(let i=Math.floor(limits[1]*.56);i>0&&i<limits[0];i+=Math.floor(limits[1]*.56))offsets.add(i)
+ offsets.add(limits[0])
+ const seen=new Set()
+ for(const y of offsets){
+  if(y)await page.evaluate(y=>{document.getElementById('menu').scrollTop=y},y)
+  const row=await page.evaluate(audit,{panel,insets})
+  assert(row.textLines>0,`empty ${size} ${f.key} ${panel}`)
+  // Repeated rows at different scroll offsets in the same view only need one example.
+  row.findings=row.findings.filter(x=>{const key=[x.type,x.element,x.metric].join('|');if(seen.has(key))return false;seen.add(key);return true})
+  if(row.findings.length){
+   const file=f.key+'-'+panel+'-y'+y+'.jpg'
+   const {data}=await cdp.send('Page.captureScreenshot',{format:'jpeg',quality:76,fromSurface:true,optimizeForSpeed:true})
+   await writeFile(join(dir,file),Buffer.from(data,'base64'));row.shot=size+'/'+file
+  }
+  state.samples.push(row)
+ }
+ if(!evidence.has(size))evidence.set(size,[])
+ const records=evidence.get(size);records.push(state)
+ await writeFile(join(dir,'report.json'),JSON.stringify(records))
 }
-if(!process.argv.includes('--stations'))await run()
+if(!process.argv.includes('--stations')){
+ await run()
+ const views=[...evidence.values()].flat(),samples=views.flatMap(x=>x.samples),n=samples.reduce((a,x)=>a+x.findings.length,0)
+ assert(views.length>0,'no matching views')
+ console.log(JSON.stringify({views:views.length,samples:samples.length,findings:n,screenshots:samples.filter(x=>x.shot).length}))
+ if(process.argv.includes('--strict')&&n)process.exitCode=1
+}

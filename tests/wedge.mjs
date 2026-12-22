@@ -115,3 +115,11 @@ for(const [n,name] of [[2,'交軸照石'],[3,'偏載穿榫'],[5,'雙閂換光'],
 assert(done(s,area(graph.bridges(s),at)))
 assert(max<50)
 console.log('最長決策間路程',max.toFixed(1),'公尺')
+
+// An upright blade is right for the mouth but wrong for both obstacles.
+// The near-side winch is still accessible after a wrong brake setting.
+const carrier=(wedgeSocket,wedgeKeyQuarter)=>graph.options({...start,wedgeStage:2,wedgeSocket,wedgeKeyQuarter},'wedgeLoad')[0]
+assert(carrier(2,0).blocked&&carrier(2,2).next)
+assert(carrier(3,2).blocked&&carrier(3,3).next)
+const wrong=queue.find(({s})=>s.wedgeStage===7&&s.wedgeReins===2&&s.wedgeRelayLatch===1)
+assert.deepEqual(path(graph.bridges(wrong.s),'wedgeLower','wedgeJaw'),['wedgeLower','wedgeJaw'])

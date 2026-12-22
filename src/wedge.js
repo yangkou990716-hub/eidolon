@@ -28,7 +28,7 @@ export function wedgeEdges(s,port){
  port('wedgeNorth','wedgePocket',cross.top&&cross.ground&&s.wedgeRayCoupled===1&&(n>5||n===5&&s.wedgeSocket===2),'stair')
  port('wedgePocket','wedgeJaw',relay.path===2,'stair')
  port('wedgePocket','wedgeLower',relay.path===1,'stair')
- port('wedgeJaw','wedgeLower',n===6&&!lowStop(s)||n===7&&s.wedgeKeel===1&&relay.path===2)
+ port('wedgeJaw','wedgeLower',n===6&&!lowStop(s)||n===7&&s.wedgeKeel===1&&!!relay.path)
  port('wedgeLoad','wedgePocket',n>5||n===5&&s.wedgeSocket===2,'stair')
  port('wedgeLower','wedgeSight',relay.tension&&(s.wedgeView??1)===1)
  port('wedgeSight','wedgeJaw',relay.tension&&docked&&vaneSeated(s),'stair')
@@ -40,6 +40,11 @@ export function wedgeEdges(s,port){
  port('wedgeAnchor','wedgeUpper',s.wedgeKeel===2&&bearingForces(s).wall)
 }
 
+export function carriageStop(slot,quarter){
+ if(slot===2&&quarter!==2)return '橫梁壓得低，榫肩要朝下。'
+ if(slot===3&&quarter%2===0)return '柱縫太窄，只容得下榫的側邊。'
+ return ''
+}
 export function wedgeOps(state,id,cmd){
  if(!wedgeOpen(state))return
  const s={...wedgeFields,...state},n=s.wedgeStage
@@ -65,8 +70,14 @@ export function wedgeOps(state,id,cmd){
  }
  if([2,5,6].includes(n)&&id==='wedgeLoad'){
   const x=s.wedgeSocket
-  for(const d of [1,-1])cmd(d>0?'右移貨架':'左移貨架',{wedgeSocket:x+d},'wedge-shift',
-   x+d<0||x+d>4?'貨架抵住端榫。':'',d)
+  for(const d of [1,-1]){
+   // The blade fits the final mouth upright, but must pass under
+   // the low crossbar inverted and slide past the post edge-on.
+   // Pulling back unloads the pawl and is always possible.
+   const catchAt=n===2&&d>0?carriageStop(x,s.wedgeKeyQuarter):''
+   cmd(d>0?'右移貨架':'左移貨架',{wedgeSocket:x+d},'wedge-shift',
+    x+d<0||x+d>4?'貨架抵住端榫。':catchAt,d)
+  }
  }
  if(n===2&&id==='wedgeLoad'){
   cmd('轉穿榫一刻',{wedgeKeyQuarter:(s.wedgeKeyQuarter+1)%4},'switch')

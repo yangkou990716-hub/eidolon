@@ -93,6 +93,7 @@ function tile(id,parent){
  let kind=['g','s','f','r','e','m','z','x','i','k'].includes(id)?2:['t','u','n','room','h','turn','l','key','c','bolt'].includes(id)?1:0
  let g=group(parent),b=new Batch()
  g.userData.solids=[]
+ if(id==='pin')return g // 窗榫與橋面由桌上模型繪製
  if(!templates[kind]){engraved(b,pierRadius(id),kind);templates[kind]=mesh(b,g)}
  else g.add(templates[kind].clone())
  b=new Batch()
@@ -544,7 +545,7 @@ export function build(){
  // moving part retract. None are walkable until their locking pins settle.
  let links=new Map(),segments=new Map()
  function bridge(i,j,kind,p,f){
-  if(f<=.001)return
+  if(kind==='model'||f<=.001)return
   const {a,start,length,yaw}=profile(p[i],p[j],kind)
   if(length<.01)return
   const key=i+'-'+j+'-'+kind,segkey=kind+length.toFixed(4)
@@ -743,7 +744,7 @@ export function build(){
  }
  let pt=p[id]
  lamp.position.set(pt.x,pt.y,pt.z);lamp.rotation.z=pt.r*H
- lamp.translateY(.162);lamp.visible=!anim
+ lamp.translateY(.162);lamp.visible=!anim&&!s.small
  lamp.scale.setScalar(1+.016*sin(t*3.7))
  for(let [j,o] of grit.entries()){
   o.visible=u>.02&&u<.98

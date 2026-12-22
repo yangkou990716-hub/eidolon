@@ -2,7 +2,7 @@
 // Shrink walkable boundaries and expand obstacles by the traveller's body.
 const radius=.42, H=Math.PI/2
 export const pierRadius=id=>id==='o'?3.38:3.04
-export const widthOf=kind=>kind==='stair'?4.33:kind==='aqua'?3.63:3.14
+export const widthOf=kind=>kind==='model'?2.1:kind==='stair'?4.33:kind==='aqua'?3.63:3.14
 export const steps=28
 export function profile(a,b,kind){
  const roll=a.r*H,co=Math.cos(roll),si=Math.sin(roll)
@@ -26,7 +26,8 @@ export function ground(poses,edges,nodes,state){
   const c=Math.cos(yaw),s=Math.sin(yaw)
   const solids=nodes[id].userData.solids.filter(o=>!o.active||o.active(state)).map(({x,z,r})=>
     ({x:c*x+s*z,z:c*z-s*x,rr:(r+radius)**2}))
-  floors[id]={p,co,si,solids,lanes:[],rr:(pierRadius(id)-radius-.02)**2}
+  const tiny=state.small&&(id==='room'||id==='pin')
+  floors[id]={p,co,si,tiny,solids:tiny?[]:solids,lanes:[],rr:tiny?.64**2:(pierRadius(id)-radius-.02)**2}
  }
  for(const [i,j,kind] of edges){
   const lane=profile(poses[i],poses[j],kind)
@@ -44,6 +45,8 @@ export function locate(floors,id,q){
  const f=floors[id],{p,co,si}=f
  const x=(q.x-p.x)*co+(q.y-p.y)*si,z=q.z-p.z
  const lift=(q.y-p.y)*co-(q.x-p.x)*si
+ // 圓座側邊不可比短橋寬，否則貼邊直推會卡在接縫。
+ if(f.tiny&&Math.abs(z)>widthOf('model')/2-radius-.05)return
  if(blocked(f,q))return
  if(Math.abs(lift)<epsilon&&x*x+z*z<=f.rr)return [q,id]
  for(const l of f.lanes){
@@ -58,6 +61,12 @@ export function locate(floors,id,q){
   if(Math.abs(gap)>(stair?.10:epsilon))continue
   if(blocked(floors[id===a.id?b.id:a.id],q))continue
   q.x+=si*gap;q.y-=co*gap
+  // 短橋中央不是存檔點。雙腳走進另一端的站位才切換操作與復原位置。
+  if(l.kind==='model'){
+   const other=id===a.id?b:a
+   const gap=id===a.id?distance-along:along
+   return [q,gap*gap+side*side<=floors[other.id].rr?other.id:id]
+  }
   return [q,along>distance*.5?b.id:a.id]
  }
 }

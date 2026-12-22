@@ -44,6 +44,7 @@
   "./wedgeDeck.js",
   "./wedgeScene.js",
   "./cosmos.js",
+  "./wedgeSave.js",
   "./migration.js",
   "./sighting.js",
   "./sightView.js",

@@ -52,7 +52,7 @@ export function wedgeOps(state,id,cmd){
  const advance={wedgeStage:n+1}
  if(id==='wedgeSill'&&[0,3,4].includes(n)){
   for(const [axis,label] of [['A','轉直軸'],['B','扳橫軸']])for(const sign of [1,-1]){
-   const change={wedgeCrossLeaf:transit(s.wedgeCrossLeaf,axis,sign).index}
+   const change={...(!n?wedgeFields:{}),wedgeCrossLeaf:transit(s.wedgeCrossLeaf,axis,sign).index}
    if(!n&&wedgeCrossedSupport({...s,...change}).ground)Object.assign(change,advance)
    cmd(label+(sign>0?'進一刻':'回一刻'),change,'wedge-leaf-'+axis+(sign>0?'-plus':'-minus'))
   }

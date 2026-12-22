@@ -35,5 +35,9 @@
   "./plates.js",
   "./handbook.js",
   "./interface.js",
+  "./inertia.js",
+  "./inertiaWalk.js",
+  "./inertiaModel.js",
+  "./inertiaPlay.js",
   "./entry.js"
 ]

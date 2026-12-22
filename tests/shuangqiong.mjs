@@ -5,7 +5,7 @@ import {halls,hallFields,hallStart} from '../src/shuangqiong.js'
 const base=search(journeyStart,'a',(_,r)=>r.has('room')).list
 let at='room',state=journeyStart
 for(const [id,i] of base)state=options(state,id)[i].next
-const shapes=new Set()
+const shapes=new Set(),ends=new Set()
 export const journeys=[]
 function shortest(h){
  const target=h?s=>s.hall===h+1:(_,r)=>r.has('out')
@@ -13,6 +13,7 @@ function shortest(h){
  assert.ok(list)
  let length=0,maximum=0
  const shape=[],steps=[],visits={},nodes=[]
+ let prev='',repeats=0,shift=false
  for(const [id,k] of list){
   const p=poses(state),walk=path(bridges(state),at,id)
   assert.ok(walk)
@@ -30,8 +31,19 @@ function shortest(h){
   nodes.push({state,id,k,walk})
   maximum=Math.max(maximum,length/4.56+walk.length*.2)
   length=0
+  repeats=a.label===prev?repeats+1:1;prev=a.label
+  assert.ok(repeats<=3,a.label)
+  if(a.next.hall===h&&a.next.small===state.small){
+   const route=s=>[0,1].map(small=>[...area(bridges({...s,small}),'room')].sort().join('/')).join(':')
+   if(h&&route(state)!==route(a.next))shift=true
+  }
   steps.push(a.label);shape.push(state.small!==a.next.small?'換':'按')
   state=a.next
+ }
+ if(h){
+  assert.ok(shift,halls[h]+' 中途沒有改路')
+  assert.ok(!ends.has(prev))
+  ends.add(prev)
  }
  journeys.push(nodes)
  assert.ok(shape.includes('小')&&shape.includes('大'))
@@ -70,6 +82,10 @@ for(let h=1;h<halls.length;h++){
      assert.deepEqual({...n,small:s.small},s)
     }
     if(n.hall===h+1){
+     assert.equal(n.small,s.small)
+     assert.deepEqual(poses(n)[id],h===7?poses(old).room:poses(s)[id],halls[h]+' 交接搬動了旅人')
+     assert.ok(area(bridges(n),id).has('room'))
+     if(h<4)for(const k of ['lever','catch','mark'])assert.equal(n[k],s[k])
      wins.add(node)
     }else add(n,id).incoming.push(node)
    }
@@ -77,7 +93,9 @@ for(let h=1;h<halls.length;h++){
  }
  for(const node of wins)for(const prev of node.incoming)wins.add(prev)
  assert.equal(wins.size,states.size,halls[h])
- console.log("states",h,states.size);shortest(h)
+ assert.ok(states.size>=30)
+ console.log(halls[h],states.size,'個可達狀態')
+ shortest(h)
 }
 assert.throws(()=>hallFields({...entry,lever:8},'room',true))
 assert.throws(()=>hallFields(old,'seal',true))

@@ -5,7 +5,7 @@ import {FogWalk} from '../src/fogWalk.js'
 import {locate} from '../src/support.js'
 
 assert(basins.length>=8&&basins.length<=12)
-assert.deepEqual(basins[0].controls,{})
+assert.deepEqual(basins[0].controls,{B:'f'})
 const signatures=new Map()
 let total=0,mixed=0
 for(const basin of basins){
@@ -133,7 +133,7 @@ for(const hz of [12,30,60])for(const basin of basins){
  }
  assert(g.done)
 }
-const edge=new FogWalk(basins[1])
+const edge=new FogWalk(basins[0])
 for(let j=0;j<30;j++)edge.step(.1,0,-1)
 assert.equal(edge.at,'S') // Unknown span
 edge.act(0)
@@ -150,5 +150,23 @@ assert.deepEqual(bend.pos,standing)
 assert(locate(bend.floors,bend.at,{...standing}))
 for(let j=0;j<30;j++)bend.step(.1,0,-1)
 for(let j=0;j<30;j++)bend.step(.1,1,0)
+assert.equal(bend.at,'B')
+assert(!bend.done)
+bend.act(1)
+bend.act(0)
+for(let j=0;j<30;j++)bend.step(.1,0,-1)
+for(let j=0;j<30;j++)bend.step(.1,-1,0)
 assert(bend.done)
 console.log('12、30、60 Hz 全部走通，決策間最長',longestWalk.toFixed(2),'秒')
+
+// A pulse from the lip can still refresh the view but the distant span
+// only answers a traveller standing on the matching bank.
+for(const basin of basins){
+ const graph=rules(basin)
+ for(const [i,l] of basin.lanes.entries())if(l.voice){
+  const ring=landed=>graph.options(start,l.voice,landed)[0]
+  assert(!remembered(ring(false).next,i))
+  assert(remembered(ring(true).next,i))
+  assert.equal(ring(true).answer,l.b)
+ }
+}

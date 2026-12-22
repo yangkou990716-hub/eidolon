@@ -22,7 +22,7 @@ export class FogWalk{
  }
  get done(){return this.at==='Z'&&this.landed}
  get actions(){
-  const actions=this.graph.options(this.s,this.at)
+  const actions=this.graph.options(this.s,this.at,this.landed)
   return this.landed?actions:actions.slice(0,1)
  }
  act(index){

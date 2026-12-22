@@ -2,19 +2,23 @@ import {area,mod,path,search} from './instrument.js'
 
 // S = near shore, Z = far shore. One grid interval is eight metres.
 // A gate is either a quarter turn (r) or one face of a tilting bridge (f).
-function basin(name,points,links){
+function basin(name,points,links,voices={}){
  const poses={},controls={}
  for(const [id,[x,north,drive]] of Object.entries(points)){
   poses[id]={id,x:x*8,y:0,z:-north*8,r:0,a:0}
   if(drive)controls[id]=drive
  }
- const lanes=links.split(' ').map(([a,b,drive,stop])=>({a,b,drive,stop:Number(stop)}))
+ const lanes=links.split(' ').map(([a,b,drive,stop])=>({a,b,drive,stop:Number(stop),voice:voices[a+b]}))
  return {name,poses,controls,lanes}
 }
 
 export const basins=[
- basin('一折',{S:[0,0],A:[0,1],Z:[1,1]},'SA AZ'),
- basin('兩面',{S:[0,0],A:[0,1,'f'],Z:[0,2]},'SA AZf1'),
+ basin('一折兩面',{
+  S:[0,0],A:[0,1],B:[1,1,'f'],C:[1,2],Z:[0,2]
+ },'SA AB BCf1 CZ'),
+ basin('借岸',{
+  S:[0,0],A:[0,1,'r'],B:[-1,1,'f'],C:[1,1,'f'],D:[0,2],E:[-1,2],F:[1,2],Z:[0,3]
+ },'SA ABr0 ACr1 ADr2 BEf1 CFf0 DZf1',{AD:'E'}),
  basin('偏岸',{
   S:[0,0],A:[0,1,'r'],B:[-1,1],C:[1,1],D:[0,2],Z:[1,2]
  },'SA ABr0 ACr1 ADr2 DZ'),
@@ -44,23 +48,30 @@ export const revealSeconds=3
 // The pulse follows physically aligned sockets, including ones not heard yet.
 // Only sound changes the traveller's knowledge. Visibility never enters the graph.
 export function rules({controls,lanes}){
- const edges=(s,all=false)=>lanes.flatMap((lane,i)=>
-  aligned(s,lane)&&(all||remembered(s,i))?[[lane.a,lane.b,'span']]:[])
+ const edges=(s,ring=false)=>lanes.flatMap((lane,i)=>
+  aligned(s,lane)&&(remembered(s,i)||ring&&!lane.voice)?[[lane.a,lane.b,'span']]:[])
  const bridges=s=>edges(s)
- function sound(s,at){
-  const open=edges(s,true),near=area(open,at)
-  let heard=s.heard
+ function sound(s,at,landed){
+  // A resonant bank lets us hear the far side of a raised span. Its
+  // imprint survives the mist, but it only bears weight when aligned.
+  let heard=s.heard,answer
+  for(const [i,lane] of lanes.entries())if(landed&&lane.voice===at){
+   heard|=1<<i
+   answer=lane.b
+  }
+  const open=edges({...s,heard},true),near=area(open,at)
   for(const [i,lane] of lanes.entries()){
-   if(near.has(lane.a)&&aligned(s,lane))heard|=1<<i
+   if(!lane.voice&&near.has(lane.a)&&aligned(s,lane))heard|=1<<i
   }
   // Return the bearing of the first leg, not a straight line through a wall.
   const targets=[...near].filter(id=>id!==at&&controls[id])
-  const toward=near.has('Z')?'Z':targets[0]??[...near].at(-1)
+  const bank=lanes.find((l,i)=>l.voice&&near.has(l.voice)&&!remembered({heard},i))
+  const toward=near.has('Z')?'Z':bank?.voice??targets[0]??[...near].at(-1)
   const route=path(open,at,toward)
-  return {label:'敲鐘',kind:'bell',next:{...s,heard},echo:route[1]??at}
+  return {label:'敲鐘',kind:'bell',next:{...s,heard},answer,echo:route[1]??at}
  }
- function options(s,at){
-  const result=[sound(s,at)]
+ function options(s,at,landed=true){
+  const result=[sound(s,at,landed)]
   if(controls[at]==='r')result.push({label:'轉盤',kind:'turn',next:{...s,r:mod(s.r+1)}})
   if(controls[at]==='f')result.push({label:'翻橋',kind:'flip',next:{...s,f:1-s.f}})
   return result

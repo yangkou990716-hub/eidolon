@@ -62,7 +62,7 @@ function drive(A,B,gap,reduced,t){
  }else svg+=line(at(.43),at(.57),ice,2,'3 6')+ring(...at(reduced?.5:(t*.64)%1),5,cream,1.7,ice)
  return svg+seal(A)+seal(B)+'</g>'
 }
-export function dial(g,W,H,mobile,status,caption,actions,labels,press,margin=[0,0,0,0],blocked=false){
+export function dial(g,W,H,mobile,status,caption,actions,labels,press,margin=[0,0,0,0],blocked=false,resting=false){
  const simple=compactHUD(g)
  const low=H<510,p=narrowHUD(W,H),m=g.prefs.mode,ob=goal(g),watch=g.observe,pr=g.preview
  const left=max(p?14:low?16:28,margin[3]+6),right=W-max(p?11:low?16:28,margin[1]+6)
@@ -103,6 +103,40 @@ export function dial(g,W,H,mobile,status,caption,actions,labels,press,margin=[0,
   return '<polyline points="'+points.map(pt).join(' ')+'" fill="none" stroke="'+c+'" stroke-width="2.2" opacity=".95"/>'
  }
  let o='<svg xmlns="http://www.w3.org/2000/svg" width="'+W+'" height="'+H+'" viewBox="0 0 '+W+' '+H+'"><defs><linearGradient id="haze" x1="0" y1="0" x2="0" y2="1"><stop stop-color="#041321" stop-opacity=".92"/><stop offset=".64" stop-color="#061522" stop-opacity=".57"/><stop offset="1" stop-color="#08131e" stop-opacity="0"/></linearGradient></defs>'
+ // Four actions must leave the rear exit visible beside the joystick.
+ let count=actions.length,bar=p?min(W-128,270):mobile?min(right-left-198,simple&&count>=4?452:520):min(W-240,670)
+ let rows=p&&count>=3?2:1,cols=Math.ceil(count/rows)||1
+ const single=p&&count===1?clamp(actions[0].label.length*15+20,126,192):192
+ let width=min(count===1?single:count>=3?135:161,Math.floor((bar-(cols-1)*7)/cols)),height=p?47:low?44:52
+ let start=mobile?right-(width+7)*cols+7:W*.5-((width+7)*cols-7)*.5
+ function drawActions(){
+ for(let [j,a] of actions.entries()){
+  let x=start+(width+7)*(j%cols),Y=bottom-(rows-Math.floor(j/cols))*(height+6)+6
+  let active=press===j,bright=guided&&!a.blocked&&a.index!==undefined&&a.index===ob.index&&!g.route.length
+  if(!bright&&!a.blocked&&!a.quiet&&!intro(g)&&actions.filter(a=>!a.blocked).length===1)bright=true
+  if(at==='t'&&g.s.lift===2&&ob.id==='g')bright=false
+  let c=bright?ink:a.blocked?'#b7c3ca':cream
+  o+='<g data-primary="'+bright+'">'
+  o+=box(x,Y,width,height,12,bright?gold:active?'#296376':ink,.95,a.blocked?dim:gold,a.blocked?.2:.54)
+  if(bright)o+=symbol(x+10,Y+10,ink,4)
+  if(a.blocked)o+=ring(x+10,Y+10,5,dim,1.4)+line([x+7,Y+13],[x+13,Y+7],dim,1.6)
+  if(active)o+=box(x+3,Y+3,width-6,height-6,9,'none',0,bright?ink:ice,1)
+  let extra=a.key&&!mobile?16:0
+  if(extra){o+=ring(x+23,Y+height/2,13,bright?ink:gold,1)+txt(x+23,Y+height/2+5,a.key,15,c)}
+  const X=x+width/2+extra
+  o+=txt(X,Y+height/2+6,a.label,min(p||low?15:17,Math.floor((width-extra*2-5)/a.label.length)),c)
+  o+='</g>'
+  safe('act'+j,x,Y,width,height)
+ }
+ }
+ if(resting){
+  const x=right-22,Y=y+21
+  o+=ring(x,Y,21,'#9aa6a7',1.1,ink,.92)
+  for(const dx of [-4,4])o+=line([x+dx,Y-7],[x+dx,Y+7],cream,2.5)
+  safe('pause',x-22,Y-22,44,44)
+  drawActions()
+  return {svg:o+'</svg>',boxes}
+ }
  const top=put(vec(g.pos,...v(0,2.18,0).applyQuaternion(g.frame()).toArray()))
  const avoid=clamp(Math.hypot(top[0]-V[0],top[1]-V[1]),22,H*.25)
  o+='<defs><mask id="traveller"><rect width="100%" height="100%" fill="#fff"/><ellipse cx="'+V[0]+'" cy="'+(V[1]-avoid*.5)+'" rx="'+(avoid*.43)+'" ry="'+(avoid*.71)+'" fill="black"/></mask></defs><g mask="url(#traveller)">'
@@ -321,12 +355,6 @@ export function dial(g,W,H,mobile,status,caption,actions,labels,press,margin=[0,
    o+=txt(left,y+122,cut(info,Math.floor((right-left)/14)),14,watch?ice:cream,'start')
   }
  }else for(const id of ['track','guidebook'])safe(id,-140,-80,44,44)
- // Four actions must leave the rear exit visible beside the joystick.
- let count=actions.length,bar=p?min(W-128,270):mobile?min(right-left-198,simple&&count>=4?452:520):min(W-240,670)
- let rows=p&&count>=3?2:1,cols=Math.ceil(count/rows)||1
- const single=p&&count===1?clamp(max(actions[0].label.length*15,(actions[0].short||'').length*13)+20,126,192):192
- let width=min(count===1?single:count>=3?135:161,Math.floor((bar-(cols-1)*7)/cols)),height=p?47:low?44:52
- let start=mobile?right-(width+7)*cols+7:W*.5-((width+7)*cols-7)*.5
  let obsX=mobile&&!p?left+115:mobile?right-76:left,obsY=mobile&&p?bottom-rows*(height+7)-47:bottom-45
  // On a short portrait screen a two-row dock leaves no room below the
  // traveller. Show the wheel result immediately under the scales instead.
@@ -390,24 +418,7 @@ export function dial(g,W,H,mobile,status,caption,actions,labels,press,margin=[0,
   o+=txt(x+(device?7:0),Y+5,label,size,c)
   safe('pin_'+id,x-w/2,Y-22,w,44)
  }
- for(let [j,a] of actions.entries()){
-  let x=start+(width+7)*(j%cols),Y=bottom-(rows-Math.floor(j/cols))*(height+6)+6
-  let active=press===j,bright=guided&&!a.blocked&&a.index!==undefined&&a.index===ob.index&&!g.route.length
-  if(!bright&&!a.blocked&&!a.quiet&&!intro(g)&&actions.filter(a=>!a.blocked).length===1)bright=true
-  let c=bright?ink:a.blocked?'#b7c3ca':cream
-  o+='<g data-primary="'+bright+'">'
-  o+=box(x,Y,width,height,12,bright?gold:active?'#296376':ink,.95,a.blocked?dim:gold,a.blocked?.2:.54)
-  if(bright)o+=symbol(x+10,Y+10,ink,4)
-  if(a.blocked)o+=ring(x+10,Y+10,5,dim,1.4)+line([x+7,Y+13],[x+13,Y+7],dim,1.6)
-  if(active)o+=box(x+3,Y+3,width-6,height-6,9,'none',0,bright?ink:ice,1)
-  let extra=a.key&&!mobile?16:0
-  if(extra){o+=ring(x+23,Y+height/2,13,bright?ink:gold,1)+txt(x+23,Y+height/2+5,a.key,15,c)}
-  const X=x+width/2+extra
-  o+=txt(X,Y+height/2+(a.short?-2:6),a.label,min(p||low?15:17,Math.floor((width-extra*2-5)/a.label.length)),c)
-  if(a.short)o+=txt(X,Y+height/2+16,a.short,min(13,Math.floor((width-extra*2-6)/a.short.length)),bright?ink:a.blocked?'#ffb7a5':ice)
-  o+='</g>'
-  safe('act'+j,x,Y,width,height)
- }
+ drawActions()
  if(g.anim){
   const {socket,rack,observatory}=g.city.workshop
   if(g.s.study&&at==='o'&&g.s.sun&&['miss','final'].includes(g.anim.kind)){

@@ -348,3 +348,5 @@ body:not(.iii) #align{display:none}
 @media(max-height:510px){.iii #menu>h2{font-size:21px}.iii #menu>.note{font-size:14px}}
 
 #msg{position:fixed;z-index:1000;left:50%;bottom:var(--bottom);transform:translateX(-50%);width:min(90vw,480px);padding:15px;border-radius:12px;border:1px solid var(--gold);background:#081b2c;color:#fff4da;font:16px/1.55 system-ui,sans-serif}
+/* 收起資訊時，透明的命中區也要一起收起。 */
+.iii #hud.resting :is(#chapter,#pins,#controls button:not(#pause),.hit){display:none}

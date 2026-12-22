@@ -1,11 +1,11 @@
 import {gardenFields} from './garden.js'
-import {courtFields,currentCourt} from './xuanshi.js'
+import {courtFields} from './xuanshi.js'
 import {runFrames} from './frame.js'
 import {canRecord,recordPartner,playPartner,cancelPartner,partnerText} from './partner.js'
 import {mapState,mapView,chartAction,chartClick,glyph} from './chart.js'
 import {intro,keep,goal,directions,relationships,forecast,compactHUD,atLanding,narrowHUD} from './navigation.js'
 import {journal} from './handbook.js'
-import {outcome,sunrise,lastAction,readings} from './guide.js'
+import {sunrise,lastAction,readings} from './guide.js'
 import {knownSignals} from './signals.js'
 import {normalize} from './migration.js'
 import {dial} from './overlay.js'
@@ -120,13 +120,19 @@ pane.onpointermove=e=>{
  }
  sheet.dirty=true
 }
+let closingMapTap=false
 function finishPointer(e,cancelled){
  const p=fingers.get(e.pointerId)
  if(!p||!sheet)return
  fingers.delete(e.pointerId)
  if(sheet.dirty)redraw()
  if(cancelled||p.drag||p.pan||Math.hypot(e.clientX-p.x0,e.clientY-p.y0)>=6)return
- mapCommand(chartClick(g,sheet,p.x0,p.y0))
+ const command=chartClick(g,sheet,p.x0,p.y0)
+ if(command==='close'){
+  e.preventDefault?.()
+  closingMapTap=true
+ }
+ mapCommand(command)
 }
 pane.onpointerup=e=>finishPointer(e,false)
 pane.onpointercancel=e=>finishPointer(e,true)
@@ -388,14 +394,10 @@ function refresh(){
    let b=button('',()=>{},a.blocked?'locked':'',dock)
    arm(b,i)
    el('b',acts.length===1?'ㄍ':'ㄆㄍㄑㄒ'[i],'',b);b.append(document.createTextNode(a.label))
-   const effect=outcome(g.s,id,a)
-   if(currentCourt(g.s)?.id===id)effect.short=''
-   if(id==='g')effect.short=a.blocked?'西渠還有水':i===0?'改水流 · 橋不動':'移水橋 · 水流不變'
-   if(id==='n'&&a.blocked)effect.short='水斗不在底部'
-   b.title=a.blocked||'預計效果　'+effect.short
+   b.title=a.blocked||'長按預演'
    b.setAttribute('aria-disabled',String(!!a.blocked))
    b.setAttribute('aria-label',a.label+'。'+b.title)
-   readout.push({label:a.label,index:i,short:effect.short,blocked:a.blocked,key:acts.length===1?'ㄍ':'ㄆㄍㄑㄒ'[i]})
+   readout.push({label:id==='g'?(i?'移水橋':'改水流'):a.label,index:i,blocked:a.blocked,key:acts.length===1?'ㄍ':'ㄆㄍㄑㄒ'[i]})
   })
   if(id==='g'){
    const b=button('對景接橋',toggleSight,'',dock)
@@ -421,7 +423,10 @@ function refresh(){
   }else extra('停止合作','回到東壁','ㄌ',cancelPartner)
  }
 }
-let tags={}
+let tags={},shownAt,shownState,showUntil=0
+function showStation(){
+ showUntil=g.time+4
+}
 export function paint(){
  let labels=[]
  for(let [id,t] of Object.entries(tags))if(!t.hidden)labels.push([id,Math.round(parseFloat(t.mx)),Math.round(parseFloat(t.my)),t.textContent,t.className])
@@ -433,10 +438,13 @@ export function paint(){
  const fresh=notice?.s===g.s&&notice.at===g.at&&g.time<=stamp&&
   (!simple||notice.kind!=='ambient'&&notice.kind!=='story')
  const caption=fresh?$('caption').textContent:'',blocked=fresh&&notice.kind==='blocked'
- // Keep the action and its accessible description. Only the active card
- // needs to explain the same obstruction while it is on screen.
- if(simple&&blocked)acts=acts.map(a=>a.blocked===caption?{...a,short:''}:a)
- let {svg,boxes}=g.sight?sightView(g,innerWidth,innerHeight,small(),margin):dial(g,innerWidth,innerHeight,small(),status(),partnerText(g)||caption,acts,labels,press,margin,blocked)
+ if(shownAt!==g.at||shownState!==g.s){
+  shownAt=g.at;shownState=g.s;showStation()
+ }
+ const resting=g.time>showUntil&&!caption&&!g.preview&&!g.survey&&!g.observe&&!g.anim&&
+  !g.ending&&!g.sight&&!g.partner&&!g.dialDrag&&!g.offer
+ $('hud').classList.toggle('resting',resting)
+ let {svg,boxes}=g.sight?sightView(g,innerWidth,innerHeight,small(),margin):dial(g,innerWidth,innerHeight,small(),status(),partnerText(g)||caption,acts,labels,press,margin,blocked,resting)
  for(const control of ['guidebook','help'])$(control).hidden=!boxes.some(([id,x])=>id===control&&x>=0)
  pad.hidden=!boxes.some(([id,x])=>id==='wheelPad'&&x>=0)
  if(!pad.hidden)pad.setAttribute('aria-label',g.at==='room'?'轉動天文臺模型與房屋':['l','d'].includes(g.at)?'切換傳動':'左右拖曳一格預演，放開執行，移出取消')
@@ -659,12 +667,16 @@ function menu(page='pause',back=null){
   icon.setAttribute('aria-hidden','true')
   icon.innerHTML='<svg width="21" height="21" viewBox="0 0 24 24">'+glyph(id,12,12)+'</svg>'
  }
+ if(!g.anim&&!g.ending){
+  opt('查看站況',()=>{close();showStation()})
+  opt('觀察機關',()=>{close();observe(true)})
+ }
  opt('旅人手記',()=>menu('journal'));opt('機關圖鑑',()=>menu('book'))
  opt('操作紀錄',()=>menu('history'));opt('引導與操作',()=>menu('prefs'))
  if(!g.anim&&!g.ending){
   opt('星儀地圖',()=>openMap());opt('俯瞰',()=>{close();survey()})
   opt('朝向目標',()=>{const {target,next}=directions(g);if(next){close();g.faceTo(next)}else openMap(1,target)})
-  if(intro(g))opt('略過開場引導',()=>{g.prefs.guide=false;setPrefs();close();say('已收起引導。可在暫停選單重新開啟。',3)})
+  if(intro(g))opt('略過引導',()=>{g.prefs.guide=false;setPrefs();close();say('已收起引導。可在暫停選單重新開啟。',3)})
  }
  opt('鏡頭歸中',()=>{g.centre();g.survey=false;close()})
  if(!g.anim&&!g.ending){
@@ -676,7 +688,14 @@ function menu(page='pause',back=null){
  opt('重新開始',()=>menu('new'));opt('回到標題',()=>location.reload())
  if(g.stack.length&&!g.anim&&!g.ending)button('復原上次操作',()=>{g.undo();close()})
 }
-$('chapter').onclick=()=>menu('journal');$('overview').onclick=survey;$('undo').onclick=()=>g.undo();$('help').onclick=()=>menu(g.anim?'pause':g.s.water===2&&(sidePath.includes(g.at)||g.at==='y')?'clock':'guide');$('pause').onclick=()=>menu()
+$('chapter').onclick=()=>menu('journal');$('overview').onclick=survey;$('undo').onclick=()=>g.undo();$('help').onclick=()=>menu(g.anim?'pause':g.s.water===2&&(sidePath.includes(g.at)||g.at==='y')?'clock':'guide')
+// The map disappears on pointerup. Safari can send the matching click to the
+// control underneath it. A new pointerdown or keyboard activation is independent.
+$('pause').onpointerdown=()=>{closingMapTap=false}
+$('pause').onclick=e=>{
+ if(closingMapTap&&e?.detail){closingMapTap=false;return}
+ menu()
+}
 addEventListener('keydown',e=>{
  if(cycleFocus(e))return
  if(e.target?.tagName==='TEXTAREA'&&e.code!=='Escape')return

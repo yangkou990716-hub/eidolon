@@ -48,6 +48,30 @@ function cross(s,a,b,type){
  assert.equal(g.at,b)
  walks++
 }
+// A valid deck can still run through the shaft of the return platform.
+// Check body height from centre to centre, including the landing discs.
+function clearFold(s,a,b){
+ place(s,a)
+ const x=point(g.p[a]),y=point(g.p[b]),d=x.distanceTo(y)
+ const up=v(0,1,0).applyQuaternion(g.frame())
+ const side=up.clone().cross(y.clone().sub(x)).normalize()
+ const bounds=new T.Box3().setFromPoints([x,y]).expandByScalar(2.5)
+ const solids=[]
+ g.city.root.traverseVisible(m=>{
+  if(!m.isMesh||!m.geometry.attributes.tint||!m.layers.mask)return
+  if(!m.geometry.boundingBox)m.geometry.computeBoundingBox()
+  if(bounds.intersectsBox(m.geometry.boundingBox.clone().applyMatrix4(m.matrixWorld)))solids.push(m)
+ })
+ const n=Math.ceil(d/.22)
+ for(const i of [0,-1.085,1.085])for(let j=0;j<=n;j++){
+  const p=x.clone().lerp(y,j/n).addScaledVector(side,i)
+  const ray=new T.Raycaster(p.addScaledVector(up,2.2),up.clone().negate(),0,1.87)
+  ray.layers.enableAll()
+  assert.equal(ray.intersectObjects(solids,false).length,0,'折橋淨空 '+a+' '+b+' '+i+' '+j)
+ }
+}
+for(const {a,b,s} of crossings.values())if(s.home===1)clearFold(s,a,b)
+console.log('折橋兩條入口中央與左右側全程淨空')
 for(const {a,b,s} of crossings.values()){
  for(const type of [0,-1,1,-2,2]){cross(s,a,b,type);cross(s,b,a,type)}
 }

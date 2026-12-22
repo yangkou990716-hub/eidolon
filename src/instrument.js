@@ -7,9 +7,12 @@ export const names={
  n:'月舟',l:'離合臺',u:'水斗輪',p:'取水口',j:'空心軸',y:'八刻壺',t:'螺旋塔',d:'逆齒廊',
  g:'分水盤',s:'泉眼',f:'北渠',m:'渡槽',r:'蓄水池',e:'水車',h:'花園鉸橋',i:'倒影廳',k:'槽底',x:'底閘',z:'棲星庭',
  door:'天窗',room:'雙穹室',key:'壁上曲柄',bolt:'天井配重',
- out:'東壁',turn:'歸途鉸橋',hub:'迴流臺',arc:'星弧',end:'日心',cup5:'五刻壺',cup3:'三刻壺',tower8:'大浮鐘',tower5:'中浮鐘',tower3:'小浮鐘',chime:'雙星鐘樓'
+ out:'東壁',turn:'歸途鉸橋',hub:'迴流臺',arc:'星弧',end:'日心',cup5:'五刻壺',cup3:'三刻壺',tower8:'大浮鐘',tower5:'中浮鐘',tower3:'小浮鐘',chime:'雙星鐘樓',pin:'東窗內榫'
 }
 export const zones=Object.keys(names).reduce((a,id,i)=>(a[id]=i<6?0:i<14?1:i<25?2:i<29?3:i<33?4:id==='end'?5:1,a),{})
+zones.pin=zones.room
+export const modelAligned=s=>!!(s.study&&s.shutter&&s.house===3&&s.rail===2&&s.inside)
+export const modelLength=6,modelScale=.65/modelLength
 export const initial={roll:0,claw:0,orbit:0,flip:0,gear:1,wheel:1,water:0,lift:0,reverse:0,
  valve:1,slide:0,tank:0,garden:0,gate:0,siphon:0,house:0,inside:0,rail:0,hook:0,shutter:0,return:0,link:0,duet:0,sun:0,final:0,v8:8,v5:0,v3:0}
 // Legacy saves keep their original graph. These fields travel with every
@@ -62,6 +65,9 @@ export function poses(s){
  put('z',-36,20,-86);put('door',-36,14,-98,2)
  let b=s.house*H
  put('room',-48-8*sin(b),6+8*cos(b),-98+12*s.rail,2+s.house+2*s.inside)
+ // 以入口為原點，短橋沿內室的局部 +X。繪圖時才換算成桌上尺寸。
+ const {x,y,z,r}=p.room
+ put('pin',x+modelLength*cos(r*H),y+modelLength*sin(r*H),z,r)
  put('key',-56,6,-110,1);let escape=s.shutter*Math.max(0,s.hook-1)
  put('bolt',-60+20*escape,-2+8*escape+5*sin(escape*Math.PI),-86+6*escape,2+escape)
  put('out',-40,6,-62,3);put('turn',-40,0,-62,3-s.return)
@@ -108,6 +114,7 @@ export function bridges(s,p=poses(s),catalog=false){
  port('i','door',F.power&&!s.mirror);port('door','room',!s.small&&!s.house&&!s.rail&&!s.inside)
  port('room','key',!s.small&&s.house===1&&!s.rail&&s.inside)
  port('room','bolt',!s.small&&(s.shutter&&s.hook===2?s.house===3&&s.rail===2&&s.inside:s.house===2&&s.rail===1&&s.inside))
+ if(s.small)port('room','pin',modelAligned(s),'model')
  port('room','out',!s.small&&(!s.study||s.latch)&&s.house===3&&s.inside&&s.rail===2&&s.shutter)
  port('out','turn',!s.return);port('turn','hub',s.return)
  port('hub','l',s.link);port('hub','arc',s.link);port('arc','v',s.link)
@@ -217,10 +224,11 @@ export function options(s,id,access=''){
  cmd('翻轉內室',{inside:1-s.inside},'hinge')
  if(s.study){
   cmd(s.small?'回到房間':'進入模型',{small:1-s.small},'model')
-  if(s.small&&!s.latch)cmd('抽出窗榫',{latch:1},'switch',
-   !s.shutter?'百葉還壓著窗榫。':s.house!==3||s.rail!==2||!s.inside?'模型橋與東窗的金線還沒對齊。':'')
  }
  break}
+ case 'pin':
+ if(s.small&&modelAligned(s)&&!s.latch)cmd('抽出窗榫',{latch:1},'switch')
+ break
  case 'key':
  cmd(s.hook?'鬆開曲柄':'直繞',{hook:s.hook?0:1},'screw')
  if(!s.shutter&&s.hook!==2)cmd('交叉繞索',{hook:2},'screw')

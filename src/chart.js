@@ -127,6 +127,11 @@ export function mapView(g,state,W,H,safe=[0,0,0,0]){
  const low=short?headY+54:headY+105,high=bottom-(short?56:mobile?157:130),vw=right-left-(short?155:mobile?42:136),vh=high-low
  let cx=(left+right)/2-(mobile?12:0),cy=(low+high)/2
  let rot=([x,y,z])=>{
+  if(g.s.small&&mode===0&&!preview){
+   const r=g.p.room.r*hp,u=x*cos(r)+y*sin(r)
+   y=y*cos(r)-x*sin(r)
+   x=u
+  }
   const sx=x*cos(s.yaw)-z*sin(s.yaw),sz=x*sin(s.yaw)+z*cos(s.yaw)
   let ey=y*(1+s.floor*1.32)
   return [sx,sz*sin(s.pitch)-ey*cos(s.pitch),sz*cos(s.pitch)+ey*sin(s.pitch)]
@@ -157,7 +162,7 @@ export function mapView(g,state,W,H,safe=[0,0,0,0]){
  for(let i=0;i<96;i++){let th=tau*i/96,d=r*.64;b+=line([cx+d*cos(th),cy+d*sin(th)],[cx+(d+(i%4?4:11))*cos(th),cy+(d+(i%4?4:11))*sin(th)],gold,1,'',.22)}
  let visible=id=>m.shown.has(id)
  if(!mech&&!preview){
-  for(let [i,j] of m.gaps)if(!world||m.known.has(i)&&m.known.has(j))b+=line(at(i),at(j),dim,1.7,'3 7',.66)
+  for(let [i,j] of m.gaps)if(!world||m.known.has(i)&&m.known.has(j))b+=line(at(i),at(j),j==='pin'?'#ff917f':dim,1.7,'3 7',.66)
   for(let [i,j] of m.links){
    let a=at(i),d=at(j),live=m.reach.has(i)
    let w=clamp(scale*.77,2,14)
@@ -168,7 +173,8 @@ export function mapView(g,state,W,H,safe=[0,0,0,0]){
   const from=leg.route[i-1],to=leg.route[i]
   if(!visible(from)||!visible(to))continue
   const a=at(from),d=at(to),mid=d.map((n,j)=>(a[j]+n)/2)
-  b+=line(a,d,ink,5)+line(a,d,ice,2.5)+head(a,mid,ice,10)
+  const tone=g.s.small?gold:ice
+  b+=line(a,d,ink,5)+line(a,d,tone,2.5)+head(a,mid,tone,10)
  }
  if(mech)for(let [i,j,,active] of m.rel)b+=ribbon(at(i),at(j),active?ice:dim,active,!g.prefs.reduce)
  let sorted=ids.sort((a,b)=>at(a)[2]-at(b)[2])
@@ -176,7 +182,10 @@ export function mapView(g,state,W,H,safe=[0,0,0,0]){
   const p=preview?.old[id]||g.p[id],[x,y]=at(id),known=m.known.has(id)||!!preview
   if(y<low-80||y>high+80||x< -85||x>W+85)continue
   let hub=hubs.indexOf(id),focus=id===selected||id===obj,device=!!tools[id]&&!!options(g.s,id).length
-  b+='<g opacity="'+(preview?.44:known?1:world?.46:.6)+'">'+miniature(p,project,scale,known,device,mode===0,hub,id===selected,id)+'</g>'
+  if(g.s.small&&mode===0&&!preview){
+   b+=ring(x,y,22,known?gold:dim,2,ink)
+   b+=id==='pin'?symbol(x,y,g.s.latch?dim:ice,12):ring(x,y,14,gold,2)
+  }else b+='<g opacity="'+(preview?.44:known?1:world?.46:.6)+'">'+miniature(p,project,scale,known,device,mode===0,hub,id===selected,id)+'</g>'
   if(focus&&(known||id===obj))b+=ring(x,y,Math.max(12,scale*3.14),id===obj?amber:cream,1.7,'none',.98,id===selected?'':'3 5')
   if(y>low&&y<high)points.push([id,x,y,known])
  }

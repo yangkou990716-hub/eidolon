@@ -61,31 +61,29 @@ async function traverse({s,a,b:other,id},reverse,profile){
  const delta=flat(end.clone().sub(start)),len=delta.length(),axis=delta.normalize()
  const side=up.clone().cross(axis),lane=g.ground[from].lanes.find(l=>[l.a.id,l.b.id].includes(to))
  assert(lane,'fixture requires a legally open physical lane')
- let stuck=0,recoverUntil=-1
  const offset=lane.width/2-.53
  const row={seed:id,from,to,profile,state:s,reached:false,observations:[],frames:0}
- rows.push(row)
+ const near=from===a?lane.start:lane.stop,far=len-(from===a?lane.stop:lane.start),span=far-near
+ const l=profile==='centre'?0:profile==='right'?offset:-offset,r=profile==='diagonal'?offset:l
+ const checkpoints=profile==='centre'?[]:[[near+.03*span,0],[near+.12*span,l],[far-.12*span,r],[far-.03*span,0]]
+ row.checkpoints=[];rows.push(row)
  stick.onpointerdown(event())
  // Use feedback steering from the current pose; do not teleport or inject a graph route.
  for(let i=0;i<Math.ceil(len*14+75);i++){
-  const local=g.pos.clone().sub(start),along=local.dot(axis),progress=along/len
-  const sign=profile==='left'?-1:profile==='right'?1:profile==='diagonal'?Math.max(-1,Math.min(1,4*progress-2)):0
-  const startLip=from===a?lane.start:lane.stop,endLip=from===a?lane.stop:lane.start
-  const ramp=Math.max(.18,Math.min(1,(len-startLip-endLip)/3))
-  const targetSide=(along<recoverUntil?0:sign)*offset*Math.max(0,Math.min(1,(along-startLip+.45)/ramp,(len-along-endLip+.45)/ramp))
-  const dir=axis.clone().multiplyScalar(Math.min(1,Math.max(0,len-along)))
-   .addScaledVector(side,Math.max(-1,Math.min(1,2*(targetSide-local.dot(side))))).normalize()
+  const local=g.pos.clone().sub(start),along=local.dot(axis)
+  const c=checkpoints[0]||[len,0],across=local.dot(side)
+  if(checkpoints.length&&Math.hypot(c[0]-along,c[1]-across)<.135){
+   row.checkpoints.push({target:c,actual:[+along.toFixed(3),+across.toFixed(3)]});checkpoints.shift();continue
+  }
+  const dir=axis.clone().multiplyScalar(c[0]-along).addScaledVector(side,c[1]-across).multiplyScalar(1/.22).clampLength(0,1)
   dir.applyQuaternion(g.frame().invert()).applyAxisAngle(v(0,1,0),-g.cy)
-  const old=g.pos.clone()
   stick.onpointermove(event(dir.x,dir.z));g.step(.05);row.frames++
-  if(g.pos.distanceTo(old)<.018){if(++stuck===3){recoverUntil=along+1.1;row.recentres=(row.recentres||0)+1}}
-  else stuck=0
-  if(along>=startLip&&along<=len-endLip){const d=+local.dot(side).toFixed(3);row.minSide=Math.min(row.minSide??d,d);row.maxSide=Math.max(row.maxSide??d,d)}
+  if(along>=near&&along<=far){const d=+across.toFixed(3);row.minSide=Math.min(row.minSide??d,d);row.maxSide=Math.max(row.maxSide??d,d)}
   const inside=eyeInside(g.city.root,cam.position)
-  if(inside)await record(row,inside.cut?'camera-cutaway':'camera-solid',i,inside)
+  if(inside)await record(row,inside.cut?'camera-cutaway':'camera-solid',row.frames,inside)
   const type=supported()
-  if(type)await record(row,type,i)
-  if(g.at===to&&(flat(end.clone().sub(g.pos)).length()<.5||(to==='end'&&g.ending))){
+  if(type)await record(row,type,row.frames)
+  if(!checkpoints.length&&g.at===to&&(flat(end.clone().sub(g.pos)).length()<.5||(to==='end'&&g.ending))){
    row.reached=true;break
   }
  }
@@ -100,4 +98,5 @@ for(const seed of seeds)for(const reverse of [false,true])for(const profile of [
 const report={renderer:'Node/WASM 390x844 synthetic touch; not Safari',rows,findings}
 await writeFile(join(output,'report.json'),JSON.stringify(report)+'\n')
 console.log('已抵達 / 嘗試',rows.filter(r=>r.reached).length,'/',rows.length,'｜觀測',findings.length,'｜',output)
-for(const f of findings)console.log(f.kind,names[f.from]+'→'+names[f.to],f.profile,f.position,f.file)
+for(const f of findings)console.log(f.kind,names[f.from]+'→'+names[f.to],f.profile,'腳',f.feet,'鏡頭',f.camera,f.file)
+if(findings.some(f=>f.kind!=='camera-cutaway')&&!process.argv.includes('--report-only'))process.exitCode=1

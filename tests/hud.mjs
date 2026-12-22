@@ -320,16 +320,18 @@ async function selfTest(browser){
   svg{display:block}#small{width:43px;left:70px}#edge{position:absolute;left:1px;top:230px}
   #clipped{position:absolute;top:290px;width:12px;white-space:nowrap;overflow:hidden}</style>
   <section id="menu"><svg width="250" height="90"><text x="70" y="45">ABCD</text><text x="72" y="45">ABCD</text></svg>
-  <button id="ok">OK</button><button id="small">X</button><button hidden>hidden</button><p id="edge">edge</p>
+  <button id="ok">OK</button><button id="small">X</button><button hidden>hidden</button>
+  <button id="covered" style="left:140px;width:50px">Y</button><span style="position:absolute;top:120px;left:140px;width:20px;height:44px;background:white"></span><p id="edge">edge</p>
   <p id="clipped">clipped contents</p></section>`)
   const r=await p.evaluate(audit,{panel:'pause',insets:{top:0,right:0,bottom:0,left:8}})
   assert(r.findings.some(f=>f.type==='touch'&&f.element.includes('#small')&&f.metric==='43×44'))
   assert(!r.findings.some(f=>f.type==='touch'&&f.element.includes('#ok')))
+  assert(r.findings.some(f=>f.type==='touch-effective'&&f.element.includes('#covered')&&f.metric.includes('30×44')))
   assert(r.findings.some(f=>f.type==='safe'&&f.element.startsWith('edge')))
   assert(r.findings.some(f=>f.type==='clip'&&f.element==='clipped contents'))
   assert(r.findings.some(f=>f.type==='overlap'&&f.element.includes('ABCD')))
   assert(!r.findings.some(f=>f.element.includes('hidden')))
-  console.log('HUD canaries: 43/44 px, overlap, clipped text, simulated safe edge and hidden controls passed.')
+  console.log('HUD canaries: 43/44 px, 50x44 proxy occluded to 30x44, overlap, clipped text, simulated safe edge and hidden controls passed.')
  }finally{await ctx.close()}
 }
 if(process.argv.includes('--self-test'))await run()

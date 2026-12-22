@@ -1,4 +1,4 @@
-import {names,search,options} from './instrument.js'
+import {names,search,options,flow} from './instrument.js'
 import {halls,activeHall} from './shuangqiong.js'
 
 const clues=['',
@@ -35,4 +35,12 @@ export function hintHall(s,at){
 export function hallCue(g,leg,near){
  if(leg&&(leg.next||!near))return {kind:'walk',target:leg.target,label:'沿金線走到'+names[leg.target]}
  return {kind:'use',label:clues[g.s.hall]}
+}
+
+// 從房屋本身的操作讀下一格，預演和翻面也用同一個方向。
+export function railPull(s){
+ const turn=options(s,'room').find(a=>a.kind==='house')
+ if(!turn?.next)return flow(s).power?'已到軌端':'水車停了'
+ if(!s.hook)return '原地轉動'
+ return '拉向第'+(turn.next.rail+1)+'格'
 }

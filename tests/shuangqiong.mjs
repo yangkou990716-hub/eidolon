@@ -102,3 +102,15 @@ assert.throws(()=>hallFields(old,'seal',true))
 assert.deepEqual(state,{...entry,...hallStart(8)})
 assert.deepEqual(path(bridges(state),'room','out'),['room','out'])
 console.log(samples.length+' 個側廊狀態，全數可解')
+
+// 曲柄按鈕、讀數與真正能移動的方向必須相同，尤其是翻面和軌端。
+const {railPull}=await import('../src/shuangqiongView.js')
+const {readings,outcome}=await import('../src/guide.js')
+for(const inside of [0,1])for(const hook of [0,1,2])for(const rail of [0,1,2]){
+ const s={...entry,hall:0,inside,hook,rail,shutter:0}
+ const next=options(s,'room')[0].next
+ const pull=next?hook?'拉向第'+(next.rail+1)+'格':'原地轉動':'已到軌端'
+ assert.equal(railPull(s),pull)
+ if(hook)assert.ok(readings(s).house.includes(pull))
+ for(const action of options(s,'key'))assert.equal(outcome(s,'key',action).short,railPull(action.next))
+}

@@ -1,5 +1,5 @@
 import {activeHall} from './shuangqiong.js'
-import {hallTitle,reading} from './shuangqiongView.js'
+import {hallTitle,reading,railPull} from './shuangqiongView.js'
 import {box,txt,line,ring,symbol,head,ice,gold,cream,ink,dim} from './chart.js'
 import {gardenWater} from './instrument.js'
 import {weight} from './workshop.js'
@@ -39,6 +39,25 @@ export function readout(s,id,x,y,w,observatory,preview=false,moving=false){
   if(!inlet)return print('現世 · 雙環尚未亮起',!s.tank?'西渠通水後，在蓄水池封存水壓':s.siphon?'槽底還在下層':'讓水流和渡槽都轉往北渠')
   return print('現世 · 雙環水面可穿越',raised?'菱端已接上槽底，沿金線過橋':'槽底端的菱紋，只在橋影中相連')
  }
+ if(id==='key'||id==='bolt'){
+  const bolt=id==='bolt',cross=s.hook===2,taut=bolt||s.hook
+  for(const d of [-1,1]){
+   const a=[x+20,y+20+d*7],z=[x+60,y+20+d*(cross?-7:7)]
+   if(taut){
+    if(d===1)b+=line(a,z,ink,5)
+    b+=line(a,z,ice,2)
+   }else b+=line(a,[x+33,a[1]],dim,2)+line([x+47,z[1]],z,dim,2)
+  }
+  for(const [u,name] of [[20,bolt?'配重':'曲柄'],[60,bolt?'百葉':'房屋']]){
+   b+=ring(x+u,y+20,7,ice,2,ink)+symbol(x+u,y+20,ice,3)+txt(x+u,y+47,name,12,cream)
+  }
+  const prefix=preview?'預演 · ':''
+  if(bolt)return print(prefix+(s.shutter?'百葉已開':'配重牽著百葉'),
+    cross?(s.shutter?'房屋已停在東窗':'落下時，也把房屋拉到東窗'):'直繞只拉開百葉，房屋不動')
+  const pull=railPull(s)
+  return print(prefix+['曲柄和房屋尚未接上','直繞 · 曲柄牽住房屋','交叉 · 曲柄牽住房屋'][s.hook],
+    !s.hook?'兩種繞法，拉動的方向相反':pull==='已到軌端'?'已到軌端，翻轉內室可反向':pull==='水車停了'?pull:'轉屋時，繩索把房屋'+pull)
+ }
  if(id==='room'&&!s.small){
   // Read each moving part separately. Preview only forecasts the table;
   // the second dial always reports the physical drum in the scene.
@@ -52,10 +71,10 @@ export function readout(s,id,x,y,w,observatory,preview=false,moving=false){
    b+=txt(u,y+52,j?'實橋':preview?'預演':'模型',12,c)
   }
   const rail=preview?s.rail:carriage.position.z/12
-  const status=moving?'連動中':preview?'預演':s.latch?'已開榫':s.shutter?'窗榫鎖住':'百葉關閉'
+  const status=moving?'連動中':preview?'預演':s.latch?'已開榫':s.shutter?'窗榫鎖住':s.hook?railPull(s):'繩索未接'
   const label=moving?'模型與實橋':preview?'模型預演':'點模型轉動'
   const detail=moving?'○ 天窗　◇ 東窗':
-   ['天頂','西牆','地底','東牆'][s.house]+' · '+(s.inside?'朝外':'朝內')+' · 軌道 '+(rail+1)+' / 3'
+   ['天頂','西牆','地底','東牆'][s.house]+' · '+(s.inside?'朝外':'朝內')+' · 第'+(rail+1)+'格'+(!s.shutter&&s.hook?(s.hook===2?' · 交叉':' · 直繞'):'')
   return b+txt(x+101,y+22,label+' · '+status,Math.min(14,(w-108)/12),cream,'start')+
    txt(x+101,y+44,detail,Math.min(13,(w-108)/detail.length),ice,'start')
  }

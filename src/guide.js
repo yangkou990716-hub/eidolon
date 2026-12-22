@@ -1,5 +1,5 @@
 import {activeHall} from './shuangqiong.js'
-import {feedback} from './shuangqiongView.js'
+import {feedback,railPull} from './shuangqiongView.js'
 // Read only the current puzzle state. Photos never determine progress or routes.
 import {flow,names,bridges,ready,vessels,capacities,options} from './instrument.js'
 const compass=['南','東','北','西'],bucket=['底部','取水口','最高點','空心軸']
@@ -27,7 +27,7 @@ export function readings(s){
  return {
   moon:'月舟 '+wheels(s).boat+'   ·   '+coupling(s)+'\n水斗在'+bucket[s.wheel]+'   ·   '+water[s.water]+'   ·   螺旋塔'+tower[s.lift],
   bridge:'初始鉸橋'+side[s.roll]+'   ·   '+(s.claw?'已掛鉤':'未掛鉤')+(s.sun?'   ·   日銷已扣上':''),
-  house:room(s)+'\n'+(s.hook===2?'交叉繞索 · 向外進給':s.hook?'直繞 · 向內進給':'曲柄已鬆開')+'   ·   '+(s.shutter?'東窗開啟':'東窗關閉'),
+  house:room(s)+'\n'+(s.hook?ropes[s.hook]+' · '+railPull(s):'曲柄已鬆開')+'   ·   '+(s.shutter?'東窗開啟':'東窗關閉'),
   garden:garden(s).join('   ·   ')+'\n'+['蓄水池空','蓄水池已封存水壓','底閘已開'][s.tank]+'   ·   水車'+(f.power?'運轉':'停止')+'   ·   槽底'+(s.siphon?'下層':'上層')
  }
 }
@@ -126,7 +126,7 @@ export function outcome(s,id,a){
   if(id==='c'&&n.claw)return result('接上銅鏈','倒庭已連到菱形壓板。回橋觀察配重會掉在哪裡。',[['c','o'],['o','b']])
   if(a.label==='切換導軌')return result(n.channel?'轉向菱槽':'轉向圓槽','導軌已對準'+(n.channel?'菱形':'圓形')+'凹槽。翻橋時配重會順著它滑下。')
   if(id==='o'&&n.roll===2&&n.claw&&!n.channel&&!n.final)return result('落在圓板','配重落在圓板，倒庭仍有缺口。回到左牆可以換軌。')
-  if(id==='bolt')return result('拉開百葉','東窗露出金線。比較模型和外景的方向。')
+  if(id==='bolt')return result(n.rail!==s.rail?'牽屋、開窗':'拉開百葉',n.rail!==s.rail?'配重拉開百葉，也把房屋牽到東窗。':'百葉打開了。房屋還停在原處。')
   if(id==='u'&&n.water!==s.water)return result('就地供塔','水從斗底直落空心軸，螺旋塔有動力了。',[['u','j'],['j','t']])
   if(id==='r'&&s.tank===1)return result('水、槽向北','水流帶著渡槽轉往北渠。可直接從水車走向花園鉸橋。',[['r','g'],['g','m']])
   if(id==='i'){
@@ -174,7 +174,7 @@ export function outcome(s,id,a){
  case 'h':return result(n.garden?'接倒影廳':'接水車','花園鉸橋已接上'+(n.garden?'下層的倒影廳。':'上層的水車。'))
  case 'room':return s.inside!==n.inside?result(n.inside?'面向外側':'面向內側','內室已翻到'+(n.inside?'外側':'內側')+'。'+(n.hook?'下次移動方向會相反。':''))
   :result('轉到'+house[n.house],'房屋轉到'+house[n.house]+'。'+(s.rail===n.rail?'軌道位置不變。':'移到軌道第 '+(n.rail+1)+' 格。'))
- case 'key':return result(ropes[n.hook],n.hook?'已用'+ropes[n.hook]+'。轉動房屋時會沿軌道移動。':'曲柄已鬆開，房屋只會旋轉。',[['key','room']])
+ case 'key':return result(railPull(n),n.hook?'曲柄以'+ropes[n.hook]+'牽住房屋。'+(railPull(n)==='已到軌端'?'翻轉內室可換方向。':'轉屋時'+railPull(n)+'。'):'曲柄已鬆開，房屋只會旋轉。',[['key','room']])
  case 'bolt':return result('打開東窗',n.house!==s.house?'配重已落下，房屋移到打開的東窗。':'東窗打開了。把房屋移到東窗旁。',[['bolt','room']])
  case 'turn':return result(n.return?'接迴流臺':'接東壁','歸途鉸橋已接上'+(n.return?'迴流臺。':'東壁。'))
  case 'hub':return n.link!==s.link?result('接回舊路','迴廊已架好，從這裡能走到離合臺和星弧。'):result(n.wheel!==s.wheel?'水斗到'+bucket[n.wheel]:'水斗不動','塔已降到底層。'+(n.wheel!==s.wheel?'水斗轉到'+bucket[n.wheel]+'。':'水斗位置不變。'),[['hub','t']])

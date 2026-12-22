@@ -42,7 +42,7 @@ export function buildWedgeScene(parent,nodes){
  const solid=(id,x,z,r,active)=>nodes[id].userData.solids.push({x,z,r,active})
  for(let k=0;k<=4;k++)solid('wedgeLoad',-3.6+k*1.8,3.78,.94,s=>(s.wedgeSocket??0)===k)
  solid('wedgeLoad',-1.65,-7.05,1.01)
- solid('wedgePocket',-1.79,1.92,.69,s=>!!s.wedgeKeyDone)
+ solid('wedgePocket',1.78,1.84,.69,s=>!!s.wedgeKeyDone)
  region.traverse(m=>{if(m.isMesh)m.userData.landmark=true})
  function update(s,t,id,anim,stable){
   region.visible=wedgeOpen(stable)||!!(anim&&wedgeOpen(anim.next))

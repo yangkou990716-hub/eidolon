@@ -18,7 +18,7 @@ export function buildWedgeRelay({Batch,group,nodes}){
  for(const {profile:[a,b,c,d],depth:[e,f],tag} of keyPieces)
   pieces.box(tag==='blade'?teal:gold,(a+c)*.5,(b+d)*.5,(e+f)*.5,c-a,d-b,f-e)
  pieces.bake(spindle)
- const winch=group(nodes.wedgePocket,-1.79,0,1.92)
+ const winch=group(nodes.wedgePocket,1.78,0,1.84)
  new Batch().box(seam,0,.27,0,1.06,.55,.99).box(stone,0,.75,0,.83,.94,.78)
   .box(brass,0,1.14,.43,.84,.13,.123).bake(winch)
  const oldLine=group(winch,0,1.35,0),doubled=group(winch,0,1.35,0)

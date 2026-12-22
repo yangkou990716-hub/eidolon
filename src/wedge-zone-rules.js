@@ -19,7 +19,7 @@ export function wedgeYokePose(s){
 }
 // The return dock is inverted. Keep the quarry's original local frame for
 // the scenery, rotating every socket and its gravity together about Z.
-export const quarryOrigin=[66,22,89]
+export const quarryOrigin=[14,22,69]
 export function wedgePoses(s,place){
  const [X,Y,Z]=quarryOrigin
  const put=(id,x,y,z,r=0)=>place(id,X-x,Y-y,Z+z,2+r)
@@ -32,7 +32,7 @@ export function wedgePoses(s,place){
  put('wedgeUpper',128,62,-151,1)
  put('wedgeCurl',...wedgeYokePose(s))
  put('wedgePocket',207,28,-116)
- put('wedgeNorth',178,26,-104)
+ put('wedgeNorth',185,26,-92)
  put('wedgeSaddle',184,22,-125)
  put('wedgeSight',...viewPose(s.wedgeView??1))
 }

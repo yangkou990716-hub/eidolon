@@ -49,6 +49,7 @@ for(let h=1;h<=8;h++){
  const can=new Set(won)
  for(const node of can)for(const prev of node.prev)can.add(prev)
  assert.equal(can.size,graph.size,'無法離開第 '+h+' 題')
+ if(h>1&&h<=4)assert(graph.size-won.length>=30,'可達狀態不足 '+h)
  const paths=won.flatMap(n=>n.paths).filter(p=>p.length===won[0].depth)
  const {list}=search(s,at,done)
  assert.equal(list.length,won[0].depth)
@@ -63,6 +64,6 @@ for(let h=1;h<=8;h++){
 }
 assert(search(s,at).list)
 assert.throws(()=>homeFields({...s,tapes:8},'hub'))
-assert.throws(()=>homeFields({...entry,writing:2},'out'))
+assert.throws(()=>homeFields({...entry,writing:9},'out'))
 assert.throws(()=>homeFields({},'raft'))
 assert(!options(entry,'turn','echo').some(a=>a.next?.link))

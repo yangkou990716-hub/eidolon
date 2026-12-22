@@ -120,7 +120,8 @@ export function bridges(s,p=poses(s),catalog=false){
  port('room','key',!s.small&&s.house===1&&!s.rail&&s.inside)
  port('room','bolt',!s.small&&(s.shutter&&s.hook===2?s.house===3&&s.rail===2&&s.inside:s.house===2&&s.rail===1&&s.inside))
  port('room','out',(!s.home||!s.writing&&!s.tapes)&&!s.small&&(!s.study||s.latch)&&s.house===3&&s.inside&&s.rail===2&&s.shutter)
- port('out','turn',!s.return);homePorts(s,port,catalog)
+ if(!s.home)port('out','turn',!s.return)
+ homePorts(s,port,catalog)
  port('hub','l',s.link);port('hub','arc',s.link);port('arc','v',s.link)
  // Unlocked only after the long return route already connects both docks.
  if(s.link)port('v','l',!!s.duet,'duet')
@@ -286,7 +287,7 @@ const ids=Object.keys(names),keys=Object.keys(initial).filter(k=>!k.startsWith('
 export function code(s,reach){
  let n=0
  for(let k of keys)n=n*(['orbit','wheel','house','roll','rail','lift','hook','tank','water'].includes(k)?4:2)+s[k]
- const base=n*64+ids.findIndex(id=>reach.has(id))
+ const base=n*128+ids.findIndex(id=>reach.has(id))
  if(!s.study)return base
  // Avoid exceeding Number.MAX_SAFE_INTEGER as independent levers grow.
  return base+'/'+s.channel+s.mirror+s.brace+s.small+s.latch+s.lens+

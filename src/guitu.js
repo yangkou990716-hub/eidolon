@@ -1,3 +1,4 @@
+import {relayCommands,relayPorts,floors} from './guituTakes.js'
 // A take records two real pressure contacts, never a duration. Each row
 // lists the possible walks between contacts. The recorder never moves you.
 export const takes=[null,
@@ -10,23 +11,28 @@ export const takes=[null,
  [['raft','relay'],['relay','shoe']]
 ]
 export const homeStart=(home=1)=>({home,writing:0,tapes:0,sounding:0,pawl:0})
-export const homeKey=s=>s.home?'/'+[s.home,s.writing,s.tapes,s.sounding,s.pawl].join(''):''
+export const homeKey=s=>s.home?'/'+[s.home,s.writing,s.tapes,s.sounding,s.pawl].join('.'):''
 export const homeNames={
- part:'分岔臺',inlet:'近岔',sill:'遠岔',beam:'承石',catcher:'接索臺',
+ tab:'留步臺',cove:'讓石',stall:'支架',knock:'懸槌',part:'分岔臺',inlet:'近岔',sill:'遠岔',beam:'承石',catcher:'接索臺',
  low:'低聲臺',high:'高聲臺',heel:'背軸',axis:'倒懸橋',brake:'牽索岸',
  tooth:'逆齒座',peg:'側栓',raft:'引渡臺',relay:'前栓',shoe:'後栓',blade:'合流橋'
 }
 export function homePoses(s,put){
  const h=s.home||0,stage=h===6?s.sounding:h>6?3:0
- put('part',-40,0,-79,2);put('inlet',-31,0,-77,2);put('sill',-50,0,-79,2)
- put('beam',-60,0,-79,2);put('catcher',-70,0,-79,2)
- put('low',-77,0,-70,2);put('high',-63,0,-70,2)
- put('heel',-70,0,-60,2)
- put('tooth',-61,0,-55,2);put('peg',-40,-19,-62,3)
- put('axis',-70,0,-50,2+Math.min(1,Math.max(0,h-5)))
- put('brake',-70,-10,-50,3)
+ const y=32
+ if(h)put('turn',-40,y*s.return,-62,3-s.return)
+ put('tab',-40,6,-54,3)
+ put('cove',-60,y,-89,2);put('stall',-50,y,-89,2)
+ put('knock',-79,y,-80,2)
+ put('part',-40,y,-79,2);put('inlet',-30,y,-79,2);put('sill',-50,y,-79,2)
+ put('beam',-60,y,-79,2);put('catcher',-70,y,-79,2)
+ put('low',-77,y,-70,2);put('high',-63,y,-70,2)
+ put('heel',-70,y,-60,2)
+ put('tooth',-61,y,-55,2);put('peg',-40,-19,-62,3)
+ put('axis',-70,y,-50,2+Math.min(1,Math.max(0,h-5)))
+ put('brake',-70,y-10,-50,3)
  // The carriage travels under the inbound span, then across the gap.
- put('raft',-70+30*Math.max(0,stage-2),-10,-60-19*Math.min(1,Math.max(0,stage-1)),3)
+ put('raft',-70+30*Math.max(0,stage-2),y-10-y*Math.min(1,Math.max(0,stage-1)),-60-19*Math.min(1,Math.max(0,stage-1)),3)
  put('relay',-40,-10,-68,3);put('shoe',-40,-10,-56,3)
  put('blade',-40,0,-56,3-Math.min(1,Math.max(0,h-7)))
 }
@@ -35,14 +41,8 @@ export function homePorts(s,port,catalog){
  if(!h){port('turn','hub',s.return);return}
  if(s.link)return
  const span=(a,b,on)=>{if(on||catalog)port(a,b,on)}
- span('turn','part',h===2)
- span('part','inlet',h===2||h===3&&!s.writing&&!s.tapes)
- span('part','sill',h===2||h===3&&!s.writing&&!s.tapes)
- span('sill','beam',h===3)
- span('beam','catcher',h===3&&s.sounding)
- span('catcher','low',h===4);span('catcher','high',h===4)
- span('low','high',h===4&&s.tapes===3)
- span('high','heel',h===5)
+ if(h<=4)return relayPorts(s,span)
+
  span('heel','tooth',h===5&&!s.tapes);span('axis','tooth',h===5&&s.tapes)
  span('heel','axis',h===5)
  span('axis','brake',h===6&&s.sounding<2)
@@ -55,6 +55,7 @@ export function homePorts(s,port,catalog){
 }
 export function homeCommands(s,id,cmd){
  const {home:h,writing,tapes:t,sounding:p,pawl:q}=s
+ if(h<=4)return relayCommands(s,id,cmd,homeStart(h+1))
  const routes=takes[h]
  if(!routes)return
  const end=homeStart(h+1)
@@ -73,35 +74,6 @@ export function homeCommands(s,id,cmd){
  if(!p&&available&&!(h===2&&t))action('錄製殘影',{writing:available})
  if(!t)return
  switch(h){
- case 1:
-  if(id==='turn'){
-   if(!p)play({sounding:1})
-   else action('折回',{...end,return:1},'hinge')
-  }
-  break
- case 2: {
-  // Blocking the recorded branch sends the echo down the other arm.
-  const foot=id==='inlet'?1:id==='sill'?2:0
-  if(!foot)break
-  const destination=t===foot?3-t:t
-  play(foot===t&&destination===2?end:{sounding:destination})
-  if(p)action('重錄腳步',homeStart(h))
-  break
- }
- case 3:
-  if(id==='beam'&&!p)play({sounding:1},'slide')
-  if(id==='catcher'&&p){
-   latch()
-   if(q)action('放行殘影',end,'slide')
-  }
-  break
- case 4:
-  if(t===3&&(id==='low'||id==='high')){
-   if(!p)play({sounding:id==='low'?1:2},'slide',id==='low'?'回放低聲':'回放高聲')
-   else if(p===1&&id==='high')play(end,'link','回放高聲')
-   else action('收回殘影',{sounding:0})
-  }
-  break
  case 5:
   if(id==='tooth')latch()
   if(id==='axis')play(q?end:{sounding:1},q?'hinge':'switch')
@@ -158,13 +130,13 @@ export function homeFields(s,id){
   return []
  }
  if(!legal.size)indexTakes()
- if(!s.study||!keys.every(k=>Number.isInteger(s[k])&&s[k]>=0&&s[k]<10)||
+ if(!s.study||!keys.every(k=>Number.isInteger(s[k])&&s[k]>=0&&s[k]<(k==="tapes"?200:10))||
     !legal.has(homeKey(s))||s.return!==+(s.home>1)||s.link&&s.home!==8)
   throw Error('殘影紀錄錯位')
  const live=new Set()
  homePorts(s,(a,b,on)=>{if(on){live.add(a);live.add(b)}})
  if(s.home===6&&s.sounding===2)live.add('raft')
- if(s.home===1){live.add('turn');live.add('out')}
+ if(s.home===1)live.add('out')
  if((homeNames[id]||!s.link&&(s.home>1||s.writing||s.tapes))&&!live.has(id))
   throw Error('踏點已經離開')
  return keys

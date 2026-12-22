@@ -1,3 +1,4 @@
+import {contacts,floors} from './guituTakes.js'
 import {Batch,H,PI,v,teal,light,brass,gold,ink,smooth,clamp} from './world.js'
 import {homeNames,takes} from './guitu.js'
 import {options} from './instrument.js'
@@ -5,7 +6,7 @@ import {options} from './instrument.js'
 const cyan=0x60e7ed
 const stations=[[],['out','turn'],['turn','part','inlet','sill'],
  ['inlet','part','sill','beam','catcher'],['catcher','low','high'],
- ['high','heel','axis','tooth'],['axis','brake','raft'],
+ ['heel','axis','tooth'],['axis','brake','raft'],
  ['raft','relay','shoe','peg','blade'],['blade','hub']]
 const point=p=>v(p.x,p.y,p.z)
 // The contacts in the save determine the result. Also keep the actual
@@ -21,7 +22,7 @@ function sample(g){
   const next={...data}
   if(a.next.writing)next.pen=[g.pos.clone()]
   const bit=a.next.tapes&~s.tapes
-  if(bit&&data.pen)next[bit]=[...data.pen,g.pos.clone()]
+  if(bit&&data.pen)next[s.home<=4?1:bit]=[...data.pen,g.pos.clone()]
   traces.set(a.next,next)
  }else if(s.writing&&data.pen){
   const line=data.pen
@@ -66,7 +67,7 @@ export function buildHome(root,nodes,model){
   const active=h&&!s.link&&s.shutter
   if(!active&&!last)return
   last=active
-  const visible=active?stations[h]:[]
+  const visible=active?(floors[h]||stations[h]):[]
   for(const id in rings){
    const shown=visible.includes(id)
    if(homeNames[id])nodes[id].visible=shown
@@ -95,15 +96,16 @@ export function buildHome(root,nodes,model){
   }
   const b=s.sounding,c=n?.sounding
   switch(h){
-  case 1:run(0,c,b);break
-  case 2:
-   if(done||b||c)show(0,'part',(done?2:c||b)===2?'sill':'inlet',a?u:1)
+  case 1:case 2:case 3:case 4:{
+   const {from,to,ghost}=contacts(s)
+   const target=contacts(n||s).ghost||ghost
+   if(!target||!from)break
+   const launch=a&&(!b||a.label==='回放殘影')
+   const x=h===2&&to!==target
+   show(0,from,target,launch?u:1,true)
+   if(x&&launch&&paths?.[1]&&u<1)figures[0].position.x=2*p.part.x-figures[0].position.x
    break
-  case 3:
-   if(done)show(0,'beam','catcher',u)
-   else run(0,c,b)
-   break
-  case 4:run(0,c===1,b===1);run(1,done||c===2,b===2);break
+  }
   case 5:run(0,done||c,b);break
   case 6:run(0,c,b);break
   case 7:run(0,c===1,b&1);run(1,c&2,b&2);break

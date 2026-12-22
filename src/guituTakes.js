@@ -5,7 +5,7 @@ export const floors=[[],
  ['out','tab','turn'],
  ['turn','part','inlet','sill'],
  ['sill','beam','cove','stall','catcher'],
- ['catcher','low','high','heel']
+ ['catcher','low','high','knock','heel']
 ]
 export function contacts(s){
  const ids=floors[s.home]
@@ -33,9 +33,10 @@ export function relayPorts(s,span){
   span('sill','beam',ghost!=='beam')
   span('beam','cove',true)
   span('beam','stall',ghost!=='beam')
-  span('sill','stall',true)
-  span('beam','catcher',q&&from==='sill'&&ghost==='cove')
+  span('sill','stall',!q||ghost==='beam')
+  span('beam','catcher',q===2&&from==='sill'&&ghost==='cove')
  }else if(h===4){
+  span('catcher','knock',true)
   span('catcher','low',q!==1||to!=='low')
   span('catcher','high',q!==1||to!=='high')
   span('low','high',q===1)
@@ -59,9 +60,10 @@ export function relayCommands(s,id,cmd,end){
   act('取消錄製',{writing:0})
   return
  }
- act(t?'重錄腳步':'錄製殘影',{writing:i,tapes:0,sounding:0,pawl:h===4?0:q})
+ act(t?'重錄腳步':'錄製殘影',{writing:i,tapes:0,sounding:0,pawl:h===4?0:h===3&&q===2?1:q})
  if(h===2&&id==='part')act('轉動岔橋',{pawl:1-q,sounding:0},'wheel')
- if(h===3&&id==='stall')act(q?'放下橫梁':'托起橫梁',{pawl:1-q},'screw')
+ if(h===3&&id==='beam'&&q===1&&ghost==='cove'&&from==='sill')act('撥開擋桿',{pawl:2},'slide')
+ if(h===3&&id==='stall')act(q?'放下橫梁':'托起橫梁',{pawl:q?0:1},'screw')
  if(!t)return
  const stop=destination(s)
  const change={sounding:slot(h,stop)}
@@ -70,6 +72,6 @@ export function relayCommands(s,id,cmd,end){
   if(q===1&&id===(to==='low'?'high':'low'))change.pawl=2
  }
  if(ghost!==stop||change.pawl)act('回放殘影',change,change.pawl?'slide':'switch')
- if(ghost)act('收回殘影',{sounding:0,pawl:h===4?0:q})
+ if(ghost)act('收回殘影',{sounding:0,pawl:h===4?0:h===3&&q===2?1:q})
  if(h===2&&q&&ghost==='sill'&&to==='inlet'&&id==='sill')act('扳動遠閘',end,'slide')
 }

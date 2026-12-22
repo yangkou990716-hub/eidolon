@@ -1,10 +1,10 @@
-import {courtFields,currentCourt} from './xuanshi.js'
+import {courtFields} from './xuanshi.js'
 import {runFrames} from './frame.js'
 import {canRecord,recordPartner,playPartner,cancelPartner,partnerText} from './partner.js'
 import {mapState,mapView,chartAction,chartClick,glyph} from './chart.js'
 import {intro,keep,goal,directions,relationships,forecast,compactHUD,atLanding,narrowHUD} from './navigation.js'
 import {journal} from './handbook.js'
-import {outcome,sunrise,lastAction,readings} from './guide.js'
+import {sunrise,lastAction,readings} from './guide.js'
 import {knownSignals} from './signals.js'
 import {normalize} from './migration.js'
 import {dial} from './overlay.js'
@@ -393,14 +393,10 @@ function refresh(){
    let b=button('',()=>{},a.blocked?'locked':'',dock)
    arm(b,i)
    el('b',acts.length===1?'ㄍ':'ㄆㄍㄑㄒ'[i],'',b);b.append(document.createTextNode(a.label))
-   const effect=outcome(g.s,id,a)
-   if(currentCourt(g.s)?.id===id)effect.short=''
-   if(id==='g')effect.short=a.blocked?'西渠還有水':i===0?'改水流 · 橋不動':'移水橋 · 水流不變'
-   if(id==='n'&&a.blocked)effect.short='水斗不在底部'
-   b.title=a.blocked||'預計效果　'+effect.short
+   b.title=a.blocked||'長按預演'
    b.setAttribute('aria-disabled',String(!!a.blocked))
    b.setAttribute('aria-label',a.label+'。'+b.title)
-   readout.push({label:a.label,index:i,short:effect.short,blocked:a.blocked,key:acts.length===1?'ㄍ':'ㄆㄍㄑㄒ'[i]})
+   readout.push({label:id==='g'?(i?'移水橋':'改水流'):a.label,index:i,blocked:a.blocked,key:acts.length===1?'ㄍ':'ㄆㄍㄑㄒ'[i]})
   })
   if(id==='g'){
    const b=button('對景接橋',toggleSight,'',dock)
@@ -426,7 +422,10 @@ function refresh(){
   }else extra('停止合作','回到東壁','ㄌ',cancelPartner)
  }
 }
-let tags={}
+let tags={},shownAt,shownState,showUntil=0
+function showStation(){
+ showUntil=g.time+4
+}
 export function paint(){
  let labels=[]
  for(let [id,t] of Object.entries(tags))if(!t.hidden)labels.push([id,Math.round(parseFloat(t.mx)),Math.round(parseFloat(t.my)),t.textContent,t.className])
@@ -438,10 +437,13 @@ export function paint(){
  const fresh=notice?.s===g.s&&notice.at===g.at&&g.time<=stamp&&
   (!simple||notice.kind!=='ambient'&&notice.kind!=='story')
  const caption=fresh?$('caption').textContent:'',blocked=fresh&&notice.kind==='blocked'
- // Keep the action and its accessible description. Only the active card
- // needs to explain the same obstruction while it is on screen.
- if(simple&&blocked)acts=acts.map(a=>a.blocked===caption?{...a,short:''}:a)
- let {svg,boxes}=g.sight?sightView(g,innerWidth,innerHeight,small(),margin):dial(g,innerWidth,innerHeight,small(),status(),partnerText(g)||caption,acts,labels,press,margin,blocked)
+ if(shownAt!==g.at||shownState!==g.s){
+  shownAt=g.at;shownState=g.s;showStation()
+ }
+ const resting=g.time>showUntil&&!caption&&!g.preview&&!g.survey&&!g.observe&&!g.anim&&
+  !g.ending&&!g.sight&&!g.partner&&!g.dialDrag&&!g.offer
+ $('hud').classList.toggle('resting',resting)
+ let {svg,boxes}=g.sight?sightView(g,innerWidth,innerHeight,small(),margin):dial(g,innerWidth,innerHeight,small(),status(),partnerText(g)||caption,acts,labels,press,margin,blocked,resting)
  for(const control of ['guidebook','help'])$(control).hidden=!boxes.some(([id,x])=>id===control&&x>=0)
  pad.hidden=!boxes.some(([id,x])=>id==='wheelPad'&&x>=0)
  if(!pad.hidden)pad.setAttribute('aria-label',g.at==='room'?'轉動天文臺模型與房屋':['l','d'].includes(g.at)?'切換傳動':'左右拖曳一格預演，放開執行，移出取消')
@@ -662,6 +664,10 @@ function menu(page='pause',back=null){
   const icon=el('span','','menuIcon',b)
   icon.setAttribute('aria-hidden','true')
   icon.innerHTML='<svg width="21" height="21" viewBox="0 0 24 24">'+glyph(id,12,12)+'</svg>'
+ }
+ if(!g.anim&&!g.ending){
+  opt('查看站況',()=>{close();showStation()})
+  opt('觀察機關',()=>{close();observe(true)})
  }
  opt('旅人手記',()=>menu('journal'));opt('機關圖鑑',()=>menu('book'))
  opt('操作紀錄',()=>menu('history'));opt('引導與操作',()=>menu('prefs'))

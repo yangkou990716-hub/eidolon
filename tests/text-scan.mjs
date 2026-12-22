@@ -1,4 +1,4 @@
-// Report only: ASCII letters in game copy are findings, including controls and branding.
+// Visible copy, including control names, branding and errors, must be free of Latin script.
 // Node 24 ships Acorn. Use its bundled parser in a child; never evaluate game source.
 import { readFileSync } from 'node:fs'
 import { createRequire } from 'node:module'
@@ -16,7 +16,7 @@ catch (err) {
 }
 const base = new URL('../src/', import.meta.url)
 const read = file => readFileSync(new URL(file, base), 'utf8')
-const rows = new Map(), latin = /[A-Za-z]/, han = /\p{Script=Han}/u
+const rows = new Map(), latin = /\p{Script=Latin}/u, han = /\p{Script=Han}/u
 function add(file, line, kind, value) {
   const s = value.replace(/\s+/gu,' ').trim()
   if (!latin.test(s)) return
@@ -38,7 +38,7 @@ function html(file, source, line=1) {
     line+=(s.match(/\n/g)||[]).length
   }
 }
-const visibleArg = {say:[0],caption:[0],eyebrow:[0],title:[0],para:[0],button:[0],opt:[0],go:[0],
+const visibleArg = {say:[0],cmd:[0,3],panel:[1],print:[0,1],result:[0,1],extra:[0,1,2],caption:[0],eyebrow:[0],title:[0],para:[0],button:[0],opt:[0],go:[0],
   label:[1],el:[1],txt:[2],card:[2],createTextNode:[0],fillText:[0],strokeText:[0],alert:[0],confirm:[0],prompt:[0]}
 const readers = new Map(), deferred = []
 function js(file, source, first=1) {
@@ -99,8 +99,15 @@ function js(file, source, first=1) {
     const key=n.key?.name||n.key?.value
     if(n.type==='Property' && /^(?:title|label|hint|caption|message|note|description|placeholder|blocked)$/.test(key)) value(n.value)
     if(n.type==='AssignmentExpression' && /^(?:textContent|innerText|innerHTML|ariaLabel|title|placeholder|alt)$/.test(n.left.property?.name)) value(n.right)
-    if(n.type!=='CallExpression') continue
+    if(n.type==='ThrowStatement') value(n.argument)
+    if(n.type!=='CallExpression'&&n.type!=='NewExpression') continue
     const name=n.callee.name||n.callee.property?.name
+    if(/^(?:Type|Range|Syntax|Reference|URI|Eval)?Error$/.test(name))value(n.arguments[0])
+    if(name==='error'&&n.callee.object?.name==='console')value(n.arguments[0])
+    if(n.callee.object?.name==='readout'&&name==='push'){
+      const arg=n.arguments[0]
+      if(arg?.type==='ObjectExpression')value(arg.properties.find(p=>p.key?.name==='key')?.value)
+    }
     const bookArg=file==='handbook.js' && n.callee.type==='Identifier' ? {add:[1],btn:[0],chip:[0],sub:[0],fact:[0,1]}[name] : null
     for(const i of bookArg|| (Object.hasOwn(visibleArg,name)?visibleArg[name]:[])) value(n.arguments[i])
     if(name==='setAttribute' && /^(?:aria-label|title|alt|placeholder)$/.test(n.arguments[0]?.value)) value(n.arguments[1])
@@ -116,9 +123,10 @@ function js(file, source, first=1) {
 if(process.argv.includes('--self-test')){
   html('sample.html','<!-- Ignore -->\n<button title="Tab">Go</button><script>var x="Ignore"</script>')
   js('sample.js',"import {titles} from './deck.js'; title(titles[0]); const words=['Hello','World']; label('h2',words[0]); say(ready?'OK':'Retry');\nbutton('復原 Z',()=>log('NotVisible')); pane.innerHTML='<b>Resume</b>'+'</svg>'; console.log('Hidden');")
+  js('errors.js',"throw Error('Failed'); throw new TypeError('Wrong'); cmd('Spin',{},'switch','Blocked'); readout.push({key:'Y'});")
   js('deck.js',"export const titles=['The Hanging River']")
   for(const follow of deferred) follow()
-  assert.deepEqual([...new Set([...rows.values()].map(r=>r.text))].sort(),['Go','Hello','OK','Resume','Retry','Tab','The Hanging River','World','復原 Z'].sort())
+  assert.deepEqual([...new Set([...rows.values()].map(r=>r.text))].sort(),['Failed','Wrong','Spin','Blocked','Y','Go','Hello','OK','Resume','Retry','Tab','The Hanging River','World','復原 Z'].sort())
   assert.equal([...rows.values()].find(r=>r.text==='Tab').line,2)
   console.log('文字掃描自測通過'); process.exit(0)
 }
@@ -139,5 +147,6 @@ const result=[...rows.values()].sort((a,b)=>a.file.localeCompare(b.file,'en')||a
 if(process.argv.includes('--json')) console.log(JSON.stringify(result,null,2))
 else {
   for(const r of result) console.log('src/'+r.file+':'+r.line+'\t'+r.kind+'\t'+r.text)
-  console.log('共 '+result.length+' 筆（只回報；動態代入值、圖內文字與實際可見性未驗證）。')
+  console.log('共 '+result.length+' 筆。另需查看動態文字與圖片。')
 }
+if(result.length) process.exitCode=1

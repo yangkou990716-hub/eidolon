@@ -455,6 +455,7 @@ function pins(){
  let order=Object.keys(names).sort((a,b)=>Number(reach.has(b))-Number(reach.has(a)))
  for(let id of order){
   let tag=tags[id];tag.hidden=true
+  if(id==="wing"&&g.at==="fork"&&g.s.tilt===2&&!all)continue // Keep the recessed latch in view.
   if(simple||g.anim||g.ending||g.route.length||g.sight)continue
   if(!all&&(!open.includes(id)||g.speed>.35&&g.at!=='w'))continue
   if(!all&&intro(g)&&g.s.roll===1&&g.s.claw&&(id==='c'||g.at==='o'))continue

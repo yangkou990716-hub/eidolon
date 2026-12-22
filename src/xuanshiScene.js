@@ -65,6 +65,7 @@ export function buildCourts(root,nodes){
   // fixed through all four turns and is independent of camera bearing.
   const r=b.start[0]*H
   rack.position.set(u+2.6*Math.cos(r)-1.65*Math.sin(r),v+2.6*Math.sin(r)+1.65*Math.cos(r),w-4.6)
+  if(s.court===4)rack.position.x=u-1.96
   plates.forEach((m,i)=>m.visible=s.court===i)
   const after=anim?landing(s,anim.index):s,t=anim?.fraction??0
   gate.visible=s.court===4&&s.stop<5

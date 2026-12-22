@@ -128,6 +128,7 @@ export class Passage{
   if(Math.hypot(target.x,target.z)<.03){this.centre();return}
   this.yaw=Math.atan2(-target.x,-target.z);this.pitch=.48;this.zoom=cam.aspect<1?19:17
   if(this.at==='lip'&&id==='rest'){this.pitch=.61;this.zoom=17}
+  if(this.at==='fork'&&id==='wing'){this.pitch=.61;this.zoom=17}
   this.survey=false;this.manual=false;this.watch=4;this.aimExit=id
  }
  centre(instant=false){
@@ -417,6 +418,9 @@ export class Passage{
   this.city.workshop.partner(this)
   this.city.workshop.focus(this,cam,s,up)
   this.city.trim(revealFocus||this.foot,this.at,this.wide,this.time,a?null:this.destination,!this.live||this.intro>0||a?.kind==='final'||!!revealFocus||this.ending>0,!!revealFocus)
+  // At the upper notch, clear the sightline to the engraving rather than the return pier.
+  if(!a&&this.s.court===4&&this.s.tilt===2&&['fork','wing'].includes(this.at)&&range<3)
+   cam.userData.corridor.target.copy(pt(this.p[this.at])).add(v(-2,-3,-5))
  }
  camera(dt,q,up){
   let t=this.time,P=cam.aspect<1,a=this.anim

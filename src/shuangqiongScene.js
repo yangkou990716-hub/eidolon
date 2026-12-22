@@ -52,17 +52,24 @@ export function buildHalls(room,model){
  const lamps=room.children[1]
  const cache=new Map()
  // 向屋背推出原座，避開固定鼓架。原座收回原來的軌端，不更動繞索。
- const spindle=new Batch().cyl(teal,0,0,0,.68,1,12)
- for(const x of [-.78,.78])spindle.box(brass,x,0,0,.14,1,.15)
- const column=spindle.bake(room)
+ // 支架只從腳下承托模型，避免在圓座上方穿過旅人。
+ const spindle=new Batch().cyl(teal,0,-1.92,0,1.3,2.6,20,2.41)
+  .cyl(brass,0,-3.4,0,1.51,.36,20).cyl(teal,0,-5.54,0,.18,4,16,1.13)
+  .box(brass,0,-1.02,-2.4,.52,.41,4.6).cyl(teal,0,-.1,-4.5,.36,2.2,12,.58)
+ for(const r of [5.4,6.12]){
+  spindle.rim(brass,0,-2.5,0,r,.15,.14)
+ }
+ for(let n=0;n<24;n++){
+  spindle.save(0,-2.5,0,0,n*Math.PI/12)
+   .box(n%6?brass:light,0,0,5.76,n%6?.08:.25,.21,.77).restore()
+ }
+ spindle.bake(outer)
  new Batch().cyl(teal,0,-.4,0,1.44,.6,24)
   .rim(brass,0,-.12,0,1.44,.068,.16,32).bake(inner,0,-2.3).scale.setScalar(6)
  let current
  function update(s,anim,display){
   const d=extension(s)
   room.position.y=-d
-  column.visible=d>1
-  column.scale.y=d||1;column.position.y=d/2
   const state=anim&&anim.fraction>.5?anim.next:display
   const on=activeHall(state)
   outer.visible=inner.visible=on

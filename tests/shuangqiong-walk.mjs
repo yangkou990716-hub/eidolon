@@ -19,11 +19,17 @@ for(const s of samples)for(const [i,j,kind] of bridges(s)){
  seen.add(key)
  g.resetTo({s,at:i});g.step(.04)
  const scale=s.small?modelScale:1
- const {inner,outer}=g.city.workshop.halls
+ const {inner}=g.city.workshop.halls
  const origin=s.small?inner.getWorldPosition(v()):center('room')
  const meshes=[]
- ;(s.small?inner:outer).traverseVisible(o=>{if(o.isMesh)meshes.push(o)})
- if(!s.small)meshes.push(g.city.nodes.room.children[0])
+ // 全景也要檢查。先依包圍盒排除不可能碰到本段的遠景。
+ const bounds=new T.Box3().setFromPoints([i,j].map(id=>center(id).sub(center('room'))
+  .multiplyScalar(scale).add(origin))).expandByScalar(3*scale)
+ g.city.root.traverseVisible(o=>{
+  if(!o.isMesh)return
+  if(!o.geometry.boundingBox)o.geometry.computeBoundingBox()
+  if(bounds.intersectsBox(o.geometry.boundingBox.clone().applyMatrix4(o.matrixWorld)))meshes.push(o)
+ })
  const up=v(0,1,0).applyQuaternion(g.frame())
  const ray=new T.Raycaster();ray.layers.enableAll()
  function supported(){

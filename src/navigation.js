@@ -354,6 +354,8 @@ export function deltaOf(s,next){
 export function interpolate(s,a,f,u){
  let p={...s}
  for(let k in a.delta)p[k]+=a.delta[k]*f
+ // 側廊切面在同一幀換座，避免旅人隨鏡頭穿過鼓架。
+ if(a.delta.hall)p.hall=u>.5?a.next.hall:s.hall
  const ease=x=>(x=Math.max(0,Math.min(1,x)),x*x*(3-2*x))
  if(a.kind==='final'){p.roll=2*ease((u-.28)/.5);p.final=ease((u-.1)/.57)}
  if(a.kind==='vault'){p.orbit=s.orbit+(s.orbit===3?2:-2)*f;p.vaultY=19*Math.sin(Math.PI*f)**2}

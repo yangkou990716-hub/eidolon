@@ -1,3 +1,4 @@
+import {waterworks} from './gardenWorks.js'
 import {westCanal} from './gardenCanal.js'
 import {group,Batch,teal,brass,ivory,light,ink,red,H,PI} from './world.js'
 import {shores,inPool,gates,targets} from './garden.js'
@@ -6,6 +7,7 @@ const cyan=0x76e9dc
 export function buildGarden(root,nodes){
  const canal=westCanal(root)
  const water=group(root),ripples=group(water)
+ const mechanisms=waterworks(water,nodes)
  // 水面留透空，兩面都看得到下層渡槽與刻度。
  const basin=new Batch()
  for(const d of [-1,1]){
@@ -69,6 +71,7 @@ export function buildGarden(root,nodes){
   const [x,y]=targets[display.pool]||[0,0]
   upper(on,s.rill||0,x)
   if(!on)return
+  mechanisms(s,display)
   lower(on,s.eddy,y);reflection(on,-s.eddy,-y)
   leaves.rotation.y=s.bud*H
   const {lotus,shade,bank}=nodes

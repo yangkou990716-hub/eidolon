@@ -29,6 +29,7 @@
   "./workshop.js",
   "./xuanshiScene.js",
   "./gardenCanal.js",
+  "./gardenWorks.js",
   "./gardenScene.js",
   "./cosmos.js",
   "./migration.js",

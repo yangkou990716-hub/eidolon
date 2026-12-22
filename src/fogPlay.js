@@ -49,8 +49,28 @@ function enter(){
  onward.textContent=index+1<basins.length?'走向下一岸':'返回第三章'
  result=previous=''
 }
+// Match the bank and span markings, even when the audio is muted.
+function bankAt(id){
+ const {lanes}=game.basin
+ const index=lanes.findIndex(l=>l.voice===id)
+ if(index<0)return
+ const double=lanes.slice(0,index).some(l=>l.voice)
+ return {index,lane:lanes[index],name:double?'雙環':'單環',tone:double?'orbit':'slide'}
+}
+function changes(before,after){
+ let joined=0,cut=0,quiet=0
+ for(const [i,lane] of game.basin.lanes.entries()){
+  if(aligned(before,lane)===aligned(after,lane))continue
+  if(!remembered(after,i)){
+   if(aligned(after,lane))quiet++
+  }else if(aligned(after,lane))joined++
+  else cut++
+ }
+ return [joined&&'接 '+joined,cut&&'斷 '+cut,quiet&&'待聽 '+quiet].filter(Boolean).join('，')||'通路未變'
+}
 function act(k){
  if(preview)return
+ const before=game.s
  const action=game.act(k)
  if(!action)return
  sound.start()
@@ -58,13 +78,14 @@ function act(k){
   sound.bell(293.66,0,.075)
   const p=game.basin.poses[action.answer??action.echo]
   const right=(p.x-game.pos.x)*Math.cos(view.yaw)-(p.z-game.pos.z)*Math.sin(view.yaw)
-  sound.coupling(action.answer?'slide':'wheel',right/8,1.8)
+  const bank=action.answer&&bankAt(game.at)
+  sound.coupling(bank?.tone??'wheel',right/8,1.8)
   const pan=right>1?'右方':right< -1?'左方':'正中'
-  const lane=game.basin.lanes.find(l=>l.voice===game.at)
-  result=action.answer?pan+(aligned(game.s,lane)?' · 遠橋接通':' · 遠橋仍斷'):pan+'有回音'
+  result=bank?pan+' · '+bank.name+(aligned(game.s,bank.lane)?'已接通':'仍斷開'):pan+'有回音'
  }else{
   sound.coupling(action.kind==='turn'?'wheel':'hinge',0,.7)
   result=action.kind==='turn'?'轉盤 · 第'+(game.s.r+1)+'刻':game.s.f?'橋背朝上':'橋面朝上'
+  result+=' · '+changes(before,game.s)
  }
  previous=''
 }
@@ -146,13 +167,9 @@ runFrames(now=>{
   onward.hidden=!game.done
   name.textContent=game.basin.name
   if(!game.landed)result=''
-  const bank=game.basin.lanes.findIndex(l=>l.voice===game.at)
-  reading.textContent=result||(game.landed&&bank>=0?(remembered(game.s,bank)?'岸上有餘響':'岸上有環紋'):'')
-  if(preview){
-   const count=game.basin.lanes.filter((l,i)=>remembered(preview,i)&&aligned(preview,l)&&!aligned(game.s,l)).length
-   const lost=game.basin.lanes.filter((l,i)=>remembered(preview,i)&&!aligned(preview,l)&&aligned(game.s,l)).length
-   reading.textContent='預演 · 接 '+count+' 段，斷 '+lost+' 段'
-  }
+  const bank=game.landed&&bankAt(game.at)
+  reading.textContent=result||(bank?bank.name+(remembered(game.s,bank.index)?'有餘響':'尚未響'):'')
+  if(preview)reading.textContent='預演 · '+changes(game.s,preview)
  }
  view.draw(game,preview||game.s)
 })

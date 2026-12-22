@@ -1,3 +1,4 @@
+import {inPool} from './garden.js'
 import {flow} from './instrument.js'
 import {doorway,drumPortals} from './portals.js'
 // Regional masonry, suspended orchards, a barrel organ, glass vaults and the dawn sail.
@@ -179,7 +180,9 @@ export function living({root,nodes,events,drum,sail,hframe}){
    garland(b,3.12*cos(t),0,3.12*sin(t),6+Math.floor(r()*16))
    stick(b,bronze,2*cos(t),-1,2*sin(t),1.46*cos(t+1),-3-r()*5,1.46*sin(t+1),.149,.02)
   }
-  b.restore();place(b,x,y,z,root,false)
+  b.restore()
+  const grove=place(b,x,y,z,root,false)
+  if(x===9)events.push(s=>grove.position.x=inPool(s)?-8:x)
  }
  for(let [x,z,dir] of [[-9,-118,1],[-31,-115,1],[15,-91,1],[-20,-78,-1],[-2,-106,-1],[-40,-103,-1]]){
   let b=new Batch(),ribs=new Batch()
@@ -189,6 +192,7 @@ export function living({root,nodes,events,drum,sail,hframe}){
    for(let j=0;j<4;j++)ribs.box(mint,x,-j*6-r()*5,.28,.068,.64+r()*2,.11)
   }
   let a=place(b,x,dir>0?31:3,z),q=place(ribs,0,0,0,a)
+  if(x===15)events.push(s=>a.position.x=inPool(s)?46:x)
   a.rotation.z=dir>0?0:PI;events.push((s,t)=>{q.position.y=-((t*5)%6);a.scale.x=.92+.06*sin(t+z)})
  }
  let petals=new Batch()

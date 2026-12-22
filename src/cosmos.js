@@ -1,3 +1,5 @@
+import {inPool,shores} from './garden.js'
+import {buildGarden} from './gardenScene.js'
 import {currentCourt} from './xuanshi.js'
 import {buildCourts} from './xuanshiScene.js'
 import {profile,widthOf,steps,pierRadius} from './support.js'
@@ -92,7 +94,7 @@ function solid(tile,x,z,r,active){
  ;(tile.userData.solids??=[]).push({x,z,r,active})
 }
 function tile(id,parent){
- let kind=['g','s','f','r','e','m','z','x','i','k'].includes(id)?2:['t','u','n','room','h','turn','l','key','c','bolt'].includes(id)?1:0
+ let kind=['g','s','f','r','e','m','z','x','i','k','lotus','shade','bank'].includes(id)?2:['t','u','n','room','h','turn','l','key','c','bolt'].includes(id)?1:0
  let g=group(parent),b=new Batch()
  g.userData.solids=[]
  if(id==='pin')return g // 窗榫與橋面由桌上模型繪製
@@ -373,6 +375,7 @@ export function build(){
  events.push(s=>cistern.scale.y=Math.max(.001,s.water-1))
  for(let [x,y,z,r] of [[0,14,-50,6.43],[22,31,-94,11.7],[-27,23,-10,7.65],[11,7,-121,23.2]]){
   let o=bg(orrery(root,x,y,z,r,true,r>7));sight.push(...o.children.filter(m=>m.isMesh))
+  if(x===22)events.push(s=>o.position.x=inPool(s)?46:x)
   if(x===0)events.push(s=>{o.position.x=23*smooth(s.final);o.position.y=y-12*s.final})
  }
  // The tower's one protruding tongue follows its screw.
@@ -406,9 +409,12 @@ export function build(){
   let b=new Batch();shaft(b,3.7,52);b.cyl(pearl,0,-.44,0,4.29,.93,16)
   leaves(b,4.12,26)
   for(let j=-2;j<=2;j++)pine(b,sin(j*2.8)*2.24,0,cos(j*2.8)*2.24,4.3+2*sin(j*3.7))
-  backdrop(b,x,y,z)
+  const orchard=backdrop(b,x,y,z)
+  // 泉眼翻面後，東面的懸島與瀑布退到新水路外。
+  if(x>0)events.push(s=>orchard.position.x=x+(inPool(s)?24:0))
   for(let k of sides){
    let o=bg(mesh(new Batch().box(sea,0,-22,0,.58,44,.29).box(blue,k*.36,-20,0,.11,40,.19),root,x+k*1.4,y,z+4.25))
+   if(x>0)events.push(s=>o.position.x=orchard.position.x+k*1.4)
    events.push((s,t)=>o.scale.x=.88+.17*sin(t*1.67+z))
   }
  }
@@ -428,7 +434,7 @@ export function build(){
   let rip=mesh(drops,o)
   events.push((s,t,end,mech)=>{o.visible=!!condition(s)&&!(mech>.01&&mech<.99&&d!==12.001);rip.position.z=t*1.73%1.2})
  }
- water(12,-86,-H,12.001,()=>true)
+ water(12,-86,-H,12.001,s=>!inPool(s))
  const westOpen=s=>!s.valve&&!s.slide
  water(0,-86,-H,12,westOpen)
  water(-12,-86,Math.atan2(-9,-2),Math.hypot(9,2),westOpen)
@@ -538,6 +544,8 @@ export function build(){
   events.push((s,t,end)=>ring.rotateY((j%2?1:-1)*(.016*t+s.orbit*.14+s.house*.17+end*PI)))
  }
  let corona=bg(orrery(root,0,29,-69,17.5,true))
+ // 逆潮從泉眼看向翻荷臺時，遠處星儀的光暈正好穿過鏡頭。
+ for(const glow of corona.children)if(glow.isSprite)events.push(s=>glow.visible=!inPool(s))
  events.push((s,t,end)=>{corona.position.y=37-end*27;corona.position.z=-69+end*12;corona.rotation.z=end*PI})
  // A second annulus of hanging arcades rises into view at the last turn.
  for(let side of sides){
@@ -643,7 +651,7 @@ export function build(){
  sign.box(teal,0,.48,0,.16,.4,.16)
  const sample=sign.bake(nodes.c,1.99,0,1.3)
  for(let id of Object.keys(nodes)){
-  if(!tools[id])continue
+  if(!tools[id]||Object.hasOwn(shores,id))continue
   // Leave clearance around the cypresses and the water gauge on the jars.
   const side=['g','m','r','e'].includes(id)?-1:1
   // Keep the clutch diamond off both the return lane and the diagonal
@@ -671,6 +679,7 @@ export function build(){
  for(const k of sides)thread.box(gold,k*.24,.166,1.65,.12,.037,.77,-k*.71)
  const wayHome=thread.bake(nodes.bolt)
  events.push(s=>wayHome.visible=!!(s.shutter&&s.hook===2&&s.house===3&&s.rail===2&&s.inside&&!s.small))
+ const updateGarden=buildGarden(root,nodes)
  const workshop=buildWorkshop(root,nodes),updateCourts=buildCourts(root,nodes)
  const replyLights=lanterns(nodes)
  let shown,priorAt,lit=0
@@ -746,6 +755,7 @@ export function build(){
  }
  workshop.update(s,id,anim)
  updateCourts(display,id,anim)
+ updateGarden(s,display)
  // The side-on view exposes remote drums behind the court. Only change
  // the low-detail cutoff beyond 57 m while the descent is active.
  distantRadius=currentCourt(display)?16:14

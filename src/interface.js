@@ -1,3 +1,4 @@
+import {gardenFields} from './garden.js'
 import {courtFields} from './xuanshi.js'
 import {runFrames} from './frame.js'
 import {canRecord,recordPartner,playPartner,cancelPartner,partnerText} from './partner.js'
@@ -610,7 +611,7 @@ function menu(page='pause',back=null){
      let q=d.s
      if(q.duet&&!q.link)throw Error()
      if(!Object.hasOwn(names,d.at)||!Object.keys(initial).every(k=>Number.isInteger(q[k])&&q[k]>=0&&q[k]<=(max[k]||1))||q.v8+q.v5+q.v3!==8)throw Error()
-     const keys=Object.keys(initial).concat(courtFields(q,d.at))
+     const keys=Object.keys(initial).concat(courtFields(q,d.at),gardenFields(q,d.at))
      if(d.at==='pin'&&(!q.small||!modelAligned(q)))throw Error()
      if(q.study){
       if(q.study!==1||q.mirror&&d.at!=='i'||q.small&&d.at!=='room'&&d.at!=='pin')throw Error()

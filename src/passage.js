@@ -52,6 +52,7 @@ export class Passage{
   this.pending=null;this.aimExit=null;this.watch=0;this.odometer=0;this.at=d.at;this.s=d.s;if(!this.s.final)this.won=false;this.count=d.count||0;this.anim=null;this.route=[];this.ending=0;this.done=false
   this.p=poses(this.s);this.edges=bridges(this.s);this.ground=ground(this.p,this.edges,this.city.nodes,this.s);this.pos=pt(this.p[this.at]);this.face=0;this.speed=0
   this.wide=0;this.survey=false;this.phase=this.s.final;this.focus.copy(this.pos);this.centre(true)
+  if(this.at==='lip'&&this.s.court===3){this.faceTo('rest');this.cy=this.yaw;this.cp=this.pitch;this.cz=this.zoom}
  }
  ringPair(pitch){
   sound.bell(pitch,.42,.072)
@@ -126,6 +127,8 @@ export class Passage{
   let target=pt(this.p[id]).sub(this.pos).applyQuaternion(this.frame().invert())
   if(Math.hypot(target.x,target.z)<.03){this.centre();return}
   this.yaw=Math.atan2(-target.x,-target.z);this.pitch=.48;this.zoom=cam.aspect<1?19:17
+  if(this.at==='lip'&&id==='rest'){this.pitch=.61;this.zoom=17}
+  if(this.at==='fork'&&id==='wing'){this.pitch=.61;this.zoom=17}
   this.survey=false;this.manual=false;this.watch=4;this.aimExit=id
  }
  centre(instant=false){
@@ -227,7 +230,7 @@ export class Passage{
    this.aimExit=birth&&(birth[0]===this.at?birth[1]:birth[0]);this.watch=this.aimExit?4.1:0
    this.anim=null;this.count++;this.s=a.next;this.p=a.newp;this.edges=a.e1;this.ground=ground(this.p,this.edges,this.city.nodes,this.s);this.pos.copy(pt(this.p[this.at]))
    this.note('turn:'+JSON.stringify(this.s))
-   if(milestone(s)<milestone(this.s))this.progress()
+   if(milestone(s)<milestone(this.s)||s.court!==this.s.court)this.progress()
    if(!this.manual&&this.aimExit&&this.prefs.mode!==2)this.faceTo(this.aimExit)
    const answer=this.replyToLamp()
    this.save();sound.bell([392,293.66,329.63,246.94,440,523.25][zones[this.at]],0,.054)
@@ -415,6 +418,9 @@ export class Passage{
   this.city.workshop.partner(this)
   this.city.workshop.focus(this,cam,s,up)
   this.city.trim(revealFocus||this.foot,this.at,this.wide,this.time,a?null:this.destination,!this.live||this.intro>0||a?.kind==='final'||!!revealFocus||this.ending>0,!!revealFocus)
+  // At the upper notch, clear the sightline to the engraving rather than the return pier.
+  if(!a&&this.s.court===4&&this.s.tilt===2&&['fork','wing'].includes(this.at)&&range<3)
+   cam.userData.corridor.target.copy(pt(this.p[this.at])).add(v(-2,-3,-5))
  }
  camera(dt,q,up){
   let t=this.time,P=cam.aspect<1,a=this.anim

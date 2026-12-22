@@ -163,6 +163,8 @@ function deck(length,kind){
   for(let k of sides)b.box(brass,k*.46,.086,d/2,.092,.1,d)
  }else{
   beam(b,.05,d-.05)
+  if(kind==='oneway')for(const k of sides)for(let z of [.28,.66])
+   b.box(gold,.34*k,.075,d*z,.14,.06,1.14,0,-k*.72)
   if(kind==='duet'){
    for(const k of sides)b.box(blue,k*.78,.055,d/2,.09,.07,d)
    for(let i=1;i<12;i++)b.box(gold,0,.067,d*i/12,.33,.06,.33,0,PI/4)
@@ -569,7 +571,9 @@ export function build(){
   }
   g.visible=true;g.position.set(a.x,a.y,a.z)
   g.rotation.set(0,yaw,a.r*H,'ZYX')
-  g.children[0].scale.z=f
+  if(kind==='side')g.children[0].rotation.x=-H*(1-f)
+  else if(kind==='oneway')g.children[0].rotation.x=H*(1-f)
+  else g.children[0].scale.z=f
  }
  let lamp=mesh(new Batch().rim(light,0,0,0,2.024,.042,.036,64).rim(gold,0,0,0,2.169,.021,.033,64),root)
  lamp.layers.set(1)

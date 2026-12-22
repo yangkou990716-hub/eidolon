@@ -51,6 +51,8 @@ export function locate(floors,id,q){
   const u=(q.x-a.x)*co+(q.y-a.y)*si,w=q.z-a.z
   const along=u*dx+w*dz,side=Math.abs(w*dx-u*dz)
   if(along<0||along>distance||side>width/2-radius-.05)continue
+  // After crossing the hinge the ratchet prevents a return to the near leaf.
+  if(l.kind==='oneway'&&id===b.id&&along<=distance/2)continue
   const stair=l.kind==='stair'
   const height=stair?rise*Math.max(0,Math.min(1,(along-start)/length)):0
   const gap=(q.y-a.y)*co-(q.x-a.x)*si-height

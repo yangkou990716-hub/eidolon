@@ -28,11 +28,11 @@ export function wedgeEdges(s,port){
  port('wedgeNorth','wedgePocket',cross.top&&cross.ground&&s.wedgeRayCoupled===1&&(n>5||n===5&&s.wedgeSocket===2),'stair')
  port('wedgePocket','wedgeJaw',relay.path===2,'stair')
  port('wedgePocket','wedgeLower',relay.path===1,'stair')
- port('wedgeJaw','wedgeLower',n===6&&!lowStop(s)||n===7&&s.wedgeKeel===1)
+ port('wedgeJaw','wedgeLower',n===6&&!lowStop(s)||n===7&&s.wedgeKeel===1&&relay.path===2)
  port('wedgeLoad','wedgePocket',n>5||n===5&&s.wedgeSocket===2,'stair')
  port('wedgeLower','wedgeSight',relay.tension&&(s.wedgeView??1)===1)
  port('wedgeSight','wedgeJaw',relay.tension&&docked&&vaneSeated(s),'stair')
- port('wedgeJaw','wedgeLoad',n>=6&&n!==8)
+ port('wedgeJaw','wedgeLoad',n>=6&&(n!==8||docked&&vaneSeated(s)))
  port('wedgeLoad','wedgeCurl',s.wedgeLoop===2&&!s.wedgeYoke)
  port('wedgeSill','wedgeCurl',s.wedgeLoop===3&&!s.wedgeYoke)
  port('wedgeCurl','wedgeWall',!!s.wedgeYoke)
@@ -126,8 +126,8 @@ export function wedgeOps(state,id,cmd){
    cmd('乘臺繞左側',{wedgeView:0},'wedge-vantage')
   }else cmd('乘臺回肋根',{wedgeView:1},'wedge-vantage')
  }
- if(n===8&&id==='wedgeJaw')cmd('把斜索繫上長臂',{wedgeRelayService:1,wedgeLoop:2,wedgeKeel:0,wedgeWedge:0,...advance},'wedge-yoke-call',
-  s.wedgeView===0?'':'觀臺還沒靠上低嘴。')
+ if(n===8&&id==='wedgeLoad')cmd('把斜索繫上長臂',{wedgeRelayService:1,wedgeLoop:2,wedgeKeel:0,wedgeWedge:0,...advance},'wedge-yoke-call',
+  s.wedgeView===0&&vaneSeated(s)?'':'觀臺還沒靠上低嘴。')
  if(n>=9&&id==='wedgeCurl')
   cmd(s.wedgeYoke?'扳鉸座回地面':'扳鉸座上壁面',{wedgeYoke:1-s.wedgeYoke},'wedge-yoke')
  if(n===9&&id==='wedgeAnchor'){

@@ -53,4 +53,40 @@
 
 [交疊穹遠景 117,946／73](shuangqiong/第8間-遠景.jpg) · [模型星圖](shuangqiong/map.jpg) · [偏心軸翻面前](shuangqiong/axle.jpg)
 
-與 #60 的 `cf393fb` 相比，單檔由 6,226,990 增至 6,248,120 位元組，增加 21,130 位元組。iPhone Safari 實機幀率與獨立玩家初見反應待驗。
+與 #60 的 `cf393fb` 相比，單檔由 6,226,990 增至 6,256,303 位元組，增加 29,313 位元組。相對本次續作前的 `d9fa35f` 增加 8,183 位元組。
+
+## 曲柄、牽引方向與軌位
+
+初見時容易以為直繞能把房屋拉走，卻發現房屋已經頂著軌端。看兩條繩索在橋旁交叉，才發現繞法和內室朝向都能反轉牽引方向。轉屋前，先看當前格和下一格。房屋與曲柄、配重對準時，提示換成實際可走的路。
+
+以下是 390 × 844 一般操作畫面，用遊戲的軟體繪圖與介面合成。未開星圖。
+
+站位 | 修改前 | 修改後
+---|---|---
+抵達雙穹室 | [找另一個出口](shuangqiong/rope/arrival-before.jpg) | [西牆外側](shuangqiong/rope/arrival-after.jpg)
+壁上曲柄 | [兩種繞法](shuangqiong/rope/key-before.jpg) | [鬆索與兩個拉動方向](shuangqiong/rope/key-after.jpg)
+西牆回望曲柄 | [實橋](shuangqiong/rope/room-before.jpg) | [交叉雙索和配重位置](shuangqiong/rope/room-after.jpg)
+天井配重 | [東窗百葉](shuangqiong/rope/bolt-before.jpg) | [配重同時牽動房屋](shuangqiong/rope/bolt-after.jpg)
+
+另見 [320 × 568 直繞到軌端](shuangqiong/rope/wrong.jpg) 和 [844 × 390 交叉繞索](shuangqiong/rope/wide.jpg)。
+
+### 額外鏡位
+
+在 `dac0571` 重拍，三張基準與上表的八題模型、七題原屋和交疊穹遠景共 19 張均與前版逐位元組相同。另以相同 WebGL 2 計數方式拍下西牆外側第一格、曲柄和天井配重。下列為三角形／繪圖呼叫。
+
+[鬆索 478,678／194](shuangqiong/rope/slack.jpg) · [直繞 478,630／194](shuangqiong/rope/parallel.jpg) · [交叉 478,630／194](shuangqiong/rope/crossed.jpg) · [曲柄 342,058／138](shuangqiong/rope/crank.jpg) · [天井配重 618,498／231](shuangqiong/rope/weight.jpg)
+
+## 雙穹室到站視線 · Refs #39
+
+倒面從天窗進屋，沿橋的負 Z 側，回望來路。腳下仍有支撐，門框已有淡出標記，仍在視線上擋住旅人。以三個畫面尺寸、九個站位與視角組合，檢查身體、雙肩和頭部共 135 條視線。轉開後還原，保留橋面與圓座。
+
+位置（世界座標） | 修前 | 修後 | 修後三角形／繪圖呼叫
+---|---|---|---
+−43.5，14，−99.08 | [門框](shuangqiong/arrival/4-before.jpg) | [第一站](shuangqiong/arrival/4-after.jpg) | 513,560／191
+−44，14，−99.08 | [門框](shuangqiong/arrival/8-before.jpg) | [第二站](shuangqiong/arrival/8-after.jpg) | 499,930／188
+−44.5，14，−99.08 | [門框](shuangqiong/arrival/9-before.jpg) | [第三站](shuangqiong/arrival/9-after.jpg) | 499,930／188
+−45.5，14，−98 | [車架](shuangqiong/arrival/7-before.jpg) | [圓座](shuangqiong/arrival/7-after.jpg) | 455,472／180
+−46.65，14，−99.66 | [模型座](shuangqiong/arrival/2-before.jpg) | [圓座](shuangqiong/arrival/2-after.jpg) | 471,940／175
+−49.6，14，−99.4 | [燈柱](shuangqiong/arrival/3-before.jpg) | [圓座](shuangqiong/arrival/3-after.jpg) | 812,262／337
+
+六組是 390 × 844 WebGL 2。第一至三站的轉角為 −1.57、俯角為 0.32。測試在 `2e12089` 的第一站失敗。修改後全數通過。八題試走結果與上表相同，分數僅供重做時參考。dot 盲玩至少 4 分、初見全區 30–60 分鐘和 iPhone Safari 實機幀率仍待獨立驗證。

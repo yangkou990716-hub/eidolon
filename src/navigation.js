@@ -1,3 +1,4 @@
+import {currentCourt,courts,arrows} from './xuanshi.js'
 // 所有通路判斷來自同一份插槽定義。catalog 只用來找斷點，絕不交給碰撞或自動行走。
 import {gardenWater,initial,names,zones,regions,options,poses,bridges,path,area,mod,milestone,clues,ready,flow,demands,nextStep,search,vessels,measure} from './instrument.js'
 import {manual,lesson,outcome,wheelClue,purpose,pinReading} from './guide.js'
@@ -36,6 +37,12 @@ export function goal(g){
  if(s.final)return make('end',g.won?'日心已亮':'沿天階走到日心')
  if(s.study&&s.sun)return make('o','讓配重扣住日銷','水中左右相反，逆齒會再反一次。')
  if(s.sun)return make('o','到初始鉸橋按「轉動初日」')
+ const deck=currentCourt(s)
+ if(deck){
+  const target=deck.target[2]==null?'白石落在菱座':'白石對菱，銅石對圓'
+  return make(deck.id,at===deck.id?deck.title+' · '+target:'沿金線走到'+names[deck.id],
+   '重力要朝'+arrows[deck.target[0]]+'。'+deck.hint,intro(g)?7:0)
+ }
  if(intro(g)){
   const task=lesson(g)
   return {...make(task.id,task.title,task.note,task.stage),index:task.index}
@@ -94,6 +101,12 @@ export function hints(g){
  // recommends operating a different mechanism. This is a walking hint.
  if(g.rehearsal&&s.duet&&!s.sun&&!g.memories?.includes('duet')&&['v','l'].includes(ob.id)){
   return {id:ob.id,lines:['聽聽橋兩端的鐘聲。','雙弦橋把下弦門和離合臺直接連起來。','找青色雙線，不必繞過星弧和迴流臺。','走到'+names[ob.id]+'的圓臺上。']}
+ }
+ const deck=currentCourt(s)
+ if(deck){
+  const [id,index]=search(s,at,u=>u.court>s.court).list[0]
+  return {id,index,lines:[deck.hint,'翻橋後，配重會沿新重力滑到牆邊或另一顆石頭旁。',
+   '壓住刻紋，讓重力朝'+arrows[deck.target[0]]+'。',names[id]+' · 選擇「'+options(s,id)[index].label+'」。']}
  }
  const jars=vessels.includes(at)&&s.water===2&&(s.v8!==4||s.v5!==4)
  if(jars)step=measure(s)?.[0]
@@ -259,6 +272,8 @@ export function focusCue(g,leg,near){
 }
 function obstacle(g,a,b){
  const {s,p}=g,edge=[a,b].sort().join('/')
+ const deck=currentCourt(s)
+ if(deck&&[a,b].includes(deck.id))return deck.title+'的配重和出口還沒對齊'
  if(s.study&&edge==='b/o'&&s.claw&&!s.channel)return '倒庭壓板沒有配重'
  if(s.study&&edge==='i/k'&&!s.brace)return '水下支架未托起橋面'
  if(s.study&&edge==='out/room'&&!s.latch)return '東窗的模型卡榫還沒鬆開'
@@ -315,6 +330,7 @@ export function localModel(g,mode=0,region=zones[g.at]){
   for(let [a,b] of edges)if(zones[a]===region||zones[b]===region){shown.add(a);shown.add(b)}
  }else if(mode===2)for(let i of ids)shown.add(i)
  else {shown.add(at);for(let [a,b] of rel){shown.add(a);shown.add(b)}}
+ if(s.court==null||s.link)for(const {id} of courts.slice(1))shown.delete(id)
  if(!s.final&&mode!==2)shown.delete('end')
  const both=([a,b])=>shown.has(a)&&shown.has(b)
  return {shown,known,reach,links:edges.filter(both),gaps:all.filter(e=>both(e)&&!has(edges,...e)&&(known.has(e[0])||known.has(e[1]))),rel:rel.filter(both)}

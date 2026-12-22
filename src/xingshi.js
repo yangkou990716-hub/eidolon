@@ -1,8 +1,8 @@
 // The tower stops at the middle landing. Each mechanical latch stays put
 // while the traveller crosses it. Old journeys have no star drive.
 export const starStart={
- driver:0,ring:0,ratio:2,hoist:0,beam:0,clutch:1,arm:0,pawl:0,
- load:0,drop:0,drum:0,sluice:0,height:0,notch:0,pitch:1
+ driver:0,ring:0,ratio:2,hoist:0,beam:0,clutch:0,arm:0,pawl:0,
+ load:0,drop:0,drum:0,sluice:0,height:0,notch:0,pitch:2
 }
 export const stations={
  rim:'雙索臺',jack:'吊橋',saddle:'旋臂',spoke:'棘爪岸',cistern:'水衡井',
@@ -11,15 +11,15 @@ export const stations={
 const H=Math.PI/2
 const fields=Object.keys(starStart)
 // Once the notch latches, gear ratios no longer affect any transition.
-export const starKey=s=>s.driver==null?'':s.height===5&&s.notch===3?'/open':'/'+fields.map(k=>s[k]).join('')
+export const starKey=s=>s.driver==null?'':s.height===8&&s.notch===2?'/open':'/'+fields.map(k=>s[k]).join('')
 export function stage(s){
  if(s.driver==null||s.lift!==1)return 0
- if(s.driver!==3||s.ring!==1)return 1
+ if(s.driver!==5||s.ring!==0)return 1
  if(s.hoist!==2||s.beam!==1)return 2
  if(s.arm!==2)return 3
- if(s.drop!==2)return 4
+ if(s.drop!==3)return 4
  if(!s.sluice)return 5
- return s.height===5&&s.notch===3?7:6
+ return s.height===8&&s.notch===2?7:6
 }
 export function starPoses(s,put){
  const q=s.driver==null?starStart:s,a=q.arm*H
@@ -28,9 +28,9 @@ export function starPoses(s,put){
  put('saddle',49+9*Math.sin(a),10,-83+9*Math.cos(a),0,q.arm)
  put('spoke',70,10,-83)
  put('cistern',49,10,-104)
- put('pan',37,10-5*q.drop,-104)
+ put('pan',37,10-10*q.drop/3,-104)
  put('back',24,0,-104,0,q.drum*4/5)
- put('iris',32,2*q.height,-88,0,q.notch)
+ put('iris',32,1.25*q.height,-88,0,q.notch)
 }
 export function starPorts(s,port){
  const k=stage(s)
@@ -49,6 +49,10 @@ export function starPorts(s,port){
 // Return true only when the drive replaces a normal station's controls.
 // The two half clutches and the brake work from different physical decks.
 export function starCommands(s,id,cmd){
+ if(id==='t'&&s.driver!=null&&!s.sluice&&!s.lift&&s.gear&&s.water===2){
+  cmd('上升',{},'screw','先在西岸分離輪軸，讓水斗停在底部。')
+  return true
+ }
  const k=stage(s)
  if(!k||k===7)return false
  if(id==='t'){
@@ -56,16 +60,16 @@ export function starCommands(s,id,cmd){
   return true
  }
  if(k===1&&id==='d'){
-  cmd('轉星盤',{driver:(s.driver+1)%4,ring:(s.ring+s.ratio)%4},'wheel')
+  cmd('轉星盤',{driver:(s.driver+1)%8,ring:(s.ring+s.ratio)%8},'wheel')
   cmd('切換大小齒',{ratio:3-s.ratio},'switch')
  }
  if(k===2&&id==='rim'){
   for(const dir of [1,-1]){
-   const hoist=s.hoist+dir,beam=s.beam+dir*s.clutch
+   const hoist=s.hoist+(s.clutch===0?0:dir),beam=s.beam+(s.clutch===2?0:dir)
    const stop=hoist<0||hoist>2||beam<0||beam>2
    cmd(dir>0?'順轉絞盤':'逆轉絞盤',{hoist,beam},'lift',stop?'索已拉到底。換向或分開兩索。':'',dir)
   }
-  cmd('切換雙索',{clutch:1-s.clutch},'switch')
+  cmd('切換雙索',{clutch:(s.clutch+1)%3},'switch')
  }
  if(k===3&&id==='saddle'){
   // The east pawl reverses the one-way escapement. Without it the
@@ -75,7 +79,7 @@ export function starCommands(s,id,cmd){
  }
  if(k===3&&id==='spoke')cmd('翻棘爪',{pawl:1-s.pawl},'switch')
  if(k===4&&id==='cistern'){
-  cmd('轉進水閥',{load:s.load+1},'leaf',s.load===3?'斗已裝滿。':'')
+  cmd('轉進水閥',{load:s.load+2},'leaf',s.load>2?'再進兩刻，水會溢出。':'')
   cmd('轉洩水閥',{load:s.load-1},'leaf',s.load?'':'斗裡沒有水。',-1)
  }
  if(k===4&&id==='pan'){
@@ -83,16 +87,16 @@ export function starCommands(s,id,cmd){
  }
  if(k===5&&id==='back'){
   const drum=(s.drum+1)%5,wheel=(s.wheel+(s.reverse?3:2))%4
-  cmd('轉回水盤',{drum,wheel,sluice:+(drum===4&&wheel===3)},'wheel')
+  cmd('轉回水盤',{drum,wheel,sluice:+(drum===2&&wheel===3)},'wheel')
   cmd('翻逆齒',{reverse:1-s.reverse},'switch')
  }
  if(k===6&&id==='iris'){
   for(const dir of [1,-1]){
    const height=s.height+s.pitch*dir,notch=(s.notch+dir+4)%4
    cmd(dir>0?'順轉螺桿':'逆轉螺桿',{height,notch},'screw',
-    height<0||height>5?'螺桿已到盡頭。換向或改螺距。':'',dir)
+    height<0||height>8?'螺桿已到盡頭。換向或改螺距。':'',dir)
   }
-  cmd('切換螺距',{pitch:3-s.pitch},'switch')
+  cmd('切換螺距',{pitch:5-s.pitch},'switch')
  }
  return id==='d'||id in stations
 }

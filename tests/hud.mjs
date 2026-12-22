@@ -148,6 +148,22 @@ function audit({panel,insets:S}){
  const push=(type,element,metric,box)=>findings.push({type,element,metric,box:fmt(box)})
  const active=b=>b.checkVisibility()&&!b.disabled&&getComputedStyle(b).pointerEvents!=='none'
  const hit=(b,x,y)=>{const e=document.elementFromPoint(x,y);return b===e||b.contains(e)}
+ // For an obstructed target measure continuous *actual* hit spans on a CSS-pixel grid.
+ // Corners of round 44px buttons need not themselves be interactive. A clear central
+ // 44px horizontal AND vertical span proves both dimensions without filling the corners.
+ const span=(b,owns)=>{
+  const cx=(b.l+b.r)/2,cy=(b.t+b.b)/2
+  if(Array.from({length:44},(_,i)=>owns(cx+i-21.5,cy)&&owns(cx,cy+i-21.5)).every(Boolean))return null
+  const cols=Array(Math.ceil(b.r-b.l)).fill(0)
+  let w=0,h=0
+  for(let y=b.t+.5;y<b.b;y++){let run=0
+   for(let j=0;j<cols.length;j++){
+    const x=b.l+j+.5,on=x<b.r&&owns(x,y);run=on?run+1:0;cols[j]=on?cols[j]+1:0
+    w=Math.max(w,run);h=Math.max(h,cols[j]);if(w>=44&&h>=44)return null
+   }
+  }
+  return [w,h]
+ }
  for(const [i,b] of $('button,[role=button],#stick,summary').entries()){
   const r=rect(b.getBoundingClientRect()),visible=intersect(r,vp)
   if(!active(b)||!area(visible))continue // includes deliberately parked (-120,-80) hit proxies
@@ -167,10 +183,26 @@ function audit({panel,insets:S}){
   // A missing centre is an occlusion candidate, not proof the player cannot hit another point.
   else if(!isScroll||b===document.elementFromPoint(mx,my)?.closest('button')||!document.elementFromPoint(mx,my)?.closest('.bookHead'))
    push('hit-centre',label+' ['+i+']','中心 '+rnd(mx)+','+rnd(my)+' 命中其他元素',r)
+  if(dw>=43.99&&dh>=43.99&&!isScroll){
+   const limits=span(visible,owns)
+   if(limits)push('touch-effective',label+' ['+i+']','實際命中最長 '+limits.join('×')+' px（1 px 網格）',r)
+  }
   if(panel==='play'){
-   const group=b.closest('#controls')||b.id==='chapter'?'章名／工具列':b.closest('#dock')?'站上動作列':
+   const group=b.closest('#controls')||['chapter','map'].includes(b.id)?'章名／工具列':b.closest('#dock')?'站上動作列':
     b.closest('#pins')?'方向標記':({track:'任務卡',stick:'搖桿',observe:'觀察',wheelPad:'機關儀表'})[b.id]||label
    groups.add(group)
+  }
+ }
+ if(panel==='map'){
+  const a=window.__hudAudit,s=a.ui.sheet,radius=Math.max(22,s.scale*2.5)
+  for(const [id,x,y] of s.points){
+   const b=intersect({l:x-radius,t:y-radius,r:x+radius,b:y+radius},vp);if(!area(b))continue
+   const own=(u,v)=>a.chartClick(a.ui.g,s,u,v)==='pin:'+id
+   const lim=span(b,own)
+   if(lim){
+    const i=s.labels.findIndex(v=>v[0]===id),alt=i>=0&&hits.some(([e])=>e===$('#mapKeys button')[s.buttons.length+i])
+    push(alt?'map-marker-alt':'map-marker',id,'地圖圓點命中跨度 '+lim.join('×')+' px；'+(alt?'另有標籤入口':'無已驗證替代標籤'),b)
+   }
   }
  }
  if(panel==='play'){

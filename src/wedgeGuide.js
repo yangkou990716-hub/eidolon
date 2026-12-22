@@ -37,14 +37,14 @@ export function wedgeRead(state,id){
  }
  case 'wedgeNorth':return s.wedgeRayCoupled?'兩道抱閂共用一束光':'上路靠岩葉托著'
  case 'wedgeLoad':
-  if(n===2)return ['最左','偏左','正中','偏右','最右'][s.wedgeSocket]+' · '+(r.key.fits?'榫肩已正':'榫肩偏轉'+s.wedgeKeyQuarter+'刻')
+  if(n===2)return ['軌尾','梁前','低橫梁','窄柱縫','承口'][s.wedgeSocket]+' · 榫肩朝'+['上','左','下','右'][s.wedgeKeyQuarter]
   if(n===8)return vaneSeated(s)?'觀臺的背榫已入槽':'長臂還沒吃力'
   return '左柱 '+q.left.toFixed(1)+'　右柱 '+q.right.toFixed(1)+(s.wedgeBrace?' · 有撐':' · 懸空')
  case 'wedgePocket':
   return (s.wedgeReeve?'雙股':'單股')+' · '+(r.path===2?'通往低嘴':r.path?'通往底榫':r.cord.aligned?'吊舌對口':s.wedgeTakeup>1?'吊舌過低':'吊舌過高')
- case 'wedgeJaw':return n>=7?brake(s):lever(s)+' · '+(lowStop(s)||'叉扣已對正')
- case 'wedgeLower':return n>=8?'斜索繃緊，觀臺在肋旁':n===7?brake(s)+' · '+(r.path===1?'繩尾在底榫':'繩尾在低嘴'):'叉尖抵住梁底'
- case 'wedgeSight':return ['左側','肋根','右側'][s.wedgeView]+' · '+(vaneSeated(s)?'背榫對正':axle(s.wedgeVane))
+ case 'wedgeJaw':return n===5?'兩股索搭在低嘴上':n>=7?brake(s)+(n===7?(s.wedgeReins===3?' · 咬住亮痕':s.wedgeReins<3?' · 未及亮痕':' · 超過亮痕'):''):lever(s)+' · '+(lowStop(s)||'叉扣已對正')
+ case 'wedgeLower':return n===5?'繩尾到了底榫，低嘴還懸著':n>=8?'斜索繃緊，觀臺在肋旁':n===7?brake(s)+' · '+(r.path===1?'繩尾在底榫':'繩尾在低嘴'):'叉尖抵住梁底'
+ case 'wedgeSight':return ['左側','肋根','右側'][s.wedgeView]+' · '+(vaneSeated(s)?'背榫對正':s.wedgeView===0?'榫背朝外，門仍關著':axle(s.wedgeVane))
  case 'wedgeCurl':return (s.wedgeYoke?'貼壁':'平放')+' · '+(s.wedgeLoop===3?'短臂受力':'長臂受力')
  case 'wedgeWall':return brake(s)+' · '+(q.preloadOK?'繩痕吻合':s.wedgeReins>1?'繩痕偏高':'繩痕偏低')
  case 'wedgeAnchor':return lever(s)+' · '+(s.wedgeKeel===2?'上楔已落':!q.preloadOK?'壁索未對正':s.wedgeBrace!==2?'高楔在槽外':q.wall?'握力足夠':q.highIssue==='gap'?'槽口太窄':'楔面打滑')
@@ -59,6 +59,9 @@ export const wedgeStories={
  wedgeUpper:'是守燈人打的結。繩頭還留著兩個小圈。'
 }
 export function wedgeResult(s,id,n){
+ if(s.wedgeStage===1&&n.wedgeStage===2)return '低處的抱閂接住了光。貨架動了。'
+ if(s.wedgeStage===2&&n.wedgeStage===3)return '穿榫入槽。北肩的石銷鬆開了。'
+ if(s.wedgeStage===8&&n.wedgeStage===9)return '長臂落在貨架旁。'
  if(n.wedgeStage!==s.wedgeStage&&n.wedgeStage===10)return '回索那頭，傳來兩下輕響。'
  if(n.wedgeStage===10&&!n.wedgeYoke)return '回到長橋。天快亮了。'
  return wedgeRead(n,id).replace(/。?$/,'。')

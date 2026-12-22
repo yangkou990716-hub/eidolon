@@ -135,3 +135,19 @@ for(const offset of [0,-.22,.22]){
  assert.equal(g.at,'room')
  assert.ok(atLanding(g))
 }
+
+// 逆著金線回望，在圓座兩側沿邊轉向。肩線至鏡頭間不能留有橫梁。
+for(const yaw of [0,Math.PI,Math.PI/2,-Math.PI/2]){
+ for(const theta of [0,.6,2.54,Math.PI,-.6,-2.54]){
+  g.resetTo({s,at:'bolt',count:20})
+  g.pos.add(v(2.54*Math.cos(theta),0,2.54*Math.sin(theta)).applyQuaternion(g.frame()))
+  g.manual=true;g.cy=g.yaw=yaw;g.cp=g.pitch=yaw===Math.PI?.77:.51
+  for(let j=0;j<8;j++)g.step(.05)
+  const meshes=[]
+  g.city.root.traverseVisible(o=>{if(o.isMesh)meshes.push(o)})
+  const head=g.pilot.root.position.clone().addScaledVector(cam.up,1.23)
+  const ray=new T.Raycaster(cam.position,head.clone().sub(cam.position).normalize(),0,head.distanceTo(cam.position)-.03)
+  ray.layers.enableAll()
+  assert.ok(!ray.intersectObjects(meshes,false).length,'配重外緣遮擋 '+[yaw,theta])
+ }
+}

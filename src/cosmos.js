@@ -707,7 +707,12 @@ export function build(){
  })
  let base=poses(initial),lastTime=0
  for(let [id,o] of Object.entries(nodes))o.traverse(m=>{if(m.isMesh)m.userData.landmark=true})
+ const hiddenAtBolt=[]
+ const headRay=new T.Raycaster(),targetPoint=v()
+ headRay.layers.enableAll()
  function apply(s,t,id,anim,phase,display,dt){
+ for(const m of hiddenAtBolt)m.visible=true
+ hiddenAtBolt.length=0
  
  let p=poses(s),u=anim?.fraction??0,f=anim?.ease??0
  for(let [key,g] of Object.entries(nodes)){
@@ -846,6 +851,27 @@ export function build(){
   if(pull>0){
    cam.getWorldDirection(dir)
    eye.addScaledVector(dir,Math.min(pull,Math.max(0,depth-6.1)));cam.updateMatrixWorld()
+  }
+  // 沿配重外緣轉向時，前景梁可能正好夾在鏡頭與肩線之間。
+  // 只暫隱真正截住視線的構件，下一幀套用機關狀態前先還原。
+  if(id==='bolt'&&wayHome.visible){
+   const blockers=[]
+   root.traverseVisible(m=>{
+    if(!m.isMesh||!m.userData.cut||!m.layers.mask||m.parent===nodes.bolt)return
+    const geo=m.geometry
+    if(!geo.boundingBox)geo.computeBoundingBox()
+    if(box.copy(geo.boundingBox).applyMatrix4(m.matrixWorld).distanceToPoint(foot)<length+2)blockers.push(m)
+   })
+   for(const [x,h] of [[0,.42],[0,1.23],[-.34,1.09],[.34,1.09],[0,1.74]]){
+    targetPoint.set(x,0,0).applyQuaternion(cam.quaternion).add(foot).addScaledVector(cam.up,h)
+    headRay.far=targetPoint.distanceTo(eye)-.03
+    headRay.set(eye,dir.copy(targetPoint).sub(eye).normalize())
+    for(const {object} of headRay.intersectObjects(blockers,false)){
+     if(!object.visible)continue
+     hiddenAtBolt.push(object)
+     object.visible=false
+    }
+   }
   }
   // Destination corridor is bounded to leave the surrounding monument intact.
   const target=dest?dest.clone().addScaledVector(cam.up,.5):focus.clone()

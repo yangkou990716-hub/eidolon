@@ -1,3 +1,5 @@
+import {chartCount,wedgeMark} from './wedgeMap.js'
+import {isWedge} from './wedge-zone-rules.js'
 import {names,zones,regions,options,area,mod} from './instrument.js'
 import {localModel,goal,directions,tools,upName,has,dist,relationships} from './navigation.js'
 import {T,v,cam,clamp} from './world.js'
@@ -53,7 +55,7 @@ function ribbon(a,b,c,go=true,motion=true){
  return '<path fill="none" d="'+d+'" stroke="'+c+'" stroke-width="'+(go?2:1.5)+'" stroke-dasharray="'+(go?'6 7':'2 6')+'" '+pulse(go&&motion)+'/>'+head(a,q,c,10)
 }
 const marks=['初始鉸橋','月舟','懸河水車','雙穹室','迴流臺','日心']
-const hubs=['o','n','e','room','hub','end']
+const hubs=['o','n','e','room','hub','end','wedgeSill']
 export function mapState(g,mode=0,selected=null,preview=null){
  return {mode,region:zones[g.at],selected,preview,tracking:false,yaw:mode===2?.22:-.53,pitch:mode===2?.82:.63,zoom:1,dx:0,dy:0,floor:0,focus:null,pan:false,pivot:null,buttons:[],points:[]}
 }
@@ -83,7 +85,8 @@ function miniature(p,project,scale,lit,device,local,special,selected,id){
    html+=line(a(0,.11,side*2),a(0,.11,side*5.6),gold,1.4)
   }
  }
- if(special>=0){
+ if(id==='wedgeSill')html+=wedgeMark(a,lit,{line,poly,ring,gold,ice,dim,ink})
+ else if(special>=0){
   const themes=[gold,ice,'#a4dcc1','#c3a9e6','#efab79','#ffe99b'],tone=lit?themes[special]:dim
   const circle=(r,h,z,slant)=>Array.from({length:24},(_,i)=>a(r*sin(i*tau/24),h+r*cos(i*tau/24)*cos(slant),z+r*cos(i*tau/24)*sin(slant)))
   if(special===0||special===1||special===2||special===5){
@@ -157,7 +160,7 @@ export function mapView(g,state,W,H,safe=[0,0,0,0]){
  for(let i=0;i<96;i++){let th=tau*i/96,d=r*.64;b+=line([cx+d*cos(th),cy+d*sin(th)],[cx+(d+(i%4?4:11))*cos(th),cy+(d+(i%4?4:11))*sin(th)],gold,1,'',.22)}
  let visible=id=>m.shown.has(id)
  if(!mech&&!preview){
-  for(let [i,j] of m.gaps)if(!world||m.known.has(i)&&m.known.has(j))b+=line(at(i),at(j),dim,1.7,'3 7',.66)
+  for(let [i,j] of m.gaps)if(!world||m.known.has(i)&&m.known.has(j))b+=line(at(i),at(j),isWedge(j)?'#ff8c7d':dim,1.7,'3 7',.66)
   for(let [i,j] of m.links){
    let a=at(i),d=at(j),live=m.reach.has(i)
    let w=clamp(scale*.77,2,14)
@@ -274,6 +277,7 @@ export function mapView(g,state,W,H,safe=[0,0,0,0]){
  body+=box(left,noteY,inner,bottom-noteY,9,ink,.94,gold,.64)
  body+=line([left+9,noteY+1],[left+35,noteY+1],gold,2.4)
  let title='',note='',act='',desc=''
+ const legend=ids.some(isWedge)?'金線可走　紅虛線未接　青菱為機關':'金線可走　灰虛線未接　青菱為機關'
  if(preview){
   const pair=([i,j])=>names[i]+'–'+names[j]
   const face=upName(preview.old[preview.id].r)+' → '+upName(preview.p[preview.id].r)
@@ -294,11 +298,11 @@ export function mapView(g,state,W,H,safe=[0,0,0,0]){
  }else if(selected){
   const known=m.known.has(selected)
   title=(known?names[selected]:'尚未踏足')+' · '+(selected===g.at?'你在這裡':m.reach.has(selected)?'已接通':'尚未接通')
-  note=known&&tools[selected]||'金線可走　灰虛線未接　青菱為機關'
+  note=known&&tools[selected]||legend
   if(g.at!==selected&&known){act='focus';desc='聚焦'}
  }else{
   title='你在'+names[g.at]
-  note='金線可走　灰虛線未接　青菱為機關'
+  note=legend
  }
  let space=inner-(act?126:28),size=mobile||short?14:16,chars=Math.floor(space/size)
  const clip=(str,n)=>str.length>n?str.slice(0,n-1)+'…':str
@@ -327,7 +331,7 @@ export function chartAction(g,s,id){
  if(id==='plus'||id==='minus')s.zoom=clamp(s.zoom*(id==='plus'?1.3:1/1.3),.42,8)
  if(id==='floor'){s.pivot=null;s.floor=s.floor>=.5?0:1}
  if(id==='pan')s.pan=!s.pan
- if(id==='region'){reset();s.region=(s.region+1)%6;s.selected=null}
+ if(id==='region'){reset();s.region=(s.region+1)%chartCount(g.s);s.selected=null}
  if(s.preview&&id!=='me')return
  if(id==='me'){reset();s.focus='me';s.selected=g.at;if(s.mode===1)s.region=zones[g.at];if(s.mode===2)s.zoom=1.65}
  if(id==='obj'||id==='select'){

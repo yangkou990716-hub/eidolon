@@ -1,3 +1,4 @@
+import {wedgeOpen} from './wedge.js'
 import {names,regions,zones,options,path,demands} from './instrument.js'
 import {goal,forecast,intro,directions,relationships} from './navigation.js'
 import {book,lessons,stories,lastAction,outcome,purpose,journey} from './guide.js'
@@ -86,6 +87,10 @@ export function journal(page,g,{el,button,menu,close,openMap,setPrefs,mobile,bac
    btn('卡住了？看逐步提示',()=>menu('guide'),'minor')
   }
   if(s.link&&!s.final)btn('合軸 '+count+' / 6　查看六項條件 ›',()=>menu('stars'),'accent')
+  if(wedgeOpen(s)&&zones[at]!==6&&s.wedgeStage!==10){
+   fact('楔岩索廊','迴流臺西側多了一條金線。索上有燈油。')
+   destination('wedgeSill',row())
+  }
   identify(taskIds,'任務地點')
   const latest=trail[0]
   const story=btn('',()=>menu('notes'),'op')

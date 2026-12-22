@@ -631,7 +631,7 @@ export function build(){
  sign.box(teal,0,.48,0,.16,.4,.16)
  const sample=sign.bake(nodes.c,1.99,0,1.3)
  for(let id of Object.keys(nodes)){
-  if(!tools[id])continue
+  if(!tools[id]||isWedge(id))continue
   // Leave clearance around the cypresses and the water gauge on the jars.
   const side=['g','m','r','e'].includes(id)?-1:1
   // Keep the clutch diamond off both the return lane and the diagonal

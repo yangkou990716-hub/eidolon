@@ -83,7 +83,7 @@ export function bridges(s,p=poses(s),catalog=false){
  let arr=[],F=flow(s)
  function port(i,j,on=true,kind='span'){
   if(catalog){
-   if((!s.final&&(kind==='stair'||j==='end'))||(s.final&&!on))return
+   if((!s.final&&(kind==='stair'&&!isWedge(j)||j==='end'))||(s.final&&!on))return
    if(!arr.some(e=>e[0]===i&&e[1]===j))arr.push([i,j,kind])
    return
   }

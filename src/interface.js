@@ -1,3 +1,4 @@
+import {activeHall,hallFields} from './shuangqiong.js'
 import {runFrames} from './frame.js'
 import {canRecord,recordPartner,playPartner,cancelPartner,partnerText} from './partner.js'
 import {mapState,mapView,chartAction,chartClick,glyph} from './chart.js'
@@ -552,10 +553,10 @@ function menu(page='pause',back=null){
      let q=d.s
      if(q.duet&&!q.link)throw Error()
      if(!Object.hasOwn(names,d.at)||!Object.keys(initial).every(k=>Number.isInteger(q[k])&&q[k]>=0&&q[k]<=(max[k]||1))||q.v8+q.v5+q.v3!==8)throw Error()
-     const keys=Object.keys(initial)
+     const keys=Object.keys(initial).concat(hallFields(q,d.at,modelAligned(q)))
      if(d.at==='pin'&&(!q.small||!modelAligned(q)))throw Error()
      if(q.study){
-      if(q.study!==1||q.mirror&&d.at!=='i'||q.small&&d.at!=='room'&&d.at!=='pin')throw Error()
+      if(q.study!==1||q.mirror&&d.at!=='i'||q.small&&!activeHall(q)&&d.at!=='room'&&d.at!=='pin')throw Error()
       for(const k of Object.keys(workshop)){
        if(!Number.isInteger(q[k])||q[k]<0||q[k]>(k==='lens'?2:1))throw Error()
        keys.push(k)

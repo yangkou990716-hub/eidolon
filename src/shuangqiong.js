@@ -110,3 +110,38 @@ export function hallCommands(s,id,cmd){
   if(small&&!(b&bit))act(bit===1?'扣上葉':'扣下葉',{catch:b|bit})
  }
 }
+
+// 匯入每一筆復原紀錄時只接受從這間側廊入口走得到的站位與機關組合。
+const legal=new Map()
+function hallStates(h){
+ if(!legal.has(h)){
+  const queue=new Map(),seen=new Set()
+  const add=s=>queue.set(hallKey(s)+':'+s.small,s)
+  add({...hallStart(h),small:0})
+  for(const [key,s] of queue){
+   const here=new Set([room])
+   for(const [i,j,on] of layout(s).links)if(on&&here.has(i))here.add(j)
+   for(const id of here){
+    seen.add(key+':'+id)
+    hallCommands(s,id,(_,patch,kind,blocked)=>{
+     if(!blocked&&patch.hall==null)add({...s,...patch})
+    })
+   }
+  }
+  legal.set(h,seen)
+ }
+ return legal.get(h)
+}
+export function hallFields(s,id,aligned){
+ const keys=Object.keys(hallStart())
+ if(activeHall(s)){
+  if(!aligned||!s.latch||s.link||s.final||!keys.every(k=>Number.isInteger(s[k]))||
+    !hallStates(s.hall).has(hallKey(s)+':'+s.small+':'+id))throw Error('側廊與模型沒有相接。')
+ }else{
+  if(Object.hasOwn(bays,id))throw Error('側廊尚未展開。')
+  if(!Object.hasOwn(s,'hall'))return []
+  if(!s.study||![0,halls.length].includes(s.hall)||s.lever!==0||s.catch!==0||s.mark!==0||
+    s.hall&&!s.latch)throw Error('側廊紀錄不完整。')
+ }
+ return keys
+}

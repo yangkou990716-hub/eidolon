@@ -50,7 +50,8 @@ export function drive(s,id,cmd){
   if(outside('seal'))act('收短臂',{mark:step(c,-1),lever:step(a)})
   if(inside('leaf'))act('轉長臂',{lever:step(a)})
   if(inside('spur'))act('移動偏軸',{catch:step(b),lever:step(a,-1)})
-  if(outside('leaf'))join('接合翼軸',{catch:0,mark:2})
+  if(outside('rim'))act('翻轉軸臂',{mark:c===3?1:3})
+  if(outside('leaf'))join('接合翼軸',{catch:0,mark:2,lever:0})
  }
  if(h===7){
   if(!small&&!home){

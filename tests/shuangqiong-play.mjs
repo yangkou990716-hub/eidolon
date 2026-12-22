@@ -12,7 +12,7 @@ const plans=[
  '轉動背屏 spur 移動照窗 移動照窗 leaf room 回到房間 spur ?穿索過拱 room 轉動拱門 seal ?穿索過拱 room 轉動拱門 leaf 穿索過拱',
  '捲索 捲索 room 進入模型 ?spur 回到房間 放索 leaf 捲索 room 進入模型 spur 移動滑輪 ?rim 移動滑輪 rim 改掛繩頭 改掛繩頭 spur room 回到房間 放索',
  '轉動分水口 轉動分水口 ?seal 轉動分水口 轉動分水口 進入模型 leaf ?rim 調整浮閥 rim 轉回水閘 leaf room 回到房間 轉動分水口 seal 拔起浮軸',
- '收短臂 room ?rim 進入模型 spur 移動偏軸 room 回到房間 rim ?leaf room 進入模型 leaf 轉長臂 room 回到房間 rim leaf 接合翼軸',
+ '收短臂 room ?rim 進入模型 spur 移動偏軸 room 回到房間 rim 翻轉軸臂 ?leaf room 進入模型 leaf 轉長臂 轉長臂 room 回到房間 rim leaf 接合翼軸',
  '轉右翼 room 進入模型 ?spur rim 扣下葉 room 回到房間 spur 轉左翼 room 進入模型 spur ?扣上葉 room 轉止齒 轉止齒 spur 扣上葉 room 回到房間 收攏雙穹'
 ]
 const s={...journeyStart,roll:2,claw:1,orbit:2,flip:1,gear:0,wheel:0,water:2,lift:2,

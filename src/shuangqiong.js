@@ -56,8 +56,8 @@ export function layout(s,tiny=s.small){
    span('spur',-8,0)
   }else{
    span('seal',-12,0)
-   span('rim',9,0,b===2&&c===1)
-   span('leaf',9,10,a===0,'rim')
+   span('rim',9,0,b===2&&(c===1||c===3))
+   span('leaf',9,10,a===1&&c===3,'rim')
   }
  }
  if(h===7){

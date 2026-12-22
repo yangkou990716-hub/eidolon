@@ -91,9 +91,19 @@ export function mechanism(root,h,tiny,points){
    moving(wheel(-8,1,-3.34,.89),(m,a,c)=>m.position.x=-9+c)
   }else{
    const axle=group(root,9,-.64,0)
-   b.cyl(teal,9,-1.86,0,1,2.4,12)
-   new Batch().box(brass,0,0,3,1.37,.46,12).cyl(water,0,0,9,1,.68,12).bake(axle)
-   moving(axle,(m,a,c)=>{m.rotation.y=a*H;m.position.x=11-1*c})
+   b.cyl(teal,9,-1.86,0,1,2.4,12).rim(brass,9,-.51,0,4.18,.18,.26,36)
+   for(let i=0;i<4;i++){
+    b.save(9,0,0,0,i*H).box(ivory,0,-.34,4.15,.7,.31,.62)
+     .box(i===0?water:brass,0,-.15,4.15,.44,.12,.44).restore()
+   }
+   new Batch().box(brass,0,0,3,1.37,.46,12).cyl(water,0,0,9,1,.68,12)
+    .box(teal,0,0,6,2.7,.44,5.92).box(water,0,.25,5.8,.16,.08,5.6)
+    .cyl(brass,0,0,-2.6,1,.51,12).bake(axle)
+   moving(axle,(m,a,b,c)=>{
+    m.rotation.y=(a+1+2*Math.max(0,c-2))*H
+    m.position.x=11-b
+   })
+   moving(wheel(-12,1.12,-3.34,1.2),(m,a,b,c)=>m.rotation.z=c*H)
   }
  }
  if(h===7){

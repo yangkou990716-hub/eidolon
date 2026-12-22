@@ -1,3 +1,4 @@
+import {inPool,pools,shores,reading,whispers} from './garden.js'
 import {currentCourt,courts,arrows,landing} from './xuanshi.js'
 // 所有通路判斷來自同一份插槽定義。catalog 只用來找斷點，絕不交給碰撞或自動行走。
 import {gardenWater,modelAligned,initial,names,zones,regions,options,poses,bridges,path,area,mod,milestone,clues,ready,flow,demands,nextStep,search,vessels,measure} from './instrument.js'
@@ -34,6 +35,11 @@ function dockCue(s,at){
 export function goal(g){
  const {s,at}=g
  let make=(id,title,note='',stage=0)=>({id,title,note,stage,region:regions[s.final?5:zones[id]]})
+ if(inPool(s)){
+  const target=reading(s,true)
+  if(s.bloom)return make(s.under?'lotus':'s',s.under?'回荷臺翻面':'沿金線回泉眼')
+  return make(at,pools[s.pool]+' · '+target,reading(s)+'。'+whispers[s.pool])
+ }
  if(s.final)return make('end',g.won?'日心已亮':'沿天階走到日心')
  if(s.study&&s.sun)return make('o','讓配重扣住日銷','水中左右相反，逆齒會再反一次。')
  if(s.sun)return make('o','到初始鉸橋按「轉動初日」')
@@ -100,6 +106,10 @@ export function observation(s){
 }
 export function hints(g){
  let {s,at}=g,ob=goal(g),step
+ if(inPool(s)){
+  const [id,index]=s.bloom?[ob.id,0]:search(s,at,u=>u.bloom).list[0]
+  return {id,index,lines:[reading(s),whispers[s.pool],'兩岸對齊：'+reading(s,true),names[id]+' · '+options(s,id)[index].label]}
+ }
  if(s.final)return {id:'end',lines:['最後的光在長橋上方。','橋升起後，側廊已經成為天階。','前往日心。','沿著天階走到盡頭。']}
  // The rehearsal ends at the far dock, even if the main puzzle now
  // recommends operating a different mechanism. This is a walking hint.
@@ -342,6 +352,8 @@ export function localModel(g,mode=0,region=zones[g.at]){
   for(let [a,b] of edges)if(zones[a]===region||zones[b]===region){shown.add(a);shown.add(b)}
  }else if(mode===2)for(let i of ids)shown.add(i)
  else {shown.add(at);for(let [a,b] of rel){shown.add(a);shown.add(b)}}
+ if(!inPool(s))for(const id in shores)shown.delete(id)
+ else for(const id of shown)if(id!=='s'&&!(id in shores))shown.delete(id)
  if(!s.small)shown.delete('pin')
  else if(mode===0){shown.clear();shown.add('room');shown.add('pin');known.add('pin')}
  for(let i=1;i<courts.length;i++)if(s.court==null||s.link||i<s.court-1)shown.delete(courts[i].id)
@@ -365,6 +377,7 @@ export function interpolate(s,a,f,u){
  let p={...s}
  for(let k in a.delta)p[k]+=a.delta[k]*f
  const ease=x=>(x=Math.max(0,Math.min(1,x)),x*x*(3-2*x))
+ if(s.pool!=null&&f<1)p.pool=s.pool
  if(s.court!=null&&f<1){
   p.court=s.court;p.stop=s.stop
   if(Math.abs(a.delta.tilt)===3)p.tilt=s.tilt-Math.sign(a.delta.tilt)*f

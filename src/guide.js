@@ -1,3 +1,4 @@
+import {inPool,reading,pools} from './garden.js'
 import {currentCourt,arrows} from './xuanshi.js'
 // Read only the current puzzle state. Photos never determine progress or routes.
 import {reflectedSlot,flow,names,bridges,ready,vessels,capacities,options} from './instrument.js'
@@ -114,6 +115,11 @@ export function outcome(s,id,a){
  const n=a.next
  if(!n)return {short:'條件未滿',note:a.blocked,links:[]}
  const result=(short,note,links=[])=>({short,note,links})
+ if(inPool(s)||inPool(n)){
+  if(!inPool(n))return result('','水路回到泉眼。')
+  if(n.bloom)return result('',n.under?'水紋合攏。翻回實岸。':'水紋合攏。走回泉眼。')
+  return result('',pools[n.pool]+' · '+reading(n))
+ }
  const board=currentCourt(s)
  if(id==='o'&&currentCourt(n))return result('接上倒庭','腳印通到橋下。走到倒庭，看看石槽。')
  if(board?.id===id){

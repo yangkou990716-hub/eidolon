@@ -48,3 +48,27 @@ export function gardenCommands(s,id,cmd){
  }
  if(id==='bank')turn(c?'闔閘':'提閘',{bud:1-c,eddy:p===5?(b+(c?3:1))%4:b})
 }
+
+export const whispers=['','水高時留意沒入水裡的下橋。','上下兩岸借用同一條槽。',
+ '水過二刻，影輪左右相反。','實閘改變倒影露出的水位。','荷葉帶著影輪一起轉。',
+ '提閘後，一撥跨過兩瓣。','影輪離開原位後，滿水漫堤會推它一格。','兩岸讀數相加，留意上橋。']
+export function reading(s,goal=false){
+ const [a,b]=goal?targets[s.pool]:[s.rill,s.eddy]
+ return '水'+('零一二三'[a])+' · 影'+('零一二三'[b])+' · '+(goal||s.bud?'閘開':'閘闔')
+}
+export function gardenFields(s,id){
+ if(s.pool==null&&!(id in shores))return []
+ const keys=Object.keys(gardenStart())
+ for(const key of keys){
+  const max=key==='pool'?9:['rill','eddy'].includes(key)?3:1
+  if(!Number.isInteger(s[key])||s[key]<0||s[key]>max)throw Error('水尺不合')
+ }
+ if(!inPool(s)){
+  if(id in shores||keys.slice(1).some(k=>s[k]))throw Error('水庭未開')
+ }else{
+  if(!s.study||s.lift!==2||s.link||s.final||!['s',...Object.keys(shores)].includes(id)||
+    id!=='lotus'&&s.under!==Number(id==='shade')||
+    !!s.bloom!==(reading(s)===reading(s,true)))throw Error('水庭位置不合')
+ }
+ return keys
+}

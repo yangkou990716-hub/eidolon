@@ -220,7 +220,8 @@ export function living({root,nodes,events,drum,sail,hframe}){
    for(let k of [-6,0,15,20,24])b.box(plum,5.84,k,0,2.54,.79,3.7)
    // East lancet: local +X runs along world +Z. The inverted bridge
    // lies at local Y=21; the arch below it needs the same clearance.
-   if(d===1&&j===1)doorway(b,[-.1,18.42,-2.2],[4.1,22.1,2.2])
+   // The hall centre is at X=2. Clear the full 3.04 m landing at its lip.
+   if(d===1&&j===1)doorway(b,[-.1,18.42,-2.2],[5.04,22.1,2.2])
    let a=place(b,-48+d*21,-7,-112+12*j);a.rotation.y=-d*H
   }
  }

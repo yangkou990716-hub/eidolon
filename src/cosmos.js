@@ -627,8 +627,11 @@ export function build(){
   if(!tools[id])continue
   // Leave clearance around the cypresses and the water gauge on the jars.
   const side=['g','m','r','e'].includes(id)?-1:1
-  const x=id==='r'?-1.82:['g','m','e'].includes(id)?1.82:1.99,z=side*1.3
-  solid(nodes[id],x,z,.39,s=>!!options(s,id).length)
+  // Keep the clutch diamond off both the return lane and the diagonal
+  // duet. Its outer tips extend .53 m from the post, beyond the plinth.
+  const [x,z,r]=id==='l'?[.84,-2.32,.53]:
+   [id==='r'?-1.82:['g','m','e'].includes(id)?1.82:1.99,side*1.3,.39]
+  solid(nodes[id],x,z,r,s=>!!options(s,id).length)
   const m=id==='c'?sample:sample.clone()
   if(id!=='c')nodes[id].add(m)
   m.position.set(x,0,z)

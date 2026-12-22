@@ -36,14 +36,35 @@ function platform(add,{x,z,id},control,s){
  else for(const dx of [-1,1])add(cube,teal,x+dx,.07,z,1.5,.12,3.1)
  add(cone,turn?teal:water,x+Math.sin(a)*1.45,.22,z+Math.cos(a)*1.45,.6,1.2,.3,a,Math.PI/2)
 }
+// The same number of rings appears on the bank and at the answering
+// span. A filled centre records a heard span even while it is tilted.
+function resonance(add,p,x,z,n,heard){
+ for(let j=0;j<n;j++){
+  const r=1.52+.65*j
+  add(ring,heard?water:brass,p.x,.11,p.z,r,r,.6,0,Math.PI/2)
+  const small=.62+.36*j
+  add(ring,heard?water:brass,x,.18,z,small,small,.72,0,Math.PI/2)
+ }
+ if(heard)add(disc,teal,x,.17,z,.39,.13,.39)
+}
 function spans({poses,lanes,controls},s){
  return geometry(add=>{
   for(const p of Object.values(poses)){
    if(p.id!=='S'&&p.id!=='Z')platform(add,p,controls[p.id],s)
   }
+  let voice=0
   for(const [i,lane] of lanes.entries()){
    const a=poses[lane.a],b=poses[lane.b],x=(a.x+b.x)/2,z=(a.z+b.z)/2
    const dx=(b.x-a.x)/8,dz=(b.z-a.z)/8,yaw=Math.atan2(dx,dz)
+   if(lane.voice)resonance(add,poses[lane.voice],x,z,++voice,remembered(s,i))
+   // Keep both the required orientation and the live mechanism visible
+   // during one pulse, even with the sound turned off.
+   if(lane.drive){
+    const angle=lane.stop*Math.PI/(lane.drive==='r'?2:1)
+    const u=x+dz*1.17,w=z-dx*1.17
+    add(disc,slate,u,.11,w,.56,.14,.56)
+    add(cone,lane.drive==='r'?teal:water,u,.27,w,.34,.86,.25,angle,Math.PI/2)
+   }
    if(aligned(s,lane)){
     add(cube,stone,x,-.27,z,widthOf('span'),.52,3.2,yaw)
     if(remembered(s,i)){

@@ -1,4 +1,4 @@
-import {basins,aligned} from './fog.js'
+import {basins,aligned,remembered} from './fog.js'
 import {FogWalk} from './fogWalk.js'
 import {fogView} from './fogView.js'
 import {runFrames} from './frame.js'
@@ -23,6 +23,10 @@ function button(label,action){
  dock.append(b)
  return b
 }
+const reading=document.createElement('small')
+reading.setAttribute('role','status')
+chapter.append(reading)
+let result=''
 const bell=button('敲鐘',()=>act(0))
 // The touch dock is right-aligned. Keep the bell under the same thumb
 // when landing makes a bridge or the next shore available.
@@ -43,7 +47,7 @@ function enter(){
  game=new FogWalk(basins[index])
  $('number').textContent='水聲庫　'+(index+1)+' / '+basins.length
  onward.textContent=index+1<basins.length?'走向下一岸':'返回第三章'
- previous=''
+ result=previous=''
 }
 function act(k){
  if(preview)return
@@ -52,15 +56,22 @@ function act(k){
  sound.start()
  if(k===0){
   sound.bell(293.66,0,.075)
-  const p=game.basin.poses[action.echo]
+  const p=game.basin.poses[action.answer??action.echo]
   const right=(p.x-game.pos.x)*Math.cos(view.yaw)-(p.z-game.pos.z)*Math.sin(view.yaw)
-  sound.coupling('wheel',right/8,1.8)
- }else sound.coupling(action.kind==='turn'?'wheel':'hinge',0,.7)
+  sound.coupling(action.answer?'slide':'wheel',right/8,1.8)
+  const pan=right>1?'右方':right< -1?'左方':'正中'
+  const lane=game.basin.lanes.find(l=>l.voice===game.at)
+  result=action.answer?pan+(aligned(game.s,lane)?' · 遠橋接通':' · 遠橋仍斷'):pan+'有回音'
+ }else{
+  sound.coupling(action.kind==='turn'?'wheel':'hinge',0,.7)
+  result=action.kind==='turn'?'轉盤 · 第'+(game.s.r+1)+'刻':game.s.f?'橋背朝上':'橋面朝上'
+ }
+ previous=''
 }
 chapter.onclick=center
 chapter.setAttribute('aria-label','回正鏡頭')
 chapter.onkeydown=e=>{if(e.key==='Enter'||e.key===' ')center()}
-undo.onclick=()=>{release();game.undo()}
+undo.onclick=()=>{release();game.undo();result=previous=''}
 overview.onclick=()=>overview.setAttribute('aria-pressed',String(view.overhead=!view.overhead))
 function cancel(){
  clearTimeout(hold?.timer)
@@ -134,9 +145,13 @@ runFrames(now=>{
   undo.hidden=!game.history.length
   onward.hidden=!game.done
   name.textContent=game.basin.name
+  if(!game.landed)result=''
+  const bank=game.basin.lanes.findIndex(l=>l.voice===game.at)
+  reading.textContent=result||(game.landed&&bank>=0?(remembered(game.s,bank)?'岸上有餘響':'岸上有環紋'):'')
   if(preview){
-   const count=game.basin.lanes.filter(l=>aligned(preview,l)&&!aligned(game.s,l)).length
-   name.textContent='預演 · 新接 '+count+' 段'
+   const count=game.basin.lanes.filter((l,i)=>remembered(preview,i)&&aligned(preview,l)&&!aligned(game.s,l)).length
+   const lost=game.basin.lanes.filter((l,i)=>remembered(preview,i)&&!aligned(preview,l)&&aligned(game.s,l)).length
+   reading.textContent='預演 · 接 '+count+' 段，斷 '+lost+' 段'
   }
  }
  view.draw(game,preview||game.s)

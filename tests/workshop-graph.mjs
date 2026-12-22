@@ -1,3 +1,4 @@
+import {starStart} from '../src/xingshi.js'
 import assert from 'node:assert/strict'
 import {journeyStart,initial,options,area,bridges,code,search,poses,path,vessels} from '../src/instrument.js'
 
@@ -49,6 +50,12 @@ function route(origin){
  assert(s.final)
  return {metres,legs,repeats,actions:list.length}
 }
-const classic=route(initial),current=route(journeyStart)
+// Keep the shortcut comparison on the same itinerary, then walk the
+// additional observatory circuit independently in xingshi.mjs.
+const court={...journeyStart}
+for(const k in starStart)delete court[k]
+const classic=route(initial),current=route(court),expanded=route(journeyStart)
+console.log({expanded})
+assert.equal(expanded.actions,current.actions+38-1)
 console.log({classic,current})
 assert(current.metres<classic.metres&&current.repeats<classic.repeats)

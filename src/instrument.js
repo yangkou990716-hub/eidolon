@@ -1,4 +1,4 @@
-import {stations,starKey,starPoses,starPorts,starCommands} from './xingshi.js'
+import {starStart,stations,starKey,starPoses,starPorts,starCommands} from './xingshi.js'
 import {courtStart,courts,courtPoses,courtPorts,courtCommands,courtKey,currentCourt} from './xuanshi.js'
 // World distances are metres. A surface has its own up vector Rz(r * pi/2) Y.
 // The horizontal bearing a is applied in this local frame, never to the sky.
@@ -22,7 +22,7 @@ export const initial={roll:0,claw:0,orbit:0,flip:0,gear:1,wheel:1,water:0,lift:0
 // new snapshot, including the undo stack, region marks and portable JSON.
 export const hubPins={pinLeft:0,pinMiddle:1,pinRight:0}
 export const workshop={...hubPins,study:1,channel:0,mirror:0,brace:0,small:0,latch:0,lens:0}
-export const journeyStart={...initial,...workshop,...courtStart()}
+export const journeyStart={...initial,...workshop,...courtStart(),...starStart}
 export const plate=s=>s.roll===2?s.channel:-1
 export const sunriseTrack=s=>s.reverse?s.brace:1-s.brace
 export const mod=q=>(q%4+4)%4

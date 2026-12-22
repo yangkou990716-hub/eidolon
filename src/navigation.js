@@ -1,3 +1,5 @@
+import {starGoal} from './xingshiGuide.js'
+import {stations,stage} from './xingshi.js'
 import {currentCourt,courts,arrows,landing} from './xuanshi.js'
 // 所有通路判斷來自同一份插槽定義。catalog 只用來找斷點，絕不交給碰撞或自動行走。
 import {gardenWater,initial,names,zones,regions,options,poses,bridges,path,area,mod,milestone,clues,ready,flow,demands,nextStep,search,vessels,measure} from './instrument.js'
@@ -37,6 +39,8 @@ export function goal(g){
  if(s.final)return make('end',g.won?'日心已亮':'沿天階走到日心')
  if(s.study&&s.sun)return make('o','讓配重扣住日銷','水中左右相反，逆齒會再反一次。')
  if(s.sun)return make('o','到初始鉸橋按「轉動初日」')
+ const train=starGoal(s,at)
+ if(train)return make(train.id,train.title,train.note)
  const deck=currentCourt(s)
  if(deck){
   const target=deck.target[2]==null?'白石落在菱座':'白石對菱，銅石對圓'
@@ -96,6 +100,8 @@ export function observation(s){
 }
 export function hints(g){
  let {s,at}=g,ob=goal(g),step
+ const train=starGoal(s,at)
+ if(train)return train
  if(s.final)return {id:'end',lines:['最後的光在長橋上方。','橋升起後，側廊已經成為天階。','前往日心。','沿著天階走到盡頭。']}
  // The rehearsal ends at the far dock, even if the main puzzle now
  // recommends operating a different mechanism. This is a walking hint.
@@ -331,6 +337,7 @@ export function localModel(g,mode=0,region=zones[g.at]){
  }else if(mode===2)for(let i of ids)shown.add(i)
  else {shown.add(at);for(let [a,b] of rel){shown.add(a);shown.add(b)}}
  for(let i=1;i<courts.length;i++)if(s.court==null||s.link||i<s.court-1)shown.delete(courts[i].id)
+ if(!stage(s))for(const id in stations)shown.delete(id)
  if(s.court!==4&&s.court!==5)shown.delete('wing')
  if(s.court!==2&&s.court!==3)shown.delete('lip')
  if(!s.final&&mode!==2)shown.delete('end')
@@ -354,6 +361,14 @@ export function interpolate(s,a,f,u){
  if(s.court!=null&&f<1){
   p.court=s.court;p.stop=s.stop
   if(Math.abs(a.delta.tilt)===3)p.tilt=s.tilt-Math.sign(a.delta.tilt)*f
+ }
+ if(stage(s)){
+  for(const [key,period] of [['arm',4],['notch',4],['driver',8],['ring',8],['drum',5],['camber',7],['pin',4]]){
+   const delta=a.delta[key]
+   if(Math.abs(delta)>period/2)p[key]=s[key]+(delta-Math.sign(delta)*period)*f
+  }
+  if(s.pawl&&a.delta.arm===2)p.arm=s.arm-2*f
+  if(a.delta.wheel&&stage(s)===5)p.wheel=s.wheel+(s.reverse?-1:2)*f
  }
  if(a.kind==='final'){p.roll=2*ease((u-.28)/.5);p.final=ease((u-.1)/.57)}
  if(a.kind==='vault'){p.orbit=s.orbit+(s.orbit===3?2:-2)*f;p.vaultY=19*Math.sin(Math.PI*f)**2}

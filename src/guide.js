@@ -1,3 +1,4 @@
+import {starResult,starBook} from './xingshiGuide.js'
 import {currentCourt,arrows} from './xuanshi.js'
 // Read only the current puzzle state. Photos never determine progress or routes.
 import {flow,names,bridges,ready,vessels,capacities,options} from './instrument.js'
@@ -78,7 +79,7 @@ export const book={
  bolt:['走到配重旁，按「放下配重」。','打開東窗。用交叉繞索時，房屋還會一起移到東窗。',s=>s.shutter?'東窗已開':'東窗關閉'],
  turn:['站上橋面，按「折回」。','在東壁和迴流臺之間切換出口。',s=>s.return?'連到迴流臺':'連到東壁'],
  hub:['有拉索時，讓三枚插銷同時落下。左右索各帶動同側銷和中銷，中索只動中銷。','迴廊接通離合臺、星弧和下弦門。降塔時也能帶著水斗轉一格。',s=>s.link?'迴廊已開 · 塔在'+tower[s.lift]:s.study?pinReading(s):'按「架起迴廊」接回舊路'],
- y:jug,cup5:jug,cup3:jug
+ y:jug,cup5:jug,cup3:jug,...starBook
 }
 export const manual=Object.fromEntries(Object.entries(book).map(([k,[use]])=>[k,use]))
 export const lessons=['走到初始鉸橋中央','預演「翻轉」，再翻到左牆','沿左牆走到側廊','走到牽引栓，按「掛鉤」','原路回到初始鉸橋','再按「翻轉」接上倒庭','走過倒庭和下弦門，登上月舟']
@@ -114,6 +115,8 @@ export function outcome(s,id,a){
  const n=a.next
  if(!n)return {short:'條件未滿',note:a.blocked,links:[]}
  const result=(short,note,links=[])=>({short,note,links})
+ const star=starResult(s,n)
+ if(star)return star
  const board=currentCourt(s)
  if(id==='o'&&currentCourt(n))return result('接上倒庭','腳印通到橋下。走到倒庭，看看石槽。')
  if(board?.id===id){

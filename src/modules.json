@@ -18,6 +18,7 @@
   "./xingshi.js",
   "./instrument.js",
   "./signals.js",
+  "./xingshiGuide.js",
   "./guide.js",
   "./alignment.js",
   "./navigation.js",

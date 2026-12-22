@@ -123,3 +123,15 @@ export function starCommands(s,id,cmd){
  }
  return id==='d'||id in stations
 }
+
+const maxima=[1,3,6,3,1,1,7,7,2,2,2,2,3,1,4,7,4,1,8,3,3]
+export function starFields(s,id){
+ if(!Object.hasOwn(s,'driver')){
+  if(id in stations)throw Error('舊存檔沒有側橋')
+  return []
+ }
+ if(!s.study||fields.some((k,i)=>!Number.isInteger(s[k])||s[k]<0||s[k]>maxima[i])||
+    !s.ratio||s.pitch<2||id in stations&&!stage(s)||s.drop&&s.drop!==s.load+s.ballast)
+  throw Error('星盤位置不符')
+ return fields
+}

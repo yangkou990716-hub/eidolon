@@ -1,0 +1,90 @@
+import assert from 'node:assert/strict'
+import {journeyStart,area,path,search,options,bridges,poses,code,names,modelAligned} from '../src/instrument.js'
+import {halls,hallFields,hallStart} from '../src/shuangqiong.js'
+
+const base=search(journeyStart,'a',(_,r)=>r.has('room')).list
+let state=journeyStart
+for(const [id,i] of base)state=options(state,id)[i].next
+const shapes=new Set()
+export const journeys=[]
+function shortest(h){
+ const target=h?s=>s.hall===h+1:(_,r)=>r.has('out')
+ const {list}=search(state,'room',target)
+ assert.ok(list)
+ let at='room',length=0,maximum=0
+ const shape=[],steps=[],visits={},nodes=[]
+ for(const [id,k] of list){
+  const p=poses(state),walk=path(bridges(state),at,id)
+  assert.ok(walk)
+  for(const stop of walk.slice(1)){
+   const u=p[at],v=p[stop]
+   const edge=state.small+[at,stop].sort().join('/')
+   visits[edge]=(visits[edge]||0)+1
+   assert.ok(visits[edge]<=2,edge)
+   length+=Math.hypot(u.x-v.x,u.y-v.y,u.z-v.z)
+   steps.push(names[stop]);shape.push(state.small?'小':'大')
+   at=stop
+  }
+  const a=options(state,at)[k]
+  assert.ok(a.next&&a.next.hall!==0||!h)
+  nodes.push({state,id,k,walk})
+  maximum=Math.max(maximum,length/4.56+walk.length*.2)
+  length=0
+  steps.push(a.label);shape.push(state.small!==a.next.small?'換':'按')
+  state=a.next
+ }
+ journeys.push(nodes)
+ assert.ok(shape.includes('小')&&shape.includes('大'))
+ assert.ok(!shapes.has(shape.join('')),halls[h])
+ shapes.add(shape.join(''))
+ assert.ok(maximum<=30)
+ console.log(halls[h],list.length,'次，最長',maximum.toFixed(1),'秒　'+steps.join(' → '))
+ assert.equal(at,'room')
+ assert.equal(state.small,0)
+}
+shortest(0)
+const {hall,catch:pin,mark,lever,...old}=state
+assert.ok(!options(old,'room').some(a=>a.next?.hall))
+assert.deepEqual(path(bridges(old),'room','out'),['room','out'])
+state=options(state,'room').find(a=>a.next?.hall===1).next
+export const entry=state
+export const samples=[]
+for(let h=1;h<halls.length;h++){
+ // 收回側廊會重置。不把這條路算進反向可解證明。
+ const states=new Map(),wins=new Set()
+ function add(s,id){
+  const reach=area(bridges(s),id),key=code(s,reach)
+  assert.ok(reach.has('room'))
+  if(!states.has(key))states.set(key,{s,reach,incoming:[]})
+  return states.get(key)
+ }
+ add(state,'room')
+ for(const node of states.values()){
+  const {s,reach}=node
+  samples.push(s)
+  for(const k of ['house','inside','rail','hook','shutter','latch'])assert.equal(s[k],entry[k])
+  for(const id of reach){
+   hallFields(s,id,modelAligned(s))
+   for(const {next:n} of options(s,id)){
+    if(!n||!n.hall)continue
+    if(s.small!==n.small){
+     assert.equal(id,'room')
+     assert.deepEqual({...n,small:s.small},s)
+    }
+    if(n.hall===h+1){
+     assert.equal(id,'room')
+     assert.ok(!s.small&&s.mark)
+     wins.add(node)
+    }else add(n,id).incoming.push(node)
+   }
+  }
+ }
+ for(const node of wins)for(const prev of node.incoming)wins.add(prev)
+ assert.equal(wins.size,states.size,halls[h])
+ shortest(h)
+}
+assert.throws(()=>hallFields({...entry,lever:8},'room',true))
+assert.throws(()=>hallFields(old,'seal',true))
+assert.deepEqual(state,{...entry,...hallStart(8)})
+assert.deepEqual(path(bridges(state),'room','out'),['room','out'])
+console.log(samples.length+' 個側廊狀態，全數可解')

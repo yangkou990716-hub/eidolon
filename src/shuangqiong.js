@@ -80,6 +80,7 @@ export function hallCommands(s,id,cmd){
   cmd(small?'回到房間':'進入模型',{small:1-small},'model')
   if(!small){
    if(h===3&&b)turn('轉動拱門')
+   if(h===4&&a)act('放索',{lever:0,catch:b?2:0})
    if(h===5)turn('轉動分水口')
    act('收回側廊',hallStart())
   }
@@ -94,8 +95,7 @@ export function hallCommands(s,id,cmd){
  }
  if(h===3&&small&&id==='rim'&&!b)act('翻看陰刻',{catch:1})
  if(h===4){
-  if(!small&&id==='leaf'&&b!==2)
-   act(a?'放索':'張索',{lever:1-a,catch:a&&b?2:0})
+  if(!small&&id==='leaf'&&!a&&b!==2)act('張索',{lever:1})
   if(small&&id==='spur'&&!b)
    act('掛上滑輪',{catch:1},a?'':'繩頭垂在井底。')
  }

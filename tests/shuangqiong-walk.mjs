@@ -1,0 +1,120 @@
+import assert from 'node:assert/strict'
+import {journeys,samples,entry} from './shuangqiong.mjs'
+import {area,bridges,modelScale,options} from '../src/instrument.js'
+import {widthOf} from '../src/support.js'
+import {install,load,ready,resize,$} from './runtime.mjs'
+install()
+const {ui}=await load('interface.js'),{g}=ui
+const {T,v,cam}=await load('world.js')
+await ready()
+ui.start(true)
+const center=id=>{const {x,y,z}=g.p[id];return v(x,y,z)}
+const point=(x,z)=>v(x,0,z).applyQuaternion(g.frame())
+let cases=0,frames=0,longest=0,rays=0
+const seen=new Set()
+for(const s of samples)for(const [i,j,kind] of bridges(s)){
+ if(!area(bridges(s),"room").has(i))continue
+ const key=[s.hall,s.small,i,j].join('/')
+ if(seen.has(key))continue
+ seen.add(key)
+ g.resetTo({s,at:i});g.step(.04)
+ const scale=s.small?modelScale:1
+ const {inner,outer}=g.city.workshop.halls
+ const origin=s.small?inner.getWorldPosition(v()):center('room')
+ const meshes=[]
+ ;(s.small?inner:outer).traverseVisible(o=>{if(o.isMesh)meshes.push(o)})
+ if(!s.small)meshes.push(g.city.nodes.room.children[0])
+ const up=v(0,1,0).applyQuaternion(g.frame())
+ const ray=new T.Raycaster();ray.layers.enableAll()
+ function supported(){
+  const foot=g.pos.clone().sub(center('room')).multiplyScalar(scale).add(origin)
+  ray.set(foot.clone().addScaledVector(up,.26*scale),up.clone().negate())
+  ray.far=.29*scale
+  assert.ok(ray.intersectObjects(meshes,false).length,'腳下懸空 '+[key,...foot.toArray()])
+  ray.set(foot.clone().addScaledVector(up,.26*scale),up)
+  ray.far=1.61*scale
+  assert.equal(ray.intersectObjects(meshes,false).length,0,'碰到機關 '+[key,...foot.toArray()])
+  rays+=2
+ }
+ for(const [from,to] of [[i,j],[j,i]]){
+  const edge=widthOf(kind)/2-.48
+  for(const [start,end] of [[0,0],[edge,edge],[-edge,-edge],[edge,-edge],[-edge,edge]]){
+   g.at=from;g.speed=0;g.cy=0
+   const dir=center(to).sub(center(from)).applyQuaternion(g.frame().invert()).normalize()
+   const side=point(-dir.z,dir.x)
+   g.pos.copy(center(from)).addScaledVector(side,start)
+   const dest=center(to).addScaledVector(side,end)
+   const vec=dest.clone().sub(g.pos).applyQuaternion(g.frame().invert()).normalize()
+   g.stick=[vec.x,vec.z]
+   for(let n=0;dest.distanceTo(g.pos)>.085;n++){
+    assert.ok(n<220,'走不過 '+[key,from,start,end])
+    g.walk(1/60)
+    assert.ok(g.locate(g.pos.clone()))
+    if(n%5===0)supported()
+    frames++
+   }
+   assert.equal(g.at,to)
+   cases++
+  }
+ }
+ g.stick=[0,0]
+}
+console.log({cases,frames,rays})
+
+// 走完整條路，每道題都在模型內匯出再匯入，最後逐步復原回東窗。
+const initial={...entry,hall:0}
+g.saved={at:'room',s:initial,count:24,stack:[],visited:['a','n','room']}
+ui.start()
+function run(k){
+ assert.ok(g.command(k))
+ for(let j=0;g.anim||g.pending;j++){
+  assert.ok(j<240)
+  g.step(1/30)
+ }
+ g.step(.04)
+}
+function transfer(){
+ const expected=structuredClone([g.snapshot(),g.stack])
+ ui.menu('transfer')
+ $('menu').children.find(b=>b.textContent==='讀入並取代進度').click()
+ assert.ok(!ui.paused)
+ assert.deepEqual([g.snapshot(),g.stack],expected)
+ g.step(.04)
+}
+run(options(initial,'room').findIndex(a=>a.next?.hall===1))
+for(const [h,nodes] of journeys.entries()){
+ if(!h)continue
+ resize(...(h%2?[390,844]:[844,390]))
+ let saved=false
+ for(const {state,id,k,walk} of nodes){
+  assert.deepEqual(g.s,state)
+  const begin=g.time
+  g.route=walk.slice(1)
+  while(g.route.length){
+   g.step(1/30)
+   assert.ok(g.time-begin<30)
+   assert.ok(g.locate(g.pos.clone()))
+   const pt=g.pilot.root.position.clone().addScaledVector(cam.up,g.s.small?.1:.84).project(cam)
+   assert.ok(Math.max(Math.abs(pt.x),Math.abs(pt.y),Math.abs(pt.z))<1,[h,id,...pt.toArray()])
+  }
+  longest=Math.max(longest,g.time-begin)
+  assert.equal(g.at,id)
+  if(g.s.small&&id!=='room'&&!saved){transfer();saved=true}
+  ui.refresh()
+  const {boxes,svg}=ui.paint()
+  assert.doesNotMatch(svg,/undefined|NaN|Infinity/)
+  assert.ok(boxes.some(([name,x,y,w,d])=>name==='act'+k&&x>=0&&y>=0&&w>=44&&d>=44&&x+w<=innerWidth&&y+d<=innerHeight))
+  run(k)
+ }
+ assert.ok(saved)
+}
+transfer()
+assert.equal(g.s.hall,8)
+assert.equal(g.at,'room')
+const stack=structuredClone(g.stack)
+for(const snap of stack.reverse()){
+ g.undo()
+ assert.deepEqual(g.snapshot(),snap)
+}
+assert.deepEqual(g.s,initial)
+console.log('七廊全程，最長步行',longest.toFixed(2),'秒，復原',stack.length,'步')

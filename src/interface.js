@@ -493,7 +493,28 @@ function pins(){
  }
 }
 function release(){pointers.clear();tap=null;tabDown=false;cancelPress();if(g.observe)observe(false);g.keys={};g.stick=[0,0];$('stick').firstChild.style.transform=''}
-function close(){paused=false;returnPage=null;$('menu').hidden=true;last=performance.now();sound.pause(false);changed='';if(document.activeElement?.tagName==='BUTTON')document.activeElement.blur()}
+let menuTrigger
+function close(){
+ paused=false;returnPage=null;$('menu').hidden=true;$('hud').inert=false
+ last=performance.now();sound.pause(false);changed=''
+ const trigger=menuTrigger
+ menuTrigger=null
+ if(trigger?.isConnected&&!trigger.hidden&&trigger.getClientRects().length)trigger.focus({preventScroll:true})
+ else if(document.activeElement?.tagName==='BUTTON')document.activeElement.blur()
+}
+function cycleFocus(e){
+ const pane=$('menu')
+ if(!paused||sheet||pane.hidden||e.code!=='Tab'||e.ctrlKey||e.altKey||e.metaKey)return false
+ const items=[...pane.querySelectorAll('button,textarea,input,select,a[href],summary,[tabindex]')]
+  .filter(el=>el.tabIndex>=0&&!el.disabled&&!el.closest('[hidden],[inert]')&&el.getClientRects().length)
+ const i=items.indexOf(document.activeElement)
+ if(i<0||(e.shiftKey?i===0:i===items.length-1)){
+  e.preventDefault()
+  const next=e.shiftKey?items.at(-1):items[0]
+  ;(next||pane).focus()
+ }
+ return true
+}
 function survey(){
  if(!g.live||paused||g.ending||g.anim)return
  g.survey=!g.survey
@@ -503,10 +524,15 @@ function survey(){
 function menu(page='pause',back=null){
  if(!g.live)return
  if(sheet)closeMap()
+ if(!paused)menuTrigger=document.activeElement?.closest?.('#hud')?document.activeElement:$('pause')
  returnPage=back
  g.sight=null
  paused=true;release();hidden=false;$('hud').hidden=false
  let pane=$('menu');pane.dataset.page=page;pane.hidden=false;pane.replaceChildren();pane.scrollTop=0
+ $('hud').inert=true
+ pane.tabIndex=-1
+ pane.setAttribute('role','dialog');pane.setAttribute('aria-modal','true')
+ pane.setAttribute('aria-label','旅程選單');pane.focus({preventScroll:true})
  if(page!=='win')sound.pause(true)
  const z=zones[g.at],s=g.s,m=milestone(s)
  let eyebrow=txt=>el('div',txt,'caps'),title=txt=>el('h2',txt),para=(txt,cls)=>el('p',txt,cls),go=txt=>button(txt,close,'word')
@@ -646,6 +672,7 @@ function menu(page='pause',back=null){
 }
 $('chapter').onclick=()=>menu('journal');$('overview').onclick=survey;$('undo').onclick=()=>g.undo();$('help').onclick=()=>menu(g.anim?'pause':g.s.water===2&&(sidePath.includes(g.at)||g.at==='y')?'clock':'guide');$('pause').onclick=()=>menu()
 addEventListener('keydown',e=>{
+ if(cycleFocus(e))return
  if(e.target?.tagName==='TEXTAREA'&&e.code!=='Escape')return
  if(e.repeat||e.ctrlKey||e.metaKey||e.altKey)return
  let k=e.code

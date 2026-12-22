@@ -2,7 +2,7 @@ import assert from 'node:assert/strict'
 import {install,load,ready,$,resize} from './runtime.mjs'
 import {journeyStart,initial,workshop,search,bridges,path,options} from '../src/instrument.js'
 import {courts,courtFields} from '../src/xuanshi.js'
-import {forecast,hints} from '../src/navigation.js'
+import {forecast,hints,plan} from '../src/navigation.js'
 import {normalize} from '../src/migration.js'
 
 const expected=[
@@ -94,6 +94,7 @@ for(const [i,[title,word]] of expected.entries()){
   const preview=forecast(s,id,k)
   assert.deepEqual(g.snapshot(),snapshot)
   assert.equal(hints(g).index,k)
+  assert.deepEqual(plan(g,'n').gap,[id,courts[i+1]?.id??'v'])
   if(!j)for(const [w,h] of [[390,844],[844,390],[320,568],[568,320]]){
    resize(w,h);ui.refresh();ui.pins()
    const {svg,boxes}=ui.paint()

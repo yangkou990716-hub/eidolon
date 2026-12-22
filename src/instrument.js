@@ -95,7 +95,9 @@ export function bridges(s,p=poses(s),catalog=false){
  port('a','o',!s.roll&&!s.final)
  port('o','w',s.roll===1&&!s.final);port('w','c',s.roll===1)
  port('o','b',s.roll===2&&s.claw&&!s.final&&(!s.study||plate(s)===1)&&p.b.r===2)
- if(s.court==null||s.court===courts.length)port('b','v',s.roll===2&&s.claw)
+ // Until the descent is solved, neither shortcut belongs in the map catalog.
+ const direct=s.court==null||s.court===courts.length
+ if(direct)port('b','v',s.roll===2&&s.claw)
  courtPorts(s,port)
  port('v','n',!s.orbit&&!s.flip);port('n','l',s.orbit===3&&!s.flip)
  port('n','u',s.orbit===1&&s.flip&&!s.wheel)
@@ -118,7 +120,7 @@ export function bridges(s,p=poses(s),catalog=false){
  port('hub','l',s.link);port('hub','arc',s.link);port('arc','v',s.link)
  // Unlocked only after the long return route already connects both docks.
  if(s.link)port('v','l',!!s.duet,'duet')
- port('arc','b',s.link&&s.roll===2&&s.claw&&s.wheel===2&&!s.final)
+ if(direct)port('arc','b',s.link&&s.roll===2&&s.claw&&s.wheel===2&&!s.final)
  port('o','w',s.final);port('w','c',s.final,'stair');port('c','end',s.final)
  port('y','cup5',s.water===2);port('cup5','cup3')
  const aligned=s.v8===4&&s.v5===4&&s.v3===0

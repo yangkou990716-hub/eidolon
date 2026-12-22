@@ -12,6 +12,7 @@ const expected=[
  ['借石','右右左左右右右右右右右'],
  ['分星','右右右左左左右左右右右右右右'],
  ['疊落','右右轉左轉左右左左右轉左轉左右左左'],
+ ['雙芯','左左左左左左右左轉左左左轉左右右左轉左'],
 ]
 assert.equal(expected.length,courts.length)
 install()

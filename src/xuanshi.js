@@ -13,6 +13,8 @@ export const courts=[
   walls:[17,8,11,10,1],hint:'白石對菱，銅石對圓。'},
  {id:'well',title:'疊落',at:[24,0,-26],start:[1,9,19],target:[0,5,10],
   walls:[15,14,16],shutter:[21,13],hint:'兩石疊起來，誰在下面？'},
+ {id:'wick',title:'雙芯',at:[12,0,-26],start:[0,24,23],target:[2,13,17],
+  walls:[8,18,22,7],shutter:[6,12],arrow:[14,2],hint:'一顆留在閘後，另一顆穿過箭頭。'},
 ]
 export const arrows='↓→↑←'
 const delta=[5,1,-5,-1]

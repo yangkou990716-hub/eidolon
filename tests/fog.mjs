@@ -6,7 +6,7 @@ import {locate} from '../src/support.js'
 
 assert(basins.length>=8&&basins.length<=12)
 assert.deepEqual(basins[0].controls,{B:'f'})
-const signatures=new Map()
+const signatures=new Map(),endings=new Map(),shapes=new Map()
 let total=0,mixed=0
 for(const basin of basins){
  const {name,lanes,poses}=basin,graph=rules(basin)
@@ -53,6 +53,7 @@ for(const basin of basins){
    }
   }
  }
+ if(basin!==basins[0])assert(queue.length>=30,name+' 不足三十態')
  total+=queue.length
  const goals=queue.filter(n=>n.near.has('Z'))
  const canFinish=new Set(goals)
@@ -65,12 +66,20 @@ for(const basin of basins){
   assert(seq.startsWith('/bell'))
   assert(!signatures.has(seq),name+' 與 '+signatures.get(seq)+' 同形 '+seq)
   signatures.set(seq,name)
+  const verbs=seq.slice(1).split('/'),last=verbs.slice(-2).join('/')
+  const shape=verbs.map(v=>verbs.indexOf(v)).join(',')
+  for(const [seen,key] of [[endings,last],[shapes,shape]]){
+   assert(!seen.has(key)||seen.get(key)===name,name+' 與 '+seen.get(key)+' 重複 '+key)
+   seen.set(key,name)
+  }
+  for(let i=3;i<verbs.length;i++)assert(new Set(verbs.slice(i-3,i+1)).size>1)
  }
  if([...shortest].every(s=>/turn|flip/.test(s)))mixed++
 
  // Replay the real instrument.js result and count each undirected crossing.
  let s=start,at='S',seq='',longest=0
- const crossings=new Map(),labels=[]
+ const crossings=new Map(),labels=[],operated=new Set()
+ let changed=false
  for(const [id,k] of [...solution,['Z',null]]){
   const walk=path(bridges(s),at,id)
   assert(walk,name+' 無法走到 '+id)
@@ -82,12 +91,17 @@ for(const basin of basins){
   }
   if(k===null)break
   const action=options(s,id)[k]
+  const before=area(bridges(s),id),after=area(bridges(action.next),id)
+  if(seq&&labels.length<min-1&&[...before,...after].some(i=>before.has(i)!==after.has(i)))changed=true
+  operated.add(id)
   seq+='/'+action.kind
   labels.push(action.label)
   s=action.next
   at=id
  }
  assert(shortest.has(seq))
+ assert(operated.size>=2)
+ if(basin!==basins[0])assert(changed,name+' 中途未換路')
  assert(longest/4.56<=30)
  console.log(name+'（'+min+'）'+labels.join(' → '),'｜',queue.length,'個狀態，最長路段',longest,'公尺')
 }

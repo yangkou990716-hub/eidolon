@@ -32,11 +32,11 @@ export const basins=[
   S:[0,0],A:[0,1,'r'],B:[-1,1,'f'],C:[1,1,'f'],X:[-1,2],Y:[1,2],D:[0,2],Z:[0,3]
  },'SA ABr0 ACr1 BXf0 CYf1 ADf0 DZr3',{AD:'X',DZ:'Y'}),
  basin('倒弦',{
-  S:[0,0],A:[0,1,'f'],B:[-1,1,'r'],C:[-1,2],D:[0,2,'f'],E:[1,2],Z:[1,3]
- },'SA ABf1 BCr2 CD DEf0 EZ'),
+  S:[0,0],A:[0,1,'f'],B:[-1,1,'r'],C:[-1,2],D:[0,2,'f'],E:[1,2,'r'],Z:[1,3]
+ },'SA ABf1 BCr2 CDf1 DEf0 EZr3',{DE:'C',EZ:'B'}),
  basin('應曉',{
-  S:[0,0],A:[0,1,'r'],B:[-1,1,'f'],C:[0,2],D:[1,2,'r'],E:[1,3,'f'],L:[0,3],Z:[-1,3]
- },'SA ABr1 ACf1 CDr1 DEr3 ELf0 LZ')
+  S:[0,0],A:[0,1,'r'],B:[-1,1,'f'],C:[0,2],D:[1,2,'r'],Q:[1,1],E:[1,3,'f'],L:[0,3],Z:[-1,3]
+ },'SA ABr1 ACf1 AQr2 QDf1 CDr1 DEr3 ELf0 LZ',{DE:'B',LZ:'L'})
 ]
 
 export const start={r:0,f:0,heard:0}

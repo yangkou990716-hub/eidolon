@@ -1,6 +1,8 @@
 import assert from 'node:assert/strict'
 import {area,path,search} from '../src/instrument.js'
 import {aligned,basins,reached,remembered,rules,solve,start} from '../src/fog.js'
+import {FogWalk} from '../src/fogWalk.js'
+import {locate} from '../src/support.js'
 
 assert(basins.length>=8&&basins.length<=12)
 assert.deepEqual(basins[0].controls,{})
@@ -91,3 +93,62 @@ for(const basin of basins){
 }
 assert(mixed>=2)
 console.log('水聲庫',total,'個狀態全可解，最短操作序列兩兩不同形。')
+
+let longestWalk=0
+for(const hz of [12,30,60])for(const basin of basins){
+ const g=new FogWalk(basin)
+ for(const [id,k] of [...solve(basin).list,['Z',null]]){
+  g.step(12) // Even after waiting, every remembered route must support the body.
+  assert.equal(g.remaining,0)
+  const way=path(g.graph.bridges(g.s),g.at,id)
+  let elapsed=0
+  for(const next of way.slice(1)){
+   const p=basin.poses[next]
+   while(Math.hypot(p.x-g.pos.x,p.z-g.pos.z)>.001){
+    const dx=p.x-g.pos.x,dz=p.z-g.pos.z
+    const dt=Math.min(1/hz,Math.hypot(dx,dz)/4.56)
+    g.step(dt,dx*1000,dz*1000)
+    elapsed+=dt
+    assert(elapsed<30,basin.name+' 受阻 '+next)
+    assert(locate(g.floors,g.at,{...g.pos}))
+    if(!g.landed)assert.equal(g.actions.length,1)
+   }
+   assert.equal(g.at,next)
+  }
+  longestWalk=Math.max(elapsed,longestWalk)
+  if(k===null)break
+  const before=[g.s,g.at,g.pos],a=g.act(k)
+  assert(a)
+  if(k===0){
+   g.step(2.9)
+   const length=g.history.length
+   g.act(0)
+   assert.equal(g.history.length,length)
+   g.step(.2)
+   assert(g.remaining>0)
+  }
+  g.undo()
+  assert.deepEqual([g.s,g.at,g.pos],before)
+  assert.deepEqual(g.act(k),a)
+ }
+ assert(g.done)
+}
+const edge=new FogWalk(basins[1])
+for(let j=0;j<30;j++)edge.step(.1,0,-1)
+assert.equal(edge.at,'S') // Unknown span
+edge.act(0)
+for(let j=0;j<30;j++)edge.step(.1,0,-1)
+assert.equal(edge.at,'A') // Disconnected span
+assert(!edge.done)
+const bend=new FogWalk(basins[0])
+bend.act(0)
+for(let j=0;j<10;j++)bend.step(.1,0,-1)
+assert(!bend.landed)
+const standing=bend.pos
+bend.step(60)
+assert.deepEqual(bend.pos,standing)
+assert(locate(bend.floors,bend.at,{...standing}))
+for(let j=0;j<30;j++)bend.step(.1,0,-1)
+for(let j=0;j<30;j++)bend.step(.1,1,0)
+assert(bend.done)
+console.log('12、30、60 Hz 全部走通，決策間最長',longestWalk.toFixed(2),'秒')

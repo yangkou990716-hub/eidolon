@@ -389,7 +389,9 @@ function refresh(){
    if(currentCourt(g.s)?.id===id)effect.short=''
    if(id==='g')effect.short=a.blocked?'西渠還有水':i===0?'改水流 · 橋不動':'移水橋 · 水流不變'
    if(id==='n'&&a.blocked)effect.short='水斗不在底部'
-   b.title=a.blocked||'預計效果　'+effect.short
+   const predict=g.s.driver!=null&&!g.s.sluice&&z===1
+   if(predict)effect.short=''
+   b.title=a.blocked||(predict?(g.prefs.preview&&g.prefs.mode!==2?'長按預演':''):'預計效果　'+effect.short)
    b.setAttribute('aria-disabled',String(!!a.blocked))
    b.setAttribute('aria-label',a.label+'。'+b.title)
    readout.push({label:a.label,index:i,short:effect.short,blocked:a.blocked,key:acts.length===1?'E':['Q','E','F','V'][i]})

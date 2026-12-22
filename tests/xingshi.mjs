@@ -159,6 +159,8 @@ for(const [state,,id,index] of steps){
   ui.refresh()
   const {svg}=ui.paint()
   assert.match(svg,/data-focus="use"/)
+  assert(!svg.includes('斗落一格')&&!svg.includes('斗轉動</text>'))
+  for(const b of $('dock').children)assert(!b.title?.includes('預計效果'))
   assert.match(svg,id==='t'?/觸底|繃緊/:/水斗|船在/)
  }
  assert.deepEqual(before.s,state)

@@ -1,3 +1,4 @@
+import {isWedge} from './wedge-zone-rules.js'
 import {markFold,tickPartner,cancelPartner} from './partner.js'
 import {ground,locate,tread} from './support.js'
 import {preferences,intro,deltaOf,interpolate,tools,forecast} from './navigation.js'
@@ -181,7 +182,7 @@ export class Passage{
    return true
   }
   if(this.partner){markFold(this);return true}
-  let time=kind==='hinge'&&i==='o'&&!this.count?6.3:duration[kind]
+  let time=kind==='hinge'&&i==='o'&&!this.count?6.3:duration[kind]??(kind==='wedge-yoke'?3.8:1.4)
   if(i==='c'&&s.study&&next.claw&&!this.prefs.reduce)time=2.4
   if(i==='l'&&index===1)time=3.52
   // Shorten retries on this mechanism only. The first bridge, new
@@ -230,7 +231,7 @@ export class Passage{
    if(milestone(s)<milestone(this.s))this.progress()
    if(!this.manual&&this.aimExit&&this.prefs.mode!==2)this.faceTo(this.aimExit)
    const answer=this.replyToLamp()
-   this.save();sound.bell([392,293.66,329.63,246.94,440,523.25][zones[this.at]],0,.054)
+   this.save();sound.bell([392,293.66,329.63,246.94,440,523.25,329.63][zones[this.at]],0,.054)
    const change=forecast(s,this.at,a.index,a.access)
    this.result={...change,applied:true,started:this.time}
    if(a.kind==='duet')sound.bell(659.25,.15)
@@ -301,7 +302,7 @@ export class Passage{
   if(speed>.09){this.pending=null;this.route=[];auto=false;dir.normalize().applyAxisAngle(Y,this.cy).applyQuaternion(base)}
   else if(auto){
    let goal=pt(this.p[this.route[0]]);dir.copy(goal).sub(this.pos)
-   if(this.s.final)dir.y=0
+   if(this.s.final||isWedge(this.at)&&this.p[this.at].r===2)dir.y=0
    if(dir.length()<.012){this.pos.copy(goal);this.cross(this.route.shift());this.speed=0;return}
    speed=1;dir.normalize()
   }else speed=0
@@ -321,7 +322,7 @@ export class Passage{
   this.speed=mix(this.speed,speed,1-Math.exp(-dt*(speed>this.speed?9:16)))
   if(!speed)return
   let d=dt*(auto?5.1:4.56)*this.speed
-  if(auto){let gap=pt(this.p[this.route[0]]).sub(this.pos);if(this.s.final)gap.y=0;d=Math.min(d,gap.length())}
+  if(auto){let gap=pt(this.p[this.route[0]]).sub(this.pos);if(this.s.final||isWedge(this.at)&&this.p[this.at].r===2)gap.y=0;d=Math.min(d,gap.length())}
   let local=dir.clone().applyQuaternion(base.invert());this.face+=angle(this.face,Math.atan2(-local.x,-local.z))*(1-Math.exp(-dt*14))
   let r=this.locate(this.pos.clone().addScaledVector(dir,d))
   if(!r&&!auto)for(let [a,b] of this.edges){
@@ -380,7 +381,7 @@ export class Passage{
   let range=this.pos.distanceTo(pt(this.p[this.at]))
   let height=.121-.105*smooth((range-1.41)/1.28)
   if(['s','r','e','g','m','f','y','cup3','cup5'].includes(this.at))height+=.087
-  if(this.s.final)height=tread(this.ground[this.at],this.pos)??height
+  if(this.s.final||isWedge(this.at))height=tread(this.ground[this.at],this.pos)??height
   this.foot.copy(this.pos).addScaledVector(up,height)
   this.watch=Math.max(0,this.watch-dt)
   let dest=this.route.find(i=>i!==this.at)||this.watch>0&&this.aimExit
@@ -400,7 +401,7 @@ export class Passage{
   body.position.copy(this.foot);body.quaternion.copy(q).multiply(quat(Y,this.face))
   let look=this.destination?.clone().sub(this.pos).applyQuaternion(q.clone().invert())
   this.pilot.update(this.time,dt,this.speed,wind,this.odometer,look?clamp(angle(this.face,Math.atan2(-look.x,-look.z)),-1,1)*Math.min(1,this.watch):0)
-  let zone=this.phase>.12?5:this.s.link&&(zones[this.at]===0||['n','l'].includes(this.at))?4:zones[this.at]
+  let zone=this.phase>.12?5:isWedge(this.at)?1:this.s.link&&(zones[this.at]===0||['n','l'].includes(this.at))?4:zones[this.at]
   if(this.baseFog!=null)cam.userData.light[6]=this.baseFog
   exposure(cam,zone,dt)
   this.dusk=mix(this.dusk,this.live?scale[zone]+.14*(1-up.y):.16,1-Math.exp(-dt*1.2))

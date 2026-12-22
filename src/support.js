@@ -1,14 +1,15 @@
+import {wedgeRadii,isWedge} from './wedge-zone-rules.js'
 // Physics units are metres. Surface coordinates are independent of the camera.
 // Shrink walkable boundaries and expand obstacles by the traveller's body.
 const radius=.42, H=Math.PI/2
-export const pierRadius=id=>id==='o'?3.38:3.04
+export const pierRadius=id=>id==='o'?3.38:wedgeRadii[id]||3.04
 export const widthOf=kind=>kind==='stair'?4.33:kind==='aqua'?3.63:3.14
 export const steps=28
 export function profile(a,b,kind){
  const roll=a.r*H,co=Math.cos(roll),si=Math.sin(roll)
  const dx=(b.x-a.x)*co+(b.y-a.y)*si,dz=b.z-a.z
  const distance=Math.hypot(dx,dz),turn=a.id==='turn'||b.id==='turn'
- const inset=id=>id==='o'?6.98:turn?2.41:2.64
+ const inset=id=>isWedge(id)?Math.max(.9,pierRadius(id)-1.25):id==='o'?6.98:turn?2.41:2.64
  const start=inset(a.id),stop=inset(b.id)
  return {a,b,kind,co,si,dx:dx/distance,dz:dz/distance,distance,start,stop,
   length:distance-start-stop,width:widthOf(kind),yaw:Math.atan2(dx,dz),

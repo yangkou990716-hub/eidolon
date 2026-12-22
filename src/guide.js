@@ -1,3 +1,4 @@
+import {isWedge} from './wedge-zone-rules.js'
 // Read only the current puzzle state. Photos never determine progress or routes.
 import {flow,names,bridges,ready,vessels,capacities,options} from './instrument.js'
 const compass=['南','東','北','西'],bucket=['底部','取水口','最高點','空心軸']
@@ -113,6 +114,7 @@ export function outcome(s,id,a){
  const n=a.next
  if(!n)return {short:'條件未滿',note:a.blocked,links:[]}
  const result=(short,note,links=[])=>({short,note,links})
+ if(isWedge(id))return result(a.label,n.wedgeStage>s.wedgeStage?'承口扣住了。':a.label+'。')
  if(s.study){
   if(id==='hub'&&!s.link){
    const moved=pins.filter(([key])=>s[key]!==n[key])

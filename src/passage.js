@@ -52,6 +52,8 @@ export class Passage{
   this.pending=null;this.aimExit=null;this.watch=0;this.odometer=0;this.at=d.at;this.s=d.s;if(!this.s.final)this.won=false;this.count=d.count||0;this.anim=null;this.route=[];this.ending=0;this.done=false
   this.p=poses(this.s);this.edges=bridges(this.s);this.ground=ground(this.p,this.edges,this.city.nodes,this.s);this.pos=pt(this.p[this.at]);this.face=0;this.speed=0
   this.wide=0;this.survey=false;this.phase=this.s.final;this.focus.copy(this.pos);this.centre(true)
+  if(this.at==='bolt'&&this.s.shutter&&this.s.hook===2)this.faceRoom(1)
+  if(this.at==='lip'&&this.s.court===3){this.faceTo('rest');this.cy=this.yaw;this.cp=this.pitch;this.cz=this.zoom}
  }
  ringPair(pitch){
   sound.bell(pitch,.42,.072)
@@ -122,10 +124,18 @@ export class Passage{
   if(elapsed>(level===2?42:110)||this.mistakes>=(level===2?2:3)&&elapsed>9)this.offer=true
  }
  dismiss(){this.progress();this.cooldown=this.time+80}
+ // 交叉繞索把配重和房間一起帶走，兩者始終相連，不能等新橋事件才轉向。
+ faceRoom(t){
+  const start=this.anim?.sy??0
+  this.cy=this.yaw=start+angle(start,PI)*t
+  this.cp=this.pitch=mix(this.anim?.sp??.51,.77,t)
+ }
  faceTo(id){
   let target=pt(this.p[id]).sub(this.pos).applyQuaternion(this.frame().invert())
   if(Math.hypot(target.x,target.z)<.03){this.centre();return}
   this.yaw=Math.atan2(-target.x,-target.z);this.pitch=.48;this.zoom=cam.aspect<1?19:17
+  if(this.at==='lip'&&id==='rest'){this.pitch=.61;this.zoom=17}
+  if(this.at==='fork'&&id==='wing'){this.pitch=.61;this.zoom=17}
   this.survey=false;this.manual=false;this.watch=4;this.aimExit=id
  }
  centre(instant=false){
@@ -217,6 +227,8 @@ export class Passage{
   let u=a.fraction=clamp((a.age+=dt)/a.duration),final=a.kind==='final'
   let q=clamp((u-(a.duration===6.3?.23:.145))/(final?.636:.66))
   let f=a.ease=.49*smooth(q)+.51*q**3*(10-15*q+6*q*q)
+  if(a.kind==='swing'&&this.at==='bolt'&&!this.manual)
+   this.faceRoom(this.prefs.reduce?+(u>.8):smooth((u-.45)/.43))
   let p=interpolate(s,a,f,u)
   if(a.kind==='duet'&&u>=.32&&!a.chord){
    a.chord=true;sound.bell(329.63);sound.bell(493.88,.35)
@@ -237,8 +249,8 @@ export class Passage{
    this.aimExit=birth&&(birth[0]===this.at?birth[1]:birth[0]);this.watch=this.aimExit?4.1:0
    this.anim=null;this.count++;this.s=a.next;this.p=a.newp;this.edges=a.e1;this.ground=ground(this.p,this.edges,this.city.nodes,this.s);this.pos.copy(pt(this.p[this.at]))
    this.note('turn:'+JSON.stringify(this.s))
-   if(milestone(s)<milestone(this.s))this.progress()
    if(!this.s.small&&!this.manual&&this.aimExit&&this.prefs.mode!==2)this.faceTo(this.aimExit)
+   if(milestone(s)<milestone(this.s)||s.court!==this.s.court)this.progress()
    const answer=this.replyToLamp()
    this.save();sound.bell([392,293.66,329.63,246.94,440,523.25][zones[this.at]],0,.054)
    const change=forecast(s,this.at,a.index,a.access)
@@ -340,6 +352,12 @@ export class Passage{
    let lane=pt(this.p[j]).sub(pt(this.p[this.at])).normalize(),w=lane.dot(dir)
    if(Math.abs(w)>.38){r=this.locate(this.pos.clone().addScaledVector(lane,d*w));if(r)break}
   }
+  // 持續推向回程時，沿圓座邊緣滑回橋口，鬆手或反推就停止。
+  if(!r&&!auto&&this.at==='bolt'&&this.s.shutter&&this.s.hook===2&&dir.z>.48){
+   const aim=pt(this.p.room).sub(this.pos)
+   aim.z=Math.min(aim.z,1)
+   r=this.locate(this.pos.clone().addScaledVector(aim.normalize(),d))
+  }
   if(!r&&!auto&&this.at==='w'&&!this.s.final)r=this.corner(dir,d)
   if(r){
    this.odometer+=this.pos.distanceTo(r[0]);this.pos.copy(r[0]);this.cross(r[1])
@@ -425,6 +443,9 @@ export class Passage{
   this.city.workshop.partner(this)
   this.city.workshop.focus(this,cam,s,up)
   this.city.trim(s.small?body.position:revealFocus||this.foot,this.at,this.wide,this.time,a||s.small?null:this.destination,!!s.small||!this.live||this.intro>0||a?.kind==='final'||!!revealFocus||this.ending>0,!!revealFocus)
+  // At the upper notch, clear the sightline to the engraving rather than the return pier.
+  if(!a&&this.s.court===4&&this.s.tilt===2&&['fork','wing'].includes(this.at)&&range<3)
+   cam.userData.corridor.target.copy(pt(this.p[this.at])).add(v(-2,-3,-5))
  }
  camera(dt,q,up){
   let t=this.time,P=cam.aspect<1,a=this.anim

@@ -16,6 +16,7 @@ export function courtPanel({box,txt,ring,line,symbol,ink,cream,dim,gold,ice}){
    const a=x+7,d=y+7,p=j*cell
    svg+=line([a+p,d],[a+p,d+size],dim,.8,'',.52)+line([a,d+p],[a+size,d+p],dim,.8,'',.52)
   }
+  if(b.id==='wing'&&s.stop<5)for(const i of [1,11])svg+=square(i,ice)
   for(const i of b.walls)svg+=square(i,dim)
   if(b.shutter){
    svg+=square(b.shutter[s.stop],ice)+square(b.shutter[1-s.stop],ice,ink)

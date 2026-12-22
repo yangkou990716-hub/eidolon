@@ -237,6 +237,7 @@ export function focusCue(g,leg,near){
  const use=label=>({kind:'use',label})
  const block=label=>({kind:'blocked',label})
  if(near&&at==='o'&&s.study&&s.sun&&!s.final)return use('哪條導軌能扣住日銷？')
+ if(at==='bolt'&&s.shutter&&s.hook===2)return walk('沿金線走回雙穹室','room')
  if(near&&at==='hub'&&s.study&&!s.link)return use('三銷全落接橋　'+pinReading(s))
  if(!leg)return {kind:'journal',label:'任務、圖鑑與提示'}
  if(s.small&&modelAligned(s)){
@@ -345,6 +346,8 @@ export function localModel(g,mode=0,region=zones[g.at]){
  if(!s.small)shown.delete('pin')
  else if(mode===0){shown.clear();shown.add('room');shown.add('pin');known.add('pin')}
  for(let i=1;i<courts.length;i++)if(s.court==null||s.link||i<s.court-1)shown.delete(courts[i].id)
+ if(s.court!==4&&s.court!==5)shown.delete('wing')
+ if(s.court!==2&&s.court!==3)shown.delete('lip')
  if(!s.final&&mode!==2)shown.delete('end')
  const both=([a,b])=>shown.has(a)&&shown.has(b)
  return {shown,known,reach,links:edges.filter(both),gaps:all.filter(e=>both(e)&&!has(edges,...e)&&(known.has(e[0])||known.has(e[1]))),rel:rel.filter(both)}
@@ -364,7 +367,7 @@ export function interpolate(s,a,f,u){
  for(let k in a.delta)p[k]+=a.delta[k]*f
  const ease=x=>(x=Math.max(0,Math.min(1,x)),x*x*(3-2*x))
  if(s.court!=null&&f<1){
-  p.court=s.court
+  p.court=s.court;p.stop=s.stop
   if(Math.abs(a.delta.tilt)===3)p.tilt=s.tilt-Math.sign(a.delta.tilt)*f
  }
  if(a.kind==='final'){p.roll=2*ease((u-.28)/.5);p.final=ease((u-.1)/.57)}

@@ -1,3 +1,4 @@
+import {gardenStart,gardenCommands,gardenPorts,gardenPoses,inPool,shores} from './garden.js'
 import {courtStart,courts,courtPoses,courtPorts,courtCommands,courtKey,currentCourt} from './xuanshi.js'
 // World distances are metres. A surface has its own up vector Rz(r * pi/2) Y.
 // The horizontal bearing a is applied in this local frame, never to the sky.
@@ -17,13 +18,14 @@ export const modelLength=6,modelScale=.65/modelLength
 for(const {id,title} of courts.slice(1)){names[id]=title;zones[id]=0}
 names.wing='側閘臺';zones.wing=0
 names.lip='箭橋彼岸';zones.lip=0
+for(const [id,title] of Object.entries(shores)){names[id]=title;zones[id]=2}
 export const initial={roll:0,claw:0,orbit:0,flip:0,gear:1,wheel:1,water:0,lift:0,reverse:0,
  valve:1,slide:0,tank:0,garden:0,gate:0,siphon:0,house:0,inside:0,rail:0,hook:0,shutter:0,return:0,link:0,duet:0,sun:0,final:0,v8:8,v5:0,v3:0}
 // Legacy saves keep their original graph. These fields travel with every
 // new snapshot, including the undo stack, region marks and portable JSON.
 export const hubPins={pinLeft:0,pinMiddle:1,pinRight:0}
 export const workshop={...hubPins,study:1,channel:0,mirror:0,brace:0,small:0,latch:0,lens:0}
-export const journeyStart={...initial,...workshop,...courtStart()}
+export const journeyStart={...initial,...workshop,...courtStart(),...gardenStart()}
 export const plate=s=>s.roll===2?s.channel:-1
 // 水面左右對調，逆齒再反向。從倒影反推導軌也是同一種映射。
 export const reflectedSlot=(s,slot)=>s.reverse?slot:1-slot
@@ -85,6 +87,7 @@ export function poses(s){
  put('tower5',36,20+(s.v5-4)*1.72,-26,0,s.v5)
  put('tower3',48,20+s.v3*1.72,-26,0,s.v3)
  put('chime',60,20,-26)
+ gardenPoses(s,put)
  return p
 }
 // Explicit sockets avoid accidental bridges between nearby but unrelated storeys.
@@ -102,6 +105,7 @@ export function bridges(s,p=poses(s),catalog=false){
   if(mod(Math.round(a.r-b.r))||Math.abs((b.y-a.y)*cos(r)-(b.x-a.x)*sin(r))>.02&&kind!=='stair')throw Error(names[i]+'和'+names[j]+'的橋面沒有對齊。')
   arr.push([i,j,kind])
  }
+ if(inPool(s)){gardenPorts(s,port);return arr}
  port('a','o',!s.roll&&!s.final)
  port('o','w',s.roll===1&&!s.final);port('w','c',s.roll===1)
  port('o','b',s.roll===2&&s.claw&&!s.final&&(!s.study||plate(s)===1)&&p.b.r===2)
@@ -157,6 +161,8 @@ export function options(s,id,access=''){
  let out=[],F=flow(s)
  const cmd=(label,change,kind,blocked='',dir=1)=>out.push({label,kind,blocked,dir,next:blocked?null:{...s,...change}})
  if(s.final)return out
+ if(inPool(s)){gardenCommands(s,id,cmd);return out}
+ if(s.pool===0&&id==='s'&&s.lift===2&&!s.link)cmd('循水入庭',gardenStart(1),'switch')
  const board=currentCourt(s)
  if(board?.id===id)courtCommands(s,board,cmd)
  if(vessels.includes(id)&&s.water===2){
@@ -292,6 +298,8 @@ export const vessels=['y','cup5','cup3'],capacities=[8,5,3]
 export const sidePath=['cup5','cup3','tower8','tower5','tower3','chime']
 const ids=Object.keys(names),keys=Object.keys(initial).filter(k=>!k.startsWith('v')||k==='valve')
 export function code(s,reach){
+ // 潭內不改外界，僅有泉眼一處出入口。
+ if(inPool(s))return '潭'+[s.pool,s.rill,s.eddy,s.bud,s.under,s.bloom,ids.findIndex(id=>reach.has(id))].join('/')
  let n=0
  for(let k of keys)n=n*(['orbit','wheel','house','roll','rail','lift','hook','tank','water'].includes(k)?4:2)+s[k]
  const base=n*64+ids.findIndex(id=>reach.has(id))

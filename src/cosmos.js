@@ -1,3 +1,4 @@
+import {clearRoom} from './shuangqiongSight.js'
 import {bays,activeHall} from './shuangqiong.js'
 import {profile,widthOf,steps,pierRadius} from './support.js'
 import {doorway,drumPortals} from './portals.js'
@@ -710,12 +711,12 @@ export function build(){
  })
  let base=poses(initial),lastTime=0
  for(let [id,o] of Object.entries(nodes))o.traverse(m=>{if(m.isMesh)m.userData.landmark=true})
- const hiddenAtBolt=[]
+ const hiddenForeground=[]
  const headRay=new T.Raycaster(),targetPoint=v()
  headRay.layers.enableAll()
  function apply(s,t,id,anim,phase,display,dt){
- for(const m of hiddenAtBolt)m.visible=true
- hiddenAtBolt.length=0
+ for(const m of hiddenForeground)m.visible=true
+ hiddenForeground.length=0
  
  let p=poses(s),u=anim?.fraction??0,f=anim?.ease??0
  for(let [key,g] of Object.entries(nodes)){
@@ -855,6 +856,7 @@ export function build(){
    cam.getWorldDirection(dir)
    eye.addScaledVector(dir,Math.min(pull,Math.max(0,depth-6.1)));cam.updateMatrixWorld()
   }
+  if(id==='room'&&!steady&&!workshop.halls.outer.visible)clearRoom(root,foot,workshop.model,hiddenForeground)
   // 沿配重外緣轉向時，前景梁可能正好夾在鏡頭與肩線之間。
   // 只暫隱真正截住視線的構件，下一幀套用機關狀態前先還原。
   if(id==='bolt'&&wayHome.visible){
@@ -871,7 +873,7 @@ export function build(){
     headRay.set(eye,dir.copy(targetPoint).sub(eye).normalize())
     for(const {object} of headRay.intersectObjects(blockers,false)){
      if(!object.visible)continue
-     hiddenAtBolt.push(object)
+     hiddenForeground.push(object)
      object.visible=false
     }
    }

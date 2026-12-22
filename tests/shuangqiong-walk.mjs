@@ -145,3 +145,38 @@ for(const s of [entry,{...first,small:1},{...first,house:0,inside:0,hook:0}]){
  g.resetTo({at:'room',s});g.step(.05)
  for(const m of [rope.key,rope.shoe,rope.slider,rope.track])assert(!m.visible)
 }
+
+// #39 從天窗貼著負 Z 側進屋，回望天窗。門框本來有淡出旗標，
+// 仍然會蓋住整個人，所以直接測鏡頭到身體，不以旗標判定。
+const arrival={...first,house:0,inside:0,hook:0}
+const viewRay=new T.Raycaster()
+viewRay.layers.enableAll()
+let sightlines=0
+for(const size of [[390,844],[844,390],[1366,768]]){
+ resize(...size)
+ g.resetTo({at:'room',s:arrival});g.intro=0;g.manual=true
+ for(const [x,z,yaw,pitch] of [
+  ...[4.5,4,3.5,3,2].map(x=>[x,-1.08,-1.57,.32]),
+  [2.5,0,-1.57,.51],[1.35,-1.66,-2.16,.32],[-1.6,-1.4,2.62,.32],[0,0,1.57,.51]
+ ]){
+  g.pos.copy(center('room')).add(v(x,0,z))
+  g.cy=g.yaw=yaw;g.cp=g.pitch=pitch
+  for(let i=0;i<4;i++)g.step(.05)
+  assert.ok(g.locate(g.pos.clone()))
+  assert.ok(g.city.nodes.room.children[0].visible)
+  assert.ok(g.city.links.get('door-room-span').visible)
+  const visible=[]
+  g.city.root.traverseVisible(m=>{if(m.isMesh)visible.push(m)})
+  for(const [dx,h] of [[0,.42],[-.34,1.09],[.34,1.09],[0,1.23],[0,1.74]]){
+   const target=v(dx,0,0).applyQuaternion(cam.quaternion).add(g.foot).addScaledVector(cam.up,h)
+   viewRay.far=target.distanceTo(cam.position)-.03
+   viewRay.set(cam.position,target.sub(cam.position).normalize())
+   const block=viewRay.intersectObjects(visible,false)[0]
+   assert.ok(!block,'雙穹室遮擋 '+[...size,x,z,yaw,pitch,dx,h,block?.point.toArray()])
+   sightlines++
+  }
+ }
+ g.cy=g.yaw=0;g.cp=g.pitch=.51;g.step(.05)
+ assert.ok(g.city.workshop.model.visible&&g.city.nodes.room.children[1].visible)
+}
+console.log('雙穹室視線',sightlines)

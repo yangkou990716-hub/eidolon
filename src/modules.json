@@ -30,6 +30,7 @@
   "./shuangqiongScene.js",
   "./shuangqiongRope.js",
   "./workshop.js",
+  "./shuangqiongSight.js",
   "./cosmos.js",
   "./migration.js",
   "./sighting.js",

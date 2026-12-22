@@ -102,7 +102,9 @@ export function dial(g,W,H,mobile,status,caption,actions,labels,press,margin=[0,
  let o='<svg xmlns="http://www.w3.org/2000/svg" width="'+W+'" height="'+H+'" viewBox="0 0 '+W+' '+H+'"><defs><linearGradient id="haze" x1="0" y1="0" x2="0" y2="1"><stop stop-color="#041321" stop-opacity=".92"/><stop offset=".64" stop-color="#061522" stop-opacity=".57"/><stop offset="1" stop-color="#08131e" stop-opacity="0"/></linearGradient></defs>'
  const top=put(vec(g.pos,...v(0,2.18,0).applyQuaternion(g.frame()).toArray()))
  const avoid=clamp(Math.hypot(top[0]-V[0],top[1]-V[1]),22,H*.25)
- o+='<defs><mask id="traveller"><rect width="100%" height="100%" fill="#fff"/><ellipse cx="'+V[0]+'" cy="'+(V[1]-avoid*.5)+'" rx="'+(avoid*.43)+'" ry="'+(avoid*.71)+'" fill="black"/></mask></defs><g mask="url(#traveller)">'
+ // A lone vertical gap in the opening has a zero-width bounding box.
+ const bounds=lesson?' maskUnits="userSpaceOnUse" x="0" y="0" width="'+W+'" height="'+H+'"':''
+ o+='<defs><mask id="traveller"'+bounds+'><rect width="100%" height="100%" fill="#fff"/><ellipse cx="'+V[0]+'" cy="'+(V[1]-avoid*.5)+'" rx="'+(avoid*.43)+'" ry="'+(avoid*.71)+'" fill="black"/></mask></defs><g mask="url(#traveller)">'
  const exits=g.edges.filter(([a,b])=>a===at||b===at)
  if(!g.anim&&!g.ending){
   if(g.survey&&!pr&&!watch){

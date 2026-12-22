@@ -1,3 +1,5 @@
+import {activeHall} from './shuangqiong.js'
+import {hallTitle,reading} from './shuangqiongView.js'
 import {box,txt,line,ring,symbol,head,ice,gold,cream,ink,dim} from './chart.js'
 import {gardenWater} from './instrument.js'
 import {weight} from './workshop.js'
@@ -8,6 +10,10 @@ export function readout(s,id,x,y,w,observatory,preview=false,moving=false){
  let b=box(x,y,w,58,9,ink,.94,gold,.43)
  const print=(title,detail)=>b+txt(x+83,y+22,title,14,cream,'start')+
   txt(x+83,y+43,detail,Math.min(13,(w-91)/detail.length),ice,'start')
+ if(activeHall(s)){
+  b+=ring(x+35,y+29,20,gold,1.5)+txt(x+35,y+34,(s.hall+1)+' / 8',13,ice)
+  return print(hallTitle(s),reading(s))
+ }
  if(id==='o'&&s.claw&&(s.sun||!s.link)){
   const p=weight(s.roll,s.channel)
   for(let j=0;j<2;j++){

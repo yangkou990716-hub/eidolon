@@ -1,3 +1,4 @@
+import {activeHall} from './shuangqiong.js'
 import {modelScale,zones,names,regions,options,area,path,demands,sidePath} from './instrument.js'
 import {goal,directions,tools,relationships,upName,intro,localModel,compactHUD,atLanding,focusCue,skylightReason,narrowHUD} from './navigation.js'
 import {txt,ring,box,line,poly,symbol,card,head,face,vec,ribbon,pt,ice,gold,cream,amber,ink,dim,glyph} from './chart.js'
@@ -306,7 +307,7 @@ export function dial(g,W,H,mobile,status,caption,actions,labels,press,margin=[0,
   }
   if(instrument){
    o+=instrument
-   if(at==='room'&&!g.s.small&&!g.route.length&&!g.pending&&!pr)
+   if(at==='room'&&!activeHall(g.s)&&!g.s.small&&!g.route.length&&!g.pending&&!pr)
     safe('wheelPad',left,y+(low?99:106),50,58)
   }else if(showWheels){
    const top=cy+h+5+(align?48:0),width=min(326,right-left)

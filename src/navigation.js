@@ -1,3 +1,5 @@
+import {bays,activeHall,layout} from './shuangqiong.js'
+import {hallTitle,reading,hintHall,hallCue} from './shuangqiongView.js'
 // 所有通路判斷來自同一份插槽定義。catalog 只用來找斷點，絕不交給碰撞或自動行走。
 import {gardenWater,modelAligned,initial,names,zones,regions,options,poses,bridges,path,area,mod,milestone,clues,ready,flow,demands,nextStep,search,vessels,measure} from './instrument.js'
 import {manual,lesson,outcome,wheelClue,purpose,pinReading} from './guide.js'
@@ -33,6 +35,7 @@ function dockCue(s,at){
 export function goal(g){
  const {s,at}=g
  let make=(id,title,note='',stage=0)=>({id,title,note,stage,region:regions[s.final?5:zones[id]]})
+ if(activeHall(s))return make(at,hallTitle(s),reading(s))
  if(s.final)return make('end',g.won?'日心已亮':'沿天階走到日心')
  if(s.study&&s.sun)return make('o','讓配重扣住日銷','水中左右相反，逆齒會再反一次。')
  if(s.sun)return make('o','到初始鉸橋按「轉動初日」')
@@ -93,6 +96,7 @@ export function observation(s){
 }
 export function hints(g){
  let {s,at}=g,ob=goal(g),step
+ if(activeHall(s))return hintHall(s,at)
  if(s.final)return {id:'end',lines:['最後的光在長橋上方。','橋升起後，側廊已經成為天階。','前往日心。','沿著天階走到盡頭。']}
  // The rehearsal ends at the far dock, even if the main puzzle now
  // recommends operating a different mechanism. This is a walking hint.
@@ -222,6 +226,7 @@ export function focusCue(g,leg,near){
  const walk=(label,target=leg?.target)=>({kind:'walk',label,target})
  const use=label=>({kind:'use',label})
  const block=label=>({kind:'blocked',label})
+ if(activeHall(s))return hallCue(g,leg,near)
  if(near&&at==='hub'&&s.study&&!s.link)return use('三銷全落接橋　'+pinReading(s))
  if(!leg)return {kind:'journal',label:'任務、圖鑑與提示'}
  if(s.small&&modelAligned(s)){
@@ -325,7 +330,12 @@ export function localModel(g,mode=0,region=zones[g.at]){
   for(let [a,b] of edges)if(zones[a]===region||zones[b]===region){shown.add(a);shown.add(b)}
  }else if(mode===2)for(let i of ids)shown.add(i)
  else {shown.add(at);for(let [a,b] of rel){shown.add(a);shown.add(b)}}
- if(!s.small)shown.delete('pin')
+ for(const id in bays)shown.delete(id)
+ if(activeHall(s)){
+  if(mode===0)shown.clear()
+  shown.delete('pin')
+  for(const id of Object.keys(layout(s).points)){shown.add(id);known.add(id)}
+ }else if(!s.small)shown.delete('pin')
  else if(mode===0){shown.clear();shown.add('room');shown.add('pin');known.add('pin')}
  if(!s.final&&mode!==2)shown.delete('end')
  const both=([a,b])=>shown.has(a)&&shown.has(b)
@@ -354,7 +364,7 @@ export function forecast(s,id,index,access){
  const a=options(s,id,access)[index]
  if(!a?.next)return {blocked:a?.blocked||'這裡沒有機關。'}
  const old=poses(s),p=poses(a.next),edges=bridges(a.next,p),prev=bridges(s,old),delta=deltaOf(s,a.next)
- const moving=ids.filter(i=>(i!=='pin'||s.small)&&['x','y','z','a','r'].some(k=>p[i][k]!==old[i][k]))
+ const moving=ids.filter(i=>(!bays[i]||activeHall(s)||activeHall(a.next))&&(i!=='pin'||s.small)&&['x','y','z','a','r'].some(k=>p[i][k]!==old[i][k]))
  const removed=prev.filter(e=>!has(edges,...e)),added=edges.filter(e=>!has(prev,...e))
  const effect=outcome(s,id,a)
  const affected=[...new Set([id,...moving,...effect.links.flat(),...removed.flatMap(e=>e.slice(0,2)),...added.flatMap(e=>e.slice(0,2))])]

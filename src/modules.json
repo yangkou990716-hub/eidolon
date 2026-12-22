@@ -17,6 +17,7 @@
   "./shuangqiong.js",
   "./instrument.js",
   "./signals.js",
+  "./shuangqiongView.js",
   "./guide.js",
   "./alignment.js",
   "./navigation.js",

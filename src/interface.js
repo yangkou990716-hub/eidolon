@@ -1,4 +1,4 @@
-import {activeHall,hallFields} from './shuangqiong.js'
+import {activeHall,hallFields,bays} from './shuangqiong.js'
 import {runFrames} from './frame.js'
 import {canRecord,recordPartner,playPartner,cancelPartner,partnerText} from './partner.js'
 import {mapState,mapView,chartAction,chartClick,glyph} from './chart.js'
@@ -454,7 +454,7 @@ function pins(){
  let order=Object.keys(names).sort((a,b)=>Number(reach.has(b))-Number(reach.has(a)))
  for(let id of order){
   let tag=tags[id];tag.hidden=true
-  if(g.s.small||id==='pin')continue
+  if(g.s.small||id==='pin'||bays[id]&&!reach.has(id))continue
   if(simple||g.anim||g.ending||g.route.length||g.sight)continue
   if(!all&&(!open.includes(id)||g.speed>.35&&g.at!=='w'))continue
   if(!all&&intro(g)&&g.s.roll===1&&g.s.claw&&(id==='c'||g.at==='o'))continue
@@ -729,7 +729,7 @@ canvas.onpointerup=e=>{
  if(g.sight?.drag?.id===e.pointerId){g.sight.held=false;g.sight.drag=null;return}
  if(tap?.id!==e.pointerId||tap.len>=7||paused)return
  // A tabletop tap uses exactly the same power, rope and end stops as Q.
- if(g.at==='room'&&g.s.study&&!g.s.small&&!g.anim&&!g.pending&&!g.observe&&!g.survey&&
+ if(g.at==='room'&&g.s.study&&!activeHall(g.s)&&!g.s.small&&!g.anim&&!g.pending&&!g.observe&&!g.survey&&
     !g.route.length&&atLanding(g)){
   const ray=new T.Raycaster()
   ray.setFromCamera({x:e.clientX*2/innerWidth-1,y:1-e.clientY*2/innerHeight},cam)

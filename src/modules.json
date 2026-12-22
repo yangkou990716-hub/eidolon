@@ -25,6 +25,7 @@
   "./wedgeGuide.js",
   "./guide.js",
   "./alignment.js",
+  "./wedgeHints.js",
   "./navigation.js",
   "./chart.js",
   "./portals.js",

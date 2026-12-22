@@ -1,3 +1,6 @@
+import {isWedge} from './wedge-zone-rules.js'
+import {wedgeHint} from './wedgeHints.js'
+import {wedgeRead} from './wedgeGuide.js'
 // 所有通路判斷來自同一份插槽定義。catalog 只用來找斷點，絕不交給碰撞或自動行走。
 import {gardenWater,initial,names,zones,regions,options,poses,bridges,path,area,mod,milestone,clues,ready,flow,demands,nextStep,search,vessels,measure} from './instrument.js'
 import {manual,lesson,outcome,wheelClue,purpose,pinReading} from './guide.js'
@@ -33,6 +36,10 @@ function dockCue(s,at){
 export function goal(g){
  const {s,at}=g
  let make=(id,title,note='',stage=0)=>({id,title,note,stage,region:regions[s.final?5:zones[id]]})
+ if(isWedge(at)){
+  const h=wedgeHint(s,at)
+  return make(h.id,h.title,wedgeRead(s,at))
+ }
  if(s.final)return make('end',g.won?'日心已亮':'沿天階走到日心')
  if(s.study&&s.sun)return make('o','讓配重扣住日銷','水中左右相反，逆齒會再反一次。')
  if(s.sun)return make('o','到初始鉸橋按「轉動初日」')
@@ -89,6 +96,7 @@ export function observation(s){
 }
 export function hints(g){
  let {s,at}=g,ob=goal(g),step
+ if(isWedge(at))return wedgeHint(s,at)
  if(s.final)return {id:'end',lines:['最後的光在長橋上方。','橋升起後，側廊已經成為天階。','前往日心。','沿著天階走到盡頭。']}
  // The rehearsal ends at the far dock, even if the main puzzle now
  // recommends operating a different mechanism. This is a walking hint.
@@ -226,6 +234,7 @@ export function focusCue(g,leg,near){
   const landing=heading?leg.next:at
   return walk('走到'+names[landing],landing)
  }
+ if(isWedge(at))return leg.next?walk(leg.cue):use(wedgeRead(s,at))
  if(at==='door'){
   const gap=skylightReason(s,'door','room')||skylightReason(s,'i','door')
   if(gap)return block(gap)
@@ -259,6 +268,7 @@ export function focusCue(g,leg,near){
 }
 function obstacle(g,a,b){
  const {s,p}=g,edge=[a,b].sort().join('/')
+ if(isWedge(a)||isWedge(b))return wedgeRead(s,isWedge(a)?a:b)
  if(s.study&&edge==='b/o'&&s.claw&&!s.channel)return '倒庭壓板沒有配重'
  if(s.study&&edge==='i/k'&&!s.brace)return '水下支架未托起橋面'
  if(s.study&&edge==='out/room'&&!s.latch)return '東窗的模型卡榫還沒鬆開'

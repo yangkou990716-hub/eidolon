@@ -1,8 +1,8 @@
 import assert from 'node:assert/strict'
-import {install,load,ready,$} from './runtime.mjs'
-import {journeyStart,search,bridges,path,options} from '../src/instrument.js'
-import {courtStart,courts,courtFields} from '../src/xuanshi.js'
-import {forecast} from '../src/navigation.js'
+import {install,load,ready,$,resize} from './runtime.mjs'
+import {journeyStart,initial,workshop,search,bridges,path,options} from '../src/instrument.js'
+import {courts,courtFields} from '../src/xuanshi.js'
+import {forecast,hints} from '../src/navigation.js'
 import {normalize} from '../src/migration.js'
 
 const expected=[
@@ -34,21 +34,79 @@ function reload(){
  assert.deepEqual(g.snapshot(),before)
  assert.deepEqual(g.edges,bridges(before.s))
 }
-let s={...journeyStart,...courtStart(),roll:2,claw:1,channel:1},at='b'
-const lengths=new Set()
+// Measure continuous walking, including intermediate piers, at 30 Hz.
+// Count each direction together so two traversals are one round trip.
+let longest=0,total=0
+const visits=new Map(),shapes=new Set()
+function walk(to){
+ const via=path(g.edges,g.at,to)
+ assert(via,'missing span to '+to)
+ for(let i=1;i<via.length;i++){
+  const edge=[via[i-1],via[i]].sort().join('/')
+  visits.set(edge,(visits.get(edge)||0)+1)
+ }
+ g.route=via.slice(1)
+ let frames=0
+ while(g.route.length){
+  assert(++frames<=900,'over 30 seconds to '+to)
+  g.step(1/30)
+  assert(g.locate(g.pos.clone()))
+ }
+ assert.equal(g.at,to)
+ longest=Math.max(longest,frames);total+=frames
+}
+function distinct(list){
+ let s=g.s
+ const shape=list.map(([id,k])=>{
+  const a=options(s,id)[k]
+  s=a.next
+  return a.kind+'/'+a.dir
+ }).join(',')
+ assert(!shapes.has(shape),shape)
+ shapes.add(shape)
+}
+const boarding=(_,area)=>area.has('n')
+assert.equal(search({...initial,...workshop},'a',boarding).list.length,4)
+assert.equal(search(journeyStart,'a',boarding).list.length,88)
+for(const [goal,expected] of [[u=>u.claw,[['o',1],['c',0]]],[(_,area)=>area.has('b'),[['o',2],['o',1]]]]){
+ const {list}=search(g.s,g.at,goal)
+ assert.deepEqual(list,expected)
+ distinct(list)
+ for(const [id,k] of list){
+  walk(id)
+  const old=structuredClone(g.snapshot())
+  play(k);reload();g.undo()
+  assert.deepEqual(g.snapshot(),old)
+  play(k)
+ }
+}
+let s=g.s
 for(const [i,[title,word]] of expected.entries()){
  const {id}=courts[i]
  assert.equal(courts[i].title,title)
- assert(path(bridges(s),at,id),'missing span to '+title)
+ walk(id)
  const {list}=search(s,id,u=>u.court>i)
  assert(list,title)
  assert.equal(list.map(([j,k])=>j===id?'左右轉'[k]:'?').join(''),word)
- assert(!lengths.has(list.length));lengths.add(list.length)
- g.resetTo({s,at:id,count:4+g.count})
+ distinct(list)
  for(const [j,[,k]] of list.entries()){
   const snapshot=structuredClone(g.snapshot())
   const preview=forecast(s,id,k)
   assert.deepEqual(g.snapshot(),snapshot)
+  assert.equal(hints(g).index,k)
+  if(!j)for(const [w,h] of [[390,844],[844,390],[320,568],[568,320]]){
+   resize(w,h);ui.refresh();ui.pins()
+   const {svg,boxes}=ui.paint()
+   assert.match(svg,/data-court=/)
+   assert(!/undefined|NaN/.test(svg))
+   for(const [key,x,y,a,b] of boxes)if(key.startsWith('act')){
+    assert(x>=0&&y>=0&&a>=44&&b>=44&&x+a<=w+1&&y+b<=h+1,key)
+   }
+   ui.openMap(0,null,preview)
+   assert.match($('paper').innerHTML,/data-court=/)
+   ui.closeMap()
+   assert.deepEqual(g.snapshot(),snapshot)
+  }
   play(k)
   s=options(s,id)[k].next
   assert.deepEqual(g.s,s)
@@ -69,6 +127,11 @@ for(const [i,[title,word]] of expected.entries()){
   assert.deepEqual(g.s,s)
  }
  assert.equal(s.court,i+1)
- at=id
  console.log(title,list.length,word)
 }
+walk('n')
+assert.equal(g.count,88)
+assert.equal(shapes.size,9)
+const most=Math.max(...visits.values())
+assert(most<=2)
+console.log({longest:longest/30,walking:total/30,most,shapes:shapes.size})

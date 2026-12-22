@@ -1,23 +1,29 @@
 // The tower stops at the middle landing. Each mechanical latch stays put
 // while the traveller crosses it. Old journeys have no star drive.
 export const starStart={
- driver:0,ring:0,ratio:2,hoist:0,beam:0,clutch:0,arm:0,pawl:0,
+ outer:0,pin:0,camber:0,ballast:0,feed:0,nut:0,driver:0,ring:0,ratio:2,hoist:0,beam:0,clutch:0,arm:0,pawl:0,
  load:0,drop:0,drum:0,sluice:0,height:0,notch:0,pitch:2
 }
 export const stations={
  rim:'雙索臺',jack:'吊橋',saddle:'旋臂',spoke:'棘爪岸',cistern:'水衡井',
- pan:'青銅斗',back:'回齒廊',iris:'缺月盤'
+ weir:'轉水口',thread:'螺母座',pan:'青銅斗',back:'回齒廊',iris:'缺月盤'
 }
 const H=Math.PI/2
 const fields=Object.keys(starStart)
 // Once the notch latches, gear ratios no longer affect any transition.
-export const starKey=s=>s.driver==null?'':s.height===8&&s.notch===2?'/open':'/'+fields.map(k=>s[k]).join('')
+const drives=[[],['outer','driver','ring','ratio'],['hoist','beam','clutch','pin'],
+ ['arm','pawl','camber'],['load','ballast','drop'],['drum','feed'],['height','notch','pitch','nut'],[]]
+export function starKey(s){
+ if(s.driver==null)return ''
+ const k=stage(s)
+ return s.height===8&&s.notch===2?'/open':'/'+k+drives[k].map(key=>s[key]).join('')
+}
 export function stage(s){
  if(s.driver==null||s.lift!==1)return 0
- if(s.driver!==5||s.ring!==0)return 1
- if(s.hoist!==2||s.beam!==1)return 2
- if(s.arm!==2)return 3
- if(s.drop!==3)return 4
+ if(!s.outer||s.driver!==4||s.ring!==6)return 1
+ if(s.hoist!==2||s.beam!==1||s.pin!==2)return 2
+ if(s.arm!==2||s.camber!==2||!s.pawl)return 3
+ if(s.drop!==5)return 4
  if(!s.sluice)return 5
  return s.height===8&&s.notch===2?7:6
 }
@@ -28,20 +34,24 @@ export function starPoses(s,put){
  put('saddle',49+9*Math.sin(a),10,-83+9*Math.cos(a),0,q.arm)
  put('spoke',70,10,-83)
  put('cistern',49,10,-104)
- put('pan',37,10-10*q.drop/3,-104)
+ put('pan',37,10-2*q.drop,-104)
  put('back',24,0,-104,0,q.drum*4/5)
+ put('weir',13,0,-109)
+ put('thread',44,5,-88)
  put('iris',32,1.25*q.height,-88,0,q.notch)
 }
 export function starPorts(s,port){
  const k=stage(s)
  if(!k)return
- port('d','rim',k>=2)
+ port('d','rim',s.driver===2||s.outer)
  port('rim','jack',s.hoist===2)
  port('jack','saddle',k>=3&&!s.arm)
  port('saddle','spoke',s.arm===1)
  port('saddle','cistern',k>=4)
- port('cistern','pan',!s.drop)
+ port('cistern','pan',s.load>0&&!s.drop)
  port('pan','back',k>=5)
+ port('back','weir',k>=5&&(s.drum===2||s.feed))
+ port('iris','thread',s.height===4)
  port('back','iris',k>=6&&!s.height)
  port('iris','d',k===7)
 }
@@ -59,10 +69,16 @@ export function starCommands(s,id,cmd){
   cmd('上升',{},'screw','缺月盤還沒接回逆齒廊。')
   return true
  }
- if(k===1&&id==='d'){
+ if(k===1&&id==='d'&&!s.outer){
+  for(const d of [1,-1])cmd(d>0?'順轉內盤':'逆轉內盤',
+   {driver:(s.driver+d+8)%8,ring:(s.ring+2*d+8)%8},'wheel','',d)
+ }
+ if(k===1&&id==='rim'&&!s.outer)cmd('切換大小齒',{outer:1,ratio:1},'switch')
+ if(k===1&&id==='rim'&&s.outer){
   cmd('轉星盤',{driver:(s.driver+1)%8,ring:(s.ring+s.ratio)%8},'wheel')
   cmd('切換大小齒',{ratio:3-s.ratio},'switch')
  }
+ if(k===2&&id==='jack')cmd('轉橋銷',{pin:(s.pin+1)%4},'wheel')
  if(k===2&&id==='rim'){
   for(const dir of [1,-1]){
    const hoist=s.hoist+(s.clutch===0?0:dir),beam=s.beam+(s.clutch===2?0:dir)
@@ -74,8 +90,9 @@ export function starCommands(s,id,cmd){
  if(k===3&&id==='saddle'){
   // The east pawl reverses the one-way escapement. Without it the
   // arm meets a hard stop just short of the north landing.
-  const dir=s.pawl?-1:1
+  const dir=s.pawl?-(1+s.camber%2):1
   cmd('轉旋臂',{arm:(s.arm+dir+4)%4},'orbit',!s.pawl&&s.arm===1?'棘爪抵住輪齒。外岸有扳柄。':'',dir)
+  cmd('轉偏心輪',{camber:(s.camber+1)%7},'wheel')
  }
  if(k===3&&id==='spoke')cmd('翻棘爪',{pawl:1-s.pawl},'switch')
  if(k===4&&id==='cistern'){
@@ -83,18 +100,24 @@ export function starCommands(s,id,cmd){
   cmd('轉洩水閥',{load:s.load-1},'leaf',s.load?'':'斗裡沒有水。',-1)
  }
  if(k===4&&id==='pan'){
-  cmd('轉煞柄',{drop:s.drop?0:s.load},'lift',s.load?'':'空斗壓不動吊索。',s.drop?-1:1)
+  if(!s.drop)cmd('轉砝碼',{ballast:(s.ballast+1)%4},'wheel')
+  cmd('轉煞柄',{drop:s.drop?0:s.load+s.ballast},'lift',s.load?'':'空斗壓不動吊索。',s.drop?-1:1)
  }
- if(k===5&&id==='back'){
+ if(k===5&&id==='weir'&&!s.feed)cmd('翻逆齒',{reverse:1,feed:1},'switch')
+ if(k===5&&(id==='back'&&!s.feed||id==='weir'&&s.feed)){
   const drum=(s.drum+1)%5,wheel=(s.wheel+(s.reverse?3:2))%4
-  cmd('轉回水盤',{drum,wheel,sluice:+(drum===2&&wheel===3)},'wheel')
-  cmd('翻逆齒',{reverse:1-s.reverse},'switch')
+  cmd('轉回水盤',{drum,wheel,sluice:+(s.feed&&drum===4&&wheel===3)},'wheel')
+  if(s.feed){
+   cmd('翻逆齒',{reverse:1-s.reverse},'switch')
+   cmd('轉水口',{drum,sluice:+(drum===4&&s.wheel===3)},'slide')
+  }
  }
+ if(k===6&&id==='thread')cmd('翻螺母',{nut:1-s.nut},'switch')
  if(k===6&&id==='iris'){
   for(const dir of [1,-1]){
    const height=s.height+s.pitch*dir,notch=(s.notch+dir+4)%4
    cmd(dir>0?'順轉螺桿':'逆轉螺桿',{height,notch},'screw',
-    height<0||height>8?'螺桿已到盡頭。換向或改螺距。':'',dir)
+    height>4&&!s.nut?'中層螺母還扣著。':height<0||height>8?'螺桿已到盡頭。換向或改螺距。':'',dir)
   }
   cmd('切換螺距',{pitch:5-s.pitch},'switch')
  }

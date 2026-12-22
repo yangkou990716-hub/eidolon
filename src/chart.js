@@ -319,12 +319,46 @@ export function mapView(g,state,W,H,safe=[0,0,0,0]){
  if(mobile&&note.length>cap)body+=txt(left+14,noteY+73,clip(note.slice(cap),cap),14,cream,'start')
  if(act)btn(act,desc,right-102,noteY+(bottom-noteY-44)/2,94,44,false,true)
  s.buttons=buttonList;s.points=points;s.labels=hit;s.known=m.known
+ // Give crowded or occluded dots a second, full-size target. Keep labels
+ // outside the tools, and reserve already-clear dots before placing them.
+ if(mode===0&&!preview){
+  const open=[],busy=[...hit,...buttonList.map(([id,x,y,w,h])=>[id,x+w/2,y+h/2,w/2,h/2])]
+  for(const [id,x,y,known] of ordered){
+   if(hit.some(a=>a[0]===id)||x<0||x>W)continue
+   const clear=x>=22&&x<=W-22&&y>=22&&y<=H-22&&
+    !busy.some(([,u,v,w,h])=>abs(x-u)<w+22&&abs(y-v)<h+22)&&
+    !points.some(([k,u,v])=>k!==id&&abs(x-u)<44&&abs(y-v)<44)
+   if(clear)busy.push([id,x,y,22,22])
+   else open.push([id,x,y,known])
+  }
+  for(const [id,x,y,known] of open){
+   const text=known?names[id]:'未踏足',w=Math.max(26,text.length*7+9)
+   let best,score=Infinity
+   for(let v=low+23;v<=high-22;v+=6)for(let u=left+w;u<=right-w;u+=6){
+    const d=(x-u)**2+(y-v)**2
+    if(d>=score||busy.some(([,a,b,c,h])=>abs(u-a)<c+w+2&&abs(v-b)<h+24))continue
+    best=[u,v];score=d
+   }
+   if(!best)continue
+   const [u,v]=best,c=known?gold:dim
+   const label=[id,u,v,w,22,known]
+   busy.push(label);hit.push(label)
+   body+=line([x,y],best,c,1,'',.65)+card(u,v,text,c,14)
+  }
+ }
  if(preview?.landing)body+=drawCourt(preview.landing,left+(short?59:0),low+4,Math.min(310,inner-(short?121:55)),short,true)
  return body+'</svg>'
 }
 export function chartClick(g,s,x,y){
  for(let [k,a,b,w,h] of s.buttons)if(x>=a&&x<=a+w&&y>=b&&y<=b+h)return k
  for(let [id,a,b,w,h,known] of s.labels)if(abs(a-x)<=w&&abs(b-y)<=h)return 'pin:'+id
+ // A CSS pixel grid needs full corners too. Resolve shared pixels by distance.
+ let closest=null,distance=Infinity
+ for(const [id,a,b] of s.points){
+  const dx=abs(a-x),dy=abs(b-y),d=dx*dx+dy*dy
+  if(dx<=22&&dy<=22&&d<distance){closest=id;distance=d}
+ }
+ if(closest)return 'pin:'+closest
  let first=s.points.map(([id,a,b])=>[id,hypot(x-a,y-b)]).sort((a,b)=>a[1]-b[1])[0]
  return first&&first[1]<Math.max(22,s.scale*2.5)?'pin:'+first[0]:null
 }

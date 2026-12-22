@@ -93,8 +93,18 @@ function tile(id,parent){
  let kind=['g','s','f','r','e','m','z','x','i','k'].includes(id)?2:['t','u','n','room','h','turn','l','key','c','bolt'].includes(id)?1:0
  let g=group(parent),b=new Batch()
  g.userData.solids=[]
- if(!templates[kind]){engraved(b,pierRadius(id),kind);templates[kind]=mesh(b,g)}
- else g.add(templates[kind].clone())
+ const template=id==='c'?'sun-mouth':kind
+ if(!templates[template]){
+  const r=pierRadius(id)
+  engraved(b,r,kind)
+  if(id==='c'){
+   // Beyond the walkable disc the stair already supplies the treads.
+   doorway(b,[-2.11,-.40,2.635],[2.11,.30,r+.14])
+   b.box(slate,0,-.37,2.652,3.09,.065,.056)
+   b.box(brass,0,-.331,2.666,3.02,.018,.041)
+  }
+  templates[template]=mesh(b,g)
+ }else g.add(templates[template].clone())
  b=new Batch()
  if(['v','a','p','j','l','hub','arc','s','f','r','e','d','out','c','bolt','end'].includes(id)){
  let length={v:25,a:47,p:27,j:36,l:16,hub:27,arc:20,s:48,f:22,r:18,e:10,d:27,out:13,c:6,bolt:11,end:6}[id]
@@ -489,7 +499,7 @@ export function build(){
  b.cyl(brass,d*2.41,0,0,.081,34,6)
  b.cyl(ink,d*2.41,0,0,.77,6.51,10).cyl(gold,d*2.41,0,0,.85,4.91,10).cyl(pearl,d*2.41,0,0,.89,4.16,10)
  }
- let counter=mesh(b,root,-63,8,-86)
+ let counter=mesh(b,root,-63,8,-90.21)
  events.push(s=>counter.position.y=13-s.shutter*13+s.rail*1.4)
  for(let d of sides){
  let shutter=mesh(new Batch().box(teal,0,0,0,1.61,6.07,.49).box(brass,0,0,0,.34,6.22,.54),root,-39,6,-69)

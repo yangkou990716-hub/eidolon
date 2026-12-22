@@ -56,6 +56,6 @@ const court={...journeyStart}
 for(const k in starStart)delete court[k]
 const classic=route(initial),current=route(court),expanded=route(journeyStart)
 console.log({expanded})
-assert.equal(expanded.actions,current.actions+38-1)
+assert.equal(expanded.actions,current.actions+38)
 console.log({classic,current})
 assert(current.metres<classic.metres&&current.repeats<classic.repeats)

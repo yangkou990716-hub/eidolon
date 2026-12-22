@@ -1,6 +1,6 @@
 import assert from 'node:assert/strict'
 import {install,load,ready,$,emit,resize,compose} from './runtime.mjs'
-import {journeyStart,gardenWater,flow,options,search,bridges,path,poses} from '../src/instrument.js'
+import {sunriseTrack,journeyStart,gardenWater,flow,options,search,bridges,path,poses} from '../src/instrument.js'
 import {forecast,has} from '../src/navigation.js'
 import {lastAction} from '../src/guide.js'
 install()
@@ -202,7 +202,10 @@ g.undo();assert(g.s.small&&g.s.latch);transfer()
 place('轉動房屋');act('進入模型')
 assert(!g.command(3));act('轉動房屋');assert.equal(g.s.house,1)
 act('回到房間');assert.equal(g.s.house,1)
-place('扣上日銷');act('扣上日銷')
+place('扣上日銷')
+// The return gear now admits an equally short aligned route. Test the wrong rail explicitly.
+g.s={...g.s,channel:1-sunriseTrack(g.s)}
+act('扣上日銷')
 assert(options(g.s,'o')[1].blocked)
 console.log('Wrong plate, two reflections, model scale, latch, transfer, undo and final interlock passed')
 

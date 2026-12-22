@@ -69,3 +69,89 @@ console.log({states:seen.size,edges,solvable:exit.size})
 assert.equal(exit.size,seen.size)
 console.log('active drive states',counts.slice(1).map(group=>group.size))
 for(const set of counts.slice(1))assert(set.size>=30)
+
+// Walk to each real control from the previous one without resetting position.
+// Probe the same collision surfaces in both directions at substep intervals.
+import {install,load,ready,resize,$} from './runtime.mjs'
+import {path} from '../src/instrument.js'
+import {stations,starFields} from '../src/xingshi.js'
+import {forecast,hints} from '../src/navigation.js'
+import {normalize} from '../src/migration.js'
+install()
+const {ui}=await load('interface.js'),{g}=ui
+const {v}=await load('world.js')
+await ready()
+ui.start(true)
+g.resetTo({s:moon,at:'n',count:89})
+g.visited=['a','o','v','n'];g.intro=0
+let longest=0,checks=0
+const visits=new Map(),sampled=new Set()
+function probe(from,to){
+ const old=g.at
+ for(const [i,j] of [[from,to],[to,from]]){
+  const a=g.p[i],b=g.p[j],x=b.x-a.x,z=b.z-a.z,len=Math.hypot(x,z)
+  for(const drift of [0,1.06,-1.06,'cross','reverse']){
+   g.at=i
+   const count=Math.ceil(len/.075)
+   for(let k=0;k<=count;k++){
+    const t=k/count,side=Math.min(1,t*5,(1-t)*5)*
+     (typeof drift==='number'?drift:(drift==='cross'?1:-1)*(2*t-1))
+    const q=v(a.x+x*t-z/len*side,a.y,a.z+z*t+x/len*side)
+    const result=g.locate(q)
+    assert(result,[i,j,drift,t].join('/'))
+    g.at=result[1];checks++
+   }
+   assert.equal(g.at,j)
+  }
+ }
+ g.at=old
+}
+function walk(dest){
+ const via=path(g.edges,g.at,dest)
+ for(let i=1;i<via.length;i++){
+  const pair=via.slice(i-1,i+1),key=pair.slice().sort().join('/')
+  visits.set(key,(visits.get(key)||0)+1)
+  if(pair.some(id=>id in stations))probe(...pair)
+ }
+ g.route=via.slice(1)
+ let n=0
+ while(g.route.length){assert(++n<=900,'over 30 seconds to '+dest);g.step(1/30);assert(g.locate(g.pos.clone()))}
+ assert.equal(g.at,dest);longest=Math.max(longest,n/30)
+}
+function act(index){
+ assert(g.command(index))
+ for(let n=0;g.anim||g.pending;n++){assert(n<200);g.step(.075)}
+ assert(g.locate(g.pos.clone()))
+}
+for(const [state,,id,index] of steps){
+ walk(id)
+ const before=structuredClone(g.snapshot()),p=forecast(state,id,index)
+ assert.deepEqual(before.s,state)
+ const k=stage(state)
+ if(k&&k<7){
+  assert.equal(hints(g).index,index)
+  assert.equal(hints(g).id,id)
+  starFields(state,id)
+  assert.throws(()=>starFields({...state,height:9},id))
+  if(!sampled.has(id)){
+   sampled.add(id)
+   for(const [w,h] of [[390,844],[844,390],[320,568],[568,320]]){
+    resize(w,h);ui.refresh();ui.pins()
+    const {svg,boxes}=ui.paint()
+    assert(!/undefined|NaN/.test(svg))
+    for(const [tag,x,y,a,b] of boxes)if(tag.startsWith('act'))
+     assert(a>=44&&b>=44&&x>=0&&y>=0&&x+a<=w+1&&y+b<=h+1,[id,tag,w,h,x,y,a,b].join('/'))
+   }
+  }
+ }
+ act(index)
+ assert.deepEqual(g.edges,p.edges);assert.deepEqual(g.s,p.next)
+ g.saved=normalize(JSON.parse(localStorage.getItem('eidolon.infinite.3')))
+ ui.start()
+ assert.deepEqual(g.s,p.next)
+ g.undo();assert.deepEqual(g.snapshot(),before);act(index)
+}
+walk('g')
+const most=Math.max(...visits.values())
+assert(most<=2)
+console.log({longest,most,checks,stations:sampled.size})

@@ -6,6 +6,9 @@ import {stage,stations} from './xingshi.js'
 // Each moving train is one batch. Nothing sits in the walking cylinder.
 export function starRoom(root,nodes){
  const hall=group(root),stone=new Batch(),signs=[-1,1]
+ const inlay=new Batch().rim(teal,0,.122,0,1.82,.12,.025,32).box(brass,0,.132,1.95,.18,.025,.67)
+ const mark=inlay.bake(nodes.rim)
+ for(const id in stations)if(id!=="rim")nodes[id].add(mark.clone())
  const ring=(parent,x,y,z,r,n)=>{
   const b=new Batch()
   gear(b,r,0,.34,4*n)

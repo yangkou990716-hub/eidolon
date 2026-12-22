@@ -116,7 +116,7 @@ export function starCommands(s,id,cmd){
  if(k===6&&id==='iris'){
   for(const dir of [1,-1]){
    const height=s.height+s.pitch*dir,notch=(s.notch+dir+4)%4
-   cmd(dir>0?'順轉螺桿':'逆轉螺桿',{height,notch},'screw',
+   cmd(dir>0?'順轉螺桿':'逆轉螺桿',height===8&&notch===2?{height,notch,wheel:0,reverse:0}:{height,notch},'screw',
     height>4&&!s.nut?'中層螺母還扣著。':height<0||height>8?'螺桿已到盡頭。換向或改螺距。':'',dir)
   }
   cmd('切換螺距',{pitch:5-s.pitch},'switch')

@@ -15,7 +15,7 @@ function stations(){
     const key=s.small&&id==='room'?'room-model':s.mirror&&id==='i'?'i-mirror':id
     if(result.has(key))continue
     // Prefer the actual arrival edge; otherwise make a short out-and-back approach.
-    const via=route.at(-2)||edges.find(e=>e[0]===id)?.[1]||edges.find(e=>e[1]===id)?.[0]||id
+    const via=route.at(-2)||edges.find(e=>e[0]===id&&e[2]!=='oneway')?.[1]||edges.find(e=>e[1]===id)?.[0]||id
     result.set(key,{key,at:id,start:via,s,count,visited:[...new Set([...visited,...route,via])],stack:stack.slice(-72)})
    }
   }
@@ -36,6 +36,12 @@ function stations(){
  if(!result.has('i-mirror')){
   const i=result.get('i'),index=options(i.s,'i').findIndex(x=>x.next?.mirror)
   if(index>=0)trace([['i',index]],i)
+ }
+ // 只從新旅程可達的支線找其餘站點，避免把逆向止退當成入口。
+ for(const id of Object.keys(names))if(!result.has(id)){
+  const route=search(journeyStart,'a',(_,a)=>a.has(id)).list
+  assert(route,'missing '+id)
+  trace(route)
  }
  for(const id of Object.keys(names))assert(result.has(id),'missing '+id)
  assert(result.has('room-model'))
@@ -350,5 +356,10 @@ else if(!process.argv.includes('--stations')){
  const views=[...evidence.values()].flat(),samples=views.flatMap(x=>x.samples),n=samples.reduce((a,x)=>a+x.findings.length,0)
  assert(views.length>0,'no matching views')
  console.log(JSON.stringify({views:views.length,samples:samples.length,findings:n,screenshots:samples.filter(x=>x.shot).length}))
+ if(process.argv.includes('--acceptance')){
+  const failures=views.flatMap(v=>v.samples.flatMap(s=>s.findings.filter(f=>
+   f.type==='hud'||f.type==='map-marker'||v.panel==='map'&&['touch','touch-effective','hit-centre'].includes(f.type))))
+  assert.deepEqual(failures,[],'常態畫面或地圖操作區未通過')
+ }
  if(process.argv.includes('--strict')&&n)process.exitCode=1
 }

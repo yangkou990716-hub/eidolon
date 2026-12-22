@@ -7,7 +7,7 @@ import {wedgeGraph} from '../src/wedge.js'
 import assert from 'node:assert/strict'
 
 const qa = process.env.OUTPUT || '../qa'
-const at='wedgeSill',width=1366,height=768,yaw=-.64,pitch=.48
+const at='wedgeSill',width=1366,height=768,yaw=-.64,pitch=.39
 let s=journeyStart,count=0
 for(const [id,k] of search(s,'a',u=>u.link).list){s=options(s,id)[k].next;count++}
 for(const [id,k] of search(s,'wedgeSill',u=>u.wedgeStage===5,5000,wedgeGraph).list){
@@ -81,7 +81,7 @@ try {
       g.resetTo({s,count,at})
       g.yaw = g.cy = yaw
       g.pitch = g.cp = pitch
-      g.zoom = g.cz = 19
+      g.zoom = g.cz = 24
       g.intro = 0
       g.time = 9
       g.manual = true

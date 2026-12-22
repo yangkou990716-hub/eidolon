@@ -1,3 +1,4 @@
+import {saveFootsteps,restoreFootsteps} from './guituScene.js'
 import {markFold,tickPartner,cancelPartner} from './partner.js'
 import {ground,locate,tread} from './support.js'
 import {preferences,intro,deltaOf,interpolate,tools,forecast} from './navigation.js'
@@ -28,7 +29,7 @@ export class Passage{
   this.dusk=.11;this.foot=v();this.focus=v(0,0,15);this.route=[];this.speed=0
   this.resetTo({s:initial,at:'a',count:0})
  }
- snapshot(){return {s:this.s,at:this.at,count:this.count}}
+ snapshot(){return {s:this.s,at:this.at,count:this.count,...saveFootsteps(this.s)}}
  save(){
   if(!this.live||this.partner)return
   const d={...this.snapshot(),stack:this.stack.slice(-72),mem:this.memories,signals:this.signals.slice(),marks:this.marks,won:this.won,visited:this.visited}
@@ -47,6 +48,7 @@ export class Passage{
   this.intro=d||this.prefs.reduce?0:1.85;this.save();this.say(d?'已回到上次停留的地方。':'',2.4,'ambient')
  }
  resetTo(d){
+  restoreFootsteps(d)
   this.returnBend=false;this.reply=null;this.result=null;this.crossing=null;this.sight=null;this.boarding=false
   this.offer=false;this.lastMove=this.time;this.cooldown=0;this.mistakes=0;this.trail=[];this.preview=null;this.inspect=null;this.observe=false
   this.pending=null;this.aimExit=null;this.watch=0;this.odometer=0;this.at=d.at;this.s=d.s;if(!this.s.final)this.won=false;this.count=d.count||0;this.anim=null;this.route=[];this.ending=0;this.done=false

@@ -7,18 +7,43 @@ const cyan=0x60e7ed
 const point=p=>v(p.x,p.y,p.z)
 // The contacts in the save determine the result. Also keep the actual
 // footfall curve in live snapshots, so off-centre walks replay off-centre.
-// On reload the same two contacts are joined along the centre of the span.
+// Keep the sampled path outside the solver key. Even the full undo stack
+// must fit into a portable save (1 MiB).
 const traces=new WeakMap()
+const track=s=>s.home&&!s.link&&(s.writing?'pen':s.tapes?1:null)
+export function saveFootsteps(s){
+ const line=traces.get(s)?.[track(s)]
+ if(!line?.length)return {}
+ const count=Math.min(line.length,384),steps=[]
+ for(let i=0;i<count;i++){
+  const p=line[Math.round(i*(line.length-1)/Math.max(1,count-1))]
+  steps.push(Math.round(p.x*100),Math.round(p.y*100),Math.round(p.z*100))
+ }
+ return {steps}
+}
+export function readFootsteps({s,steps}){
+ if(!track(s)||steps==null)return {}
+ if(!Array.isArray(steps)||steps.length>384*3||!steps.length||steps.length%3||
+   !steps.every(n=>Number.isInteger(n)&&Math.abs(n)<15000))return {}
+ return {steps}
+}
+export function restoreFootsteps(d){
+ const {steps}=readFootsteps(d)
+ if(!steps)return
+ const line=[]
+ for(let i=0;i<steps.length;i+=3)line.push(v(steps[i]/100,steps[i+1]/100,steps[i+2]/100))
+ traces.set(d.s,{[track(d.s)]:line})
+}
 function sample(g){
  const {s,anim:a}=g
  let data=traces.get(s)
  if(!data)traces.set(s,data={})
+ if(s.writing&&!data.pen)data.pen=[point(g.p[contacts(s).origin])]
  if(a){
   if(traces.has(a.next)||a.next.home!==s.home)return
   const next={...data}
   if(a.next.writing)next.pen=[g.pos.clone()]
-  const bit=a.next.tapes&~s.tapes
-  if(bit&&data.pen)next[1]=[...data.pen,g.pos.clone()]
+  if(s.writing&&a.next.tapes&&data.pen)next[1]=[...data.pen,g.pos.clone()]
   if(s.home===7&&!s.pawl&&a.next.pawl)next.front=data[1]
   traces.set(a.next,next)
  }else if(s.writing&&data.pen){

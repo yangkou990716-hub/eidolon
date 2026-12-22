@@ -1,3 +1,4 @@
+import {readFootsteps} from './guituScene.js'
 import {onReturn,reading} from './guituView.js'
 import {homeFields} from './guitu.js'
 import {courtFields,currentCourt} from './xuanshi.js'
@@ -565,7 +566,7 @@ function menu(page='pause',back=null){
        keys.push(k)
       }
      }
-     return {at:d.at,s:Object.fromEntries(keys.map(k=>[k,q[k]])),count:Number.isSafeInteger(d.count)&&d.count>=0?d.count:0}
+     return {...readFootsteps(d),at:d.at,s:Object.fromEntries(keys.map(k=>[k,q[k]])),count:Number.isSafeInteger(d.count)&&d.count>=0?d.count:0}
     }
     const cur=restore(copy)
     if(!search(cur.s,cur.at,(u,a)=>u.final&&a.has('end')).list)throw Error()

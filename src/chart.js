@@ -1,3 +1,4 @@
+import {courtPanel} from './xuanshiView.js'
 import {names,zones,regions,options,area,mod} from './instrument.js'
 import {localModel,goal,directions,tools,upName,has,dist,relationships} from './navigation.js'
 import {T,v,cam,clamp} from './world.js'
@@ -24,6 +25,7 @@ function face(p,u,y,z){
 function symbol(x,y,c,r=7,solid=ink){
  return poly([[x,y-r],[x+r,y],[x,y+r],[x-r,y]],solid,c,1.7)
 }
+export const drawCourt=courtPanel({box,txt,ring,line,symbol,ink,cream,dim,gold,ice})
 const card=(x,y,t,c=cream,size=14)=>box(x-(t.length*size+18)/2,y-14,t.length*size+18,28,8,ink,.87,c,.28)+txt(x,y+5,t,size,c)
 const icons={
  me:'M12 2v5m0 10v5M2 12h5m10 0h5M4 12a8 8 0 1 0 16 0a8 8 0 1 0-16 0M11 12h2',
@@ -317,6 +319,7 @@ export function mapView(g,state,W,H,safe=[0,0,0,0]){
  if(mobile&&note.length>cap)body+=txt(left+14,noteY+73,clip(note.slice(cap),cap),14,cream,'start')
  if(act)btn(act,desc,right-102,noteY+(bottom-noteY-44)/2,94,44,false,true)
  s.buttons=buttonList;s.points=points;s.labels=hit;s.known=m.known
+ if(preview?.landing)body+=drawCourt(preview.landing,left+(short?59:0),low+4,Math.min(310,inner-(short?121:55)),short,true)
  return body+'</svg>'
 }
 export function chartClick(g,s,x,y){

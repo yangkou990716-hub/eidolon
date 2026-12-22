@@ -1,3 +1,4 @@
+import {courtStart,courts,courtPoses,courtPorts,courtCommands,courtKey,currentCourt} from './xuanshi.js'
 // World distances are metres. A surface has its own up vector Rz(r * pi/2) Y.
 // The horizontal bearing a is applied in this local frame, never to the sky.
 export const regions=['懸石倒庭','青銅星室','懸河花園','雙穹之屋','無聲歸途','初日之階']
@@ -13,13 +14,14 @@ export const zones=Object.keys(names).reduce((a,id,i)=>(a[id]=i<6?0:i<14?1:i<25?
 zones.pin=zones.room
 export const modelAligned=s=>!!(s.study&&s.shutter&&s.house===3&&s.rail===2&&s.inside)
 export const modelLength=6,modelScale=.65/modelLength
+for(const {id,title} of courts.slice(1)){names[id]=title;zones[id]=0}
 export const initial={roll:0,claw:0,orbit:0,flip:0,gear:1,wheel:1,water:0,lift:0,reverse:0,
  valve:1,slide:0,tank:0,garden:0,gate:0,siphon:0,house:0,inside:0,rail:0,hook:0,shutter:0,return:0,link:0,duet:0,sun:0,final:0,v8:8,v5:0,v3:0}
 // Legacy saves keep their original graph. These fields travel with every
 // new snapshot, including the undo stack, region marks and portable JSON.
 export const hubPins={pinLeft:0,pinMiddle:1,pinRight:0}
 export const workshop={...hubPins,study:1,channel:0,mirror:0,brace:0,small:0,latch:0,lens:0}
-export const journeyStart={...initial,...workshop}
+export const journeyStart={...initial,...workshop,...courtStart()}
 export const plate=s=>s.roll===2?s.channel:-1
 // 水面左右對調，逆齒再反向。從倒影反推導軌也是同一種映射。
 export const reflectedSlot=(s,slot)=>s.reverse?slot:1-slot
@@ -54,6 +56,7 @@ export function poses(s){
  put('c',0,(12+7*s.claw)*(1-f)+16*f,-14-12*f,1+f)
  put('b',dx-14,0,-14,2);put('v',0,0,-26,2)
  let q=s.orbit*H,k=s.wheel*H
+ courtPoses(s,p,put)
  put('n',12*sin(q),s.vaultY||0,-50+12*cos(q),2-2*s.flip,s.orbit)
  put('l',-24,0,-50,2);put('u',24,10-10*cos(k),-50+10*sin(k))
  put('p',32,10,-40);put('j',36,10,-60);put('y',12,20,-50)
@@ -99,7 +102,11 @@ export function bridges(s,p=poses(s),catalog=false){
  }
  port('a','o',!s.roll&&!s.final)
  port('o','w',s.roll===1&&!s.final);port('w','c',s.roll===1)
- port('o','b',s.roll===2&&s.claw&&!s.final&&(!s.study||plate(s)===1));port('b','v',s.roll===2&&s.claw)
+ port('o','b',s.roll===2&&s.claw&&!s.final&&(!s.study||plate(s)===1)&&p.b.r===2)
+ // Until the descent is solved, neither shortcut belongs in the map catalog.
+ const direct=s.court==null||s.court===courts.length
+ if(direct)port('b','v',s.roll===2&&s.claw)
+ courtPorts(s,port)
  port('v','n',!s.orbit&&!s.flip);port('n','l',s.orbit===3&&!s.flip)
  port('n','u',s.orbit===1&&s.flip&&!s.wheel)
  port('u','p',s.wheel===1);port('u','j',s.wheel===3);port('u','y',s.wheel===2)
@@ -122,7 +129,7 @@ export function bridges(s,p=poses(s),catalog=false){
  port('hub','l',s.link);port('hub','arc',s.link);port('arc','v',s.link)
  // Unlocked only after the long return route already connects both docks.
  if(s.link)port('v','l',!!s.duet,'duet')
- port('arc','b',s.link&&s.roll===2&&s.claw&&s.wheel===2&&!s.final)
+ if(direct)port('arc','b',s.link&&s.roll===2&&s.claw&&s.wheel===2&&!s.final)
  port('o','w',s.final);port('w','c',s.final,'stair');port('c','end',s.final)
  port('y','cup5',s.water===2);port('cup5','cup3')
  const aligned=s.v8===4&&s.v5===4&&s.v3===0
@@ -148,6 +155,8 @@ export function options(s,id,access=''){
  let out=[],F=flow(s)
  const cmd=(label,change,kind,blocked='',dir=1)=>out.push({label,kind,blocked,dir,next:blocked?null:{...s,...change}})
  if(s.final)return out
+ const board=currentCourt(s)
+ if(board?.id===id)courtCommands(s,board,cmd)
  if(vessels.includes(id)&&s.water===2){
    let src=capacities[vessels.indexOf(id)]
    for(let dst of capacities)if(src!==dst){
@@ -287,7 +296,7 @@ export function code(s,reach){
  if(!s.study)return base
  // Avoid exceeding Number.MAX_SAFE_INTEGER as independent levers grow.
  return base+'/'+s.channel+s.mirror+s.brace+s.small+s.latch+s.lens+
-  (s.link?'':s.pinLeft+''+s.pinMiddle+s.pinRight)
+  (s.link?'':s.pinLeft+''+s.pinMiddle+s.pinRight)+courtKey(s)
 }
 export function search(s,at,goal=(u)=>u.final,limit=90000){
  let q=[{s,at}],seen=new Set()

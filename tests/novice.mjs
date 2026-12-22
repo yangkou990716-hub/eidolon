@@ -1,3 +1,5 @@
+// Preserve the pre-court recording's fixed gestures and 4-action boarding time.
+import {initial,workshop} from '../src/instrument.js'
 // Fixed, imperfect gestures in a fresh portrait game. No checkpoint, path
 // planner, camera override, or injection of the traveller's position.
 import assert from 'node:assert/strict'
@@ -41,7 +43,7 @@ function tap(label,second=false){
 }
 function start(){
  clock=0;run=recorder(0)
- ui.start(true);wait(2)
+ ui.start(true,{...initial,...workshop});wait(2)
  see(/推左下搖桿/)
 }
 const act=(label,seconds)=>{tap(label);wait(seconds);assert(!g.pending&&!g.anim,label)}

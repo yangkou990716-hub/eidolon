@@ -1,6 +1,7 @@
+import {currentCourt} from './xuanshi.js'
 import {modelScale,zones,names,regions,options,area,path,demands,sidePath} from './instrument.js'
 import {goal,directions,tools,relationships,upName,intro,localModel,compactHUD,atLanding,focusCue,skylightReason,narrowHUD} from './navigation.js'
-import {txt,ring,box,line,poly,symbol,card,head,face,vec,ribbon,pt,ice,gold,cream,amber,ink,dim,glyph} from './chart.js'
+import {drawCourt,txt,ring,box,line,poly,symbol,card,head,face,vec,ribbon,pt,ice,gold,cream,amber,ink,dim,glyph} from './chart.js'
 import {readout,sunDial} from './workshopView.js'
 import {wheels,opening} from './guide.js'
 import {cam,v,clamp} from './world.js'
@@ -85,7 +86,10 @@ export function dial(g,W,H,mobile,status,caption,actions,labels,press,margin=[0,
  const inspectMill=watch&&(['e','door'].includes(g.inspect||at)||(g.inspect||at)==='i'&&(!g.s.study||g.s.gate))
  const millGap=inspectMill&&skylightReason(g.s,'i','door')
  const showWheels=near&&guided&&!ob.stage&&!watch&&!g.survey&&!g.anim&&!g.ending&&['n','l','u','p','j','d'].includes(at)
- const instrument=near&&(!simple||guided||at==='room'&&!g.s.small||at==='o'&&g.s.sun)&&g.s.study&&!g.anim&&!g.ending&&!g.survey&&!watch&&readout(pr?.next||g.s,g.prefs.reduce&&at==='c'&&g.s.claw?'o':at,left,y+(low?99:106),min(320,right-left),g.city.workshop.observatory,!!pr?.next)
+ const rack=currentCourt(g.s)?.id===at&&atLanding(g)&&!g.anim&&!g.survey&&!watch
+ const rackWidth=low?min(326,Math.max(218,W*.5-left-42)):min(326,right-left)
+ const instrument=rack?drawCourt(pr?.landing||g.s,left,y+(low?99:106),rackWidth,low,!!pr?.landing):
+  near&&(!simple||guided||at==='room'&&!g.s.small||at==='o'&&g.s.sun)&&g.s.study&&!g.anim&&!g.ending&&!g.survey&&!watch&&readout(pr?.next||g.s,g.prefs.reduce&&at==='c'&&g.s.claw?'o':at,left,y+(low?99:106),min(320,right-left),g.city.workshop.observatory,!!pr?.next)
  const align=!!g.s.link&&!g.s.final&&!g.anim&&!g.ending
  const recent=(g.result?.id!=='c'||at==='c')&&(!simple||near&&g.result?.id===at)&&!pr&&!watch&&!g.anim&&!g.ending&&g.result&&g.time-g.result.started<7?g.result:null
  const reach=area(g.edges,g.at)
@@ -338,8 +342,8 @@ export function dial(g,W,H,mobile,status,caption,actions,labels,press,margin=[0,
   safe('change',x,Y,92,h)
  }else safe('change',-140,-80,92,45)
  let text=pr?pr.blocked||'預演 · '+pr.note+'　／　'+upName(pr.p[at].r):watch&&g.inspect?names[g.inspect]+' · '+(tools[g.inspect]||'這裡是通行平台。'):g.offer?'需要一點方向嗎？':caption
- if(!text&&!watch&&!g.survey&&!g.anim&&!g.route.length&&guided&&intro(g))text=ob.stage===1?(mobile?'推左下搖桿走路，拖曳空白處轉頭。':'用 WASD 走路，拖曳畫面轉頭。')+(low?'':'沿金線走到大圓環下。'):ob.note
- if(!simple&&!text&&!watch&&!g.survey&&!g.anim&&!g.route.length&&guided&&ob.note&&m===0)text=ob.note
+ if(!text&&!watch&&!g.survey&&!g.anim&&!g.route.length&&!rack&&guided&&intro(g))text=ob.stage===1?(mobile?'推左下搖桿走路，拖曳空白處轉頭。':'用 WASD 走路，拖曳畫面轉頭。')+(low?'':'沿金線走到大圓環下。'):ob.note
+ if(!rack&&!simple&&!text&&!watch&&!g.survey&&!g.anim&&!g.route.length&&guided&&ob.note&&m===0)text=ob.note
  if(simple&&blocked)text=''
  if(inspectMill)text=millGap||'水車轉動，天窗前的橋已接上'
 
@@ -352,7 +356,7 @@ export function dial(g,W,H,mobile,status,caption,actions,labels,press,margin=[0,
  let occupied=[[V[0],V[1]-27,p?41:45,58]]
  // Keep non-interactive portrait narration by the objective, off the return path.
  // Leave offers, previews and the short-screen wheel layout in their own slots.
- const noteTop=y+101+(instrument?68:showWheels?56:!simple?36:0)+(align?48:0)
+ const noteTop=y+101+(rack?128:instrument?68:showWheels?56:!simple?36:0)+(align?48:0)
  const above=p&&text&&!pr&&!watch&&!g.offer&&!underScales&&noteTop+70<Math.min(top[1],V[1])
  if(above)occupied.push([W/2,noteTop+29,W/2,29])
  for(let [id,x,Y,label,cls] of labels){
@@ -368,7 +372,7 @@ export function dial(g,W,H,mobile,status,caption,actions,labels,press,margin=[0,
   for(let dx of offsets)for(let shift of [0,-47,47,-94,94]){
    if(valid)break
    let a=x+dx,b=clamp(Y+shift,y+(low?117:144),maxY)
-   if(instrument&&b<y+188&&a-w/2<left+330)continue
+   if(instrument&&b<y+(rack?250:188)&&a-w/2<left+330)continue
    if(align&&b<y+178&&a-w/2<left+152)continue
    if(showWheels&&b<y+(align?48:0)+(underScales&&text?253:188)&&a-w/2<left+334)continue
    if(b<y+(low?116:135)||a-w/2<left||a+w/2>right||occupied.some(([u,v,r,t])=>Math.abs(u-a)<r+w/2+5&&Math.abs(v-b)<t+23))continue

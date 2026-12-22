@@ -1,3 +1,4 @@
+import {currentCourt,courts,arrows,landing} from './xuanshi.js'
 // 所有通路判斷來自同一份插槽定義。catalog 只用來找斷點，絕不交給碰撞或自動行走。
 import {gardenWater,modelAligned,initial,names,zones,regions,options,poses,bridges,path,area,mod,milestone,clues,ready,flow,demands,nextStep,search,vessels,measure} from './instrument.js'
 import {manual,lesson,outcome,wheelClue,purpose,pinReading} from './guide.js'
@@ -36,6 +37,12 @@ export function goal(g){
  if(s.final)return make('end',g.won?'日心已亮':'沿天階走到日心')
  if(s.study&&s.sun)return make('o','讓配重扣住日銷','水中左右相反，逆齒會再反一次。')
  if(s.sun)return make('o','到初始鉸橋按「轉動初日」')
+ const deck=currentCourt(s)
+ if(deck){
+  const target=deck.target[2]==null?'白石落在菱座':'白石對菱，銅石對圓'
+  return make(deck.id,at===deck.id?deck.title+' · '+target:'沿金線走到'+names[deck.id],
+   '重力要朝'+arrows[deck.target[0]]+'。'+deck.hint,intro(g)?7:0)
+ }
  if(intro(g)){
   const task=lesson(g)
   return {...make(task.id,task.title,task.note,task.stage),index:task.index}
@@ -98,6 +105,12 @@ export function hints(g){
  // recommends operating a different mechanism. This is a walking hint.
  if(g.rehearsal&&s.duet&&!s.sun&&!g.memories?.includes('duet')&&['v','l'].includes(ob.id)){
   return {id:ob.id,lines:['聽聽橋兩端的鐘聲。','雙弦橋把下弦門和離合臺直接連起來。','找青色雙線，不必繞過星弧和迴流臺。','走到'+names[ob.id]+'的圓臺上。']}
+ }
+ const deck=currentCourt(s)
+ if(deck){
+  const [id,index]=search(s,at,u=>u.court>s.court).list[0]
+  return {id,index,lines:[deck.hint,'翻橋後，配重會沿新重力滑到牆邊或另一顆石頭旁。',
+   '壓住刻紋，讓重力朝'+arrows[deck.target[0]]+'。',names[id]+' · 選擇「'+options(s,id)[index].label+'」。']}
  }
  const jars=vessels.includes(at)&&s.water===2&&(s.v8!==4||s.v5!==4)
  if(jars)step=measure(s)?.[0]
@@ -270,6 +283,8 @@ export function focusCue(g,leg,near){
 }
 function obstacle(g,a,b){
  const {s,p}=g,edge=[a,b].sort().join('/')
+ const deck=currentCourt(s)
+ if(deck&&[a,b].includes(deck.id))return deck.title+'的配重和出口還沒對齊'
  if(s.study&&edge==='b/o'&&s.claw&&!s.channel)return '倒庭壓板沒有配重'
  if(s.study&&edge==='i/k'&&!s.brace)return '水下支架未托起橋面'
  if(s.study&&edge==='out/room'&&!s.latch)return '東窗的模型卡榫還沒鬆開'
@@ -328,6 +343,7 @@ export function localModel(g,mode=0,region=zones[g.at]){
  else {shown.add(at);for(let [a,b] of rel){shown.add(a);shown.add(b)}}
  if(!s.small)shown.delete('pin')
  else if(mode===0){shown.clear();shown.add('room');shown.add('pin');known.add('pin')}
+ for(let i=1;i<courts.length;i++)if(s.court==null||s.link||i<s.court-1)shown.delete(courts[i].id)
  if(!s.final&&mode!==2)shown.delete('end')
  const both=([a,b])=>shown.has(a)&&shown.has(b)
  return {shown,known,reach,links:edges.filter(both),gaps:all.filter(e=>both(e)&&!has(edges,...e)&&(known.has(e[0])||known.has(e[1]))),rel:rel.filter(both)}
@@ -346,6 +362,10 @@ export function interpolate(s,a,f,u){
  let p={...s}
  for(let k in a.delta)p[k]+=a.delta[k]*f
  const ease=x=>(x=Math.max(0,Math.min(1,x)),x*x*(3-2*x))
+ if(s.court!=null&&f<1){
+  p.court=s.court
+  if(Math.abs(a.delta.tilt)===3)p.tilt=s.tilt-Math.sign(a.delta.tilt)*f
+ }
  if(a.kind==='final'){p.roll=2*ease((u-.28)/.5);p.final=ease((u-.1)/.57)}
  if(a.kind==='vault'){p.orbit=s.orbit+(s.orbit===3?2:-2)*f;p.vaultY=19*Math.sin(Math.PI*f)**2}
  if(a.kind==='balance')p.wheel=s.wheel+a.delta.wheel*ease((f-.16)/.84)
@@ -358,6 +378,7 @@ export function forecast(s,id,index,access){
  const moving=ids.filter(i=>(i!=='pin'||s.small)&&['x','y','z','a','r'].some(k=>p[i][k]!==old[i][k]))
  const removed=prev.filter(e=>!has(edges,...e)),added=edges.filter(e=>!has(prev,...e))
  const effect=outcome(s,id,a)
+ if(currentCourt(s)?.id===id)effect.landing=landing(s,index)
  const affected=[...new Set([id,...moving,...effect.links.flat(),...removed.flatMap(e=>e.slice(0,2)),...added.flatMap(e=>e.slice(0,2))])]
  const track=Array.from({length:17},(_,i)=>poses(interpolate(s,{...a,delta},i/16,i/16)))
  const changes=shifts(s,a.next)

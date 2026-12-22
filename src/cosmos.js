@@ -1,3 +1,5 @@
+import {currentCourt} from './xuanshi.js'
+import {buildCourts} from './xuanshiScene.js'
 import {profile,widthOf,steps,pierRadius} from './support.js'
 import {doorway,drumPortals} from './portals.js'
 import {tools,intro} from './navigation.js'
@@ -649,7 +651,7 @@ export function build(){
   let glow=i%3===0?halo(chain,.55,0,2.14,1.67,0xffbb4a,.66):null
   linksOn.push({m,glow})
  }
- const workshop=buildWorkshop(root,nodes)
+ const workshop=buildWorkshop(root,nodes),updateCourts=buildCourts(root,nodes)
  const replyLights=lanterns(nodes)
  let shown,priorAt,lit=0
  function guide(g,dt){
@@ -679,7 +681,7 @@ export function build(){
    }
   }
   for(let b of beacons){
-   b.glow.visible=b.available&&b.m.visible
+   b.glow.visible=b.id!=='b'&&b.available&&b.m.visible
    if(b.glow.visible)b.glow.material.opacity=g.prefs.reduce?.5:.56+.24*sin(g.time*3.12)
   }
   const u=g.anim?.kind==='slide'&&g.at==='c'?g.anim.ease:null
@@ -704,7 +706,7 @@ export function build(){
   }
   casts.set(geo,copy);m.geometry=copy
  })
- let base=poses(initial),lastTime=0
+ let base=poses(initial),lastTime=0,distantRadius=14
  for(let [id,o] of Object.entries(nodes))o.traverse(m=>{if(m.isMesh)m.userData.landmark=true})
  function apply(s,t,id,anim,phase,display,dt){
  
@@ -718,6 +720,10 @@ export function build(){
   g.position.set(x,y,z);g.rotation.set(0,(key==="g"?-a:a)*H,r*H,'ZYX')
  }
  workshop.update(s,id,anim)
+ updateCourts(display,id,anim)
+ // The side-on view exposes remote drums behind the court. Only change
+ // the low-detail cutoff beyond 57 m while the descent is active.
+ distantRadius=currentCourt(display)?16:14
  socket.position.y=s.vaultY||0
  for(let bar of struts){bar.position.y=(socket.position.y+3.6)/2;bar.scale.y=.5+abs(socket.position.y-3.6)}
  sail.rotation.y=s.orbit*H;wheel.rotation.x=-s.wheel*H
@@ -889,7 +895,7 @@ export function build(){
    let d=hit.copy(g.boundingSphere.center).applyMatrix4(o.matrixWorld).distanceTo(foot)
    let extent=g.boundingSphere.radius*o.matrixWorld.getMaxScaleOnAxis()
    let gap=d-extent
-   if(low&&(gap>100||gap>57&&extent<14||gap>32&&extent<2.41)){
+   if(low&&(gap>100||gap>57&&extent<distantRadius||gap>32&&extent<2.41)){
     if(o.layers.mask)o.userData.savedMask=o.layers.mask
     o.layers.mask=0
    }else if(o.userData.savedMask)o.layers.mask=o.userData.savedMask

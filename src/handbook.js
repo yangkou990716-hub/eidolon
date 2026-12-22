@@ -62,7 +62,7 @@ export function journal(page,g,{el,button,menu,close,openMap,setPrefs,mobile,bac
    const state=i+1<now?'complete':i+1===now?'now':'later'
    const item=add('li','',state,list)
    add('b',state==='complete'?'✓':String(i+1),'',item)
-   add('div',s.study&&i===5?'選導軌，讓配重落在菱形壓板':text,'',item)
+   add('div',s.court!=null&&i===6?'翻橋讓配重落座，沿金線走到月舟':s.study&&i===5?'選導軌，讓配重落在菱形壓板':text,'',item)
   }
   if(!done&&prefs.mode!==2)btn(prefs.guide?'略過新手任務':'重新開啟新手任務',()=>{
    prefs.guide=!prefs.guide

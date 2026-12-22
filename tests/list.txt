@@ -3,6 +3,7 @@ tests/text-scan.mjs
 tests/graph.mjs --navigation
 tests/xuanshi.mjs
 tests/garden.mjs
+tests/garden-walk.mjs
 tests/workshop-graph.mjs
 --test tests/model-passage.mjs
 tests/model-walk.mjs

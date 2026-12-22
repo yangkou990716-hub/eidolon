@@ -51,7 +51,7 @@ export function prediction(s,at){
   if(s.gear)return '絞輪和月舟共用一根軸。'
   return ['斗已觸底。塔靠什麼升起？','斗懸在取水口。繩子繃緊了。','斗越過塔索了。','斗在繩子的另一側。'][s.wheel]
  }
- if(at==='l')return s.gear?'兩針一起走。哪一針該留下？':'水斗停住了。船能走多遠？'
+ if(at==='l'&&!s.gear)return '水斗停住了。船能走多遠？'
  if(at==='n'){
   if(s.water===2)return '塔在北岸。船底的金線朝哪裡？'
   if(s.orbit===1&&s.flip&&!s.wheel)return

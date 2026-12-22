@@ -1,3 +1,4 @@
+import {bays,hallStart,hallCommands,hallKey,activeHall,layout} from './shuangqiong.js'
 // World distances are metres. A surface has its own up vector Rz(r * pi/2) Y.
 // The horizontal bearing a is applied in this local frame, never to the sky.
 export const regions=['懸石倒庭','青銅星室','懸河花園','雙穹之屋','無聲歸途','初日之階']
@@ -11,6 +12,8 @@ export const names={
 }
 export const zones=Object.keys(names).reduce((a,id,i)=>(a[id]=i<6?0:i<14?1:i<25?2:i<29?3:i<33?4:id==='end'?5:1,a),{})
 zones.pin=zones.room
+Object.assign(names,bays)
+for(const id in bays)zones[id]=zones.room
 export const modelAligned=s=>!!(s.study&&s.shutter&&s.house===3&&s.rail===2&&s.inside)
 export const modelLength=6,modelScale=.65/modelLength
 export const initial={roll:0,claw:0,orbit:0,flip:0,gear:1,wheel:1,water:0,lift:0,reverse:0,
@@ -19,7 +22,7 @@ export const initial={roll:0,claw:0,orbit:0,flip:0,gear:1,wheel:1,water:0,lift:0
 // new snapshot, including the undo stack, region marks and portable JSON.
 export const hubPins={pinLeft:0,pinMiddle:1,pinRight:0}
 export const workshop={...hubPins,study:1,channel:0,mirror:0,brace:0,small:0,latch:0,lens:0}
-export const journeyStart={...initial,...workshop}
+export const journeyStart={...initial,...workshop,...hallStart()}
 export const plate=s=>s.roll===2?s.channel:-1
 export const sunriseTrack=s=>s.reverse?s.brace:1-s.brace
 export const mod=q=>(q%4+4)%4
@@ -67,6 +70,11 @@ export function poses(s){
  put('room',-48-8*sin(b),6+8*cos(b),-98+12*s.rail,2+s.house+2*s.inside)
  // 以入口為原點，短橋沿內室的局部 +X。繪圖時才換算成桌上尺寸。
  const {x,y,z,r}=p.room
+ const plan=activeHall(s)&&layout(s).points
+ for(const id in bays){
+  const [u,w]=plan?.[id]||[0,0]
+  put(id,x+u*cos(r*H),y+u*sin(r*H),z+w,r)
+ }
  put('pin',x+modelLength*cos(r*H),y+modelLength*sin(r*H),z,r)
  put('key',-56,6,-110,1);let escape=s.shutter*Math.max(0,s.hook-1)
  put('bolt',-60+20*escape,-2+8*escape+5*sin(escape*Math.PI),-86+6*escape,2+escape)
@@ -94,6 +102,10 @@ export function bridges(s,p=poses(s),catalog=false){
   let a=p[i],b=p[j],r=H*a.r
   if(mod(Math.round(a.r-b.r))||Math.abs((b.y-a.y)*cos(r)-(b.x-a.x)*sin(r))>.02&&kind!=='stair')throw Error('bad socket '+i+j)
   arr.push([i,j,kind])
+ }
+ if(activeHall(s)){
+  for(const [i,j,on] of layout(s).links)port(i,j,on,'gallery')
+  return arr
  }
  port('a','o',!s.roll&&!s.final)
  port('o','w',s.roll===1&&!s.final);port('w','c',s.roll===1)
@@ -146,6 +158,7 @@ export function options(s,id,access=''){
  let out=[],F=flow(s)
  const cmd=(label,change,kind,blocked='',dir=1)=>out.push({label,kind,blocked,dir,next:blocked?null:{...s,...change}})
  if(s.final)return out
+ if(activeHall(s)){hallCommands(s,id,cmd);return out}
  if(vessels.includes(id)&&s.water===2){
    let src=capacities[vessels.indexOf(id)]
    for(let dst of capacities)if(src!==dst){
@@ -224,6 +237,7 @@ export function options(s,id,access=''){
  cmd('翻轉內室',{inside:1-s.inside},'hinge')
  if(s.study){
   cmd(s.small?'回到房間':'進入模型',{small:1-s.small},'model')
+  if(!s.small&&s.hall===0&&s.latch&&modelAligned(s)&&!s.link)cmd('展開側廊',hallStart(1),'switch')
  }
  break}
  case 'pin':
@@ -284,7 +298,7 @@ export function code(s,reach){
  if(!s.study)return base
  // Avoid exceeding Number.MAX_SAFE_INTEGER as independent levers grow.
  return base+'/'+s.channel+s.mirror+s.brace+s.small+s.latch+s.lens+
-  (s.link?'':s.pinLeft+''+s.pinMiddle+s.pinRight)
+  (s.link?'':s.pinLeft+''+s.pinMiddle+s.pinRight)+hallKey(s)
 }
 export function search(s,at,goal=(u)=>u.final,limit=90000){
  let q=[{s,at}],seen=new Set()

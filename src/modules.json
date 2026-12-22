@@ -14,6 +14,7 @@
   "./city.js",
   "./voyage.js",
   "./game.js",
+  "./shuangqiong.js",
   "./instrument.js",
   "./signals.js",
   "./guide.js",

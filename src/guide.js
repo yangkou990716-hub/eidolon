@@ -113,6 +113,7 @@ export function outcome(s,id,a){
  const n=a.next
  if(!n)return {short:'條件未滿',note:a.blocked,links:[]}
  const result=(short,note,links=[])=>({short,note,links})
+ if(s.hall!==n.hall||s.hall>0&&s.hall<8)return result(a.label,'側廊的金線通往相接的臺座。')
  if(s.study){
   if(id==='hub'&&!s.link){
    const moved=pins.filter(([key])=>s[key]!==n[key])

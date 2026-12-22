@@ -1,3 +1,4 @@
+import {buildCourts} from './xuanshiScene.js'
 import {profile,widthOf,steps,pierRadius} from './support.js'
 import {doorway,drumPortals} from './portals.js'
 import {tools,intro} from './navigation.js'
@@ -645,7 +646,7 @@ export function build(){
   let glow=i%3===0?halo(chain,.55,0,2.14,1.67,0xffbb4a,.66):null
   linksOn.push({m,glow})
  }
- const workshop=buildWorkshop(root,nodes)
+ const workshop=buildWorkshop(root,nodes),updateCourts=buildCourts(root,nodes)
  const replyLights=lanterns(nodes)
  let shown,priorAt,lit=0
  function guide(g,dt){
@@ -675,7 +676,7 @@ export function build(){
    }
   }
   for(let b of beacons){
-   b.glow.visible=b.available&&b.m.visible
+   b.glow.visible=b.id!=='b'&&b.available&&b.m.visible
    if(b.glow.visible)b.glow.material.opacity=g.prefs.reduce?.5:.56+.24*sin(g.time*3.12)
   }
   const u=g.anim?.kind==='slide'&&g.at==='c'?g.anim.ease:null
@@ -714,6 +715,7 @@ export function build(){
   g.position.set(x,y,z);g.rotation.set(0,(key==="g"?-a:a)*H,r*H,'ZYX')
  }
  workshop.update(s,id,anim)
+ updateCourts(display,id,anim)
  socket.position.y=s.vaultY||0
  for(let bar of struts){bar.position.y=(socket.position.y+3.6)/2;bar.scale.y=.5+abs(socket.position.y-3.6)}
  sail.rotation.y=s.orbit*H;wheel.rotation.x=-s.wheel*H

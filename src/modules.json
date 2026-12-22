@@ -26,6 +26,7 @@
   "./living.js",
   "./support.js",
   "./workshop.js",
+  "./xuanshiScene.js",
   "./cosmos.js",
   "./migration.js",
   "./sighting.js",

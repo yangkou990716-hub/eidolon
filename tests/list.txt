@@ -2,6 +2,7 @@ tests/text-scan.mjs --self-test
 tests/text-scan.mjs
 tests/graph.mjs --navigation
 tests/xuanshi.mjs
+tests/garden.mjs
 tests/workshop-graph.mjs
 --test tests/model-passage.mjs
 tests/model-walk.mjs

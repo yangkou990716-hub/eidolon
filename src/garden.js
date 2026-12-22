@@ -22,7 +22,8 @@ export function gates({pool:p,rill:a,eddy:b,bud:c,bloom}){
 export function gardenPorts(s,port){
  const {low,high}=gates(s)
  port('s','lotus',!s.under,'aqua')
- port([2,3,5,8].includes(s.pool)?'lotus':'s','bank',!s.under&&high,'aqua')
+ const shared=[2,3,5,8].includes(s.pool)
+ port(shared?'lotus':'s','bank',(!shared||!s.under)&&high,'aqua')
  port('lotus','shade',s.under&&low,'aqua')
 }
 export function gardenCommands(s,id,cmd){

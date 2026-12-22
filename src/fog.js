@@ -18,10 +18,10 @@ export const basins=[
  },'SA AB BCf1 CZ'),
  basin('借岸',{
   S:[0,0],A:[0,1,'r'],B:[-1,1,'f'],C:[1,1,'f'],D:[0,2],E:[-1,2],F:[1,2],Z:[0,3]
- },'SA ABr0 ACr1 ADr2 BEf1 CFf0 DZf1',{AD:'E'}),
+ },'SA ABr0 ACr1 ADr2 BEf1 CFf0 FDr1 DZf1',{AD:'E'}),
  basin('偏岸',{
-  S:[0,0],A:[0,1,'r'],B:[-1,1,'f'],C:[1,1,'f'],D:[-1,2],E:[1,2],Z:[0,2]
- },'SA ACr1 ABf1 BDr2 CEf0 AZr3',{AZ:'D'}),
+  S:[0,0],A:[0,1,'r'],B:[-1,1,'f'],C:[1,1],D:[-1,2],E:[1,2,'f'],Z:[0,2]
+ },'SA ACr1 ABf1 BDr2 CE AZr3',{AZ:'D'}),
  basin('岔聲',{
   S:[0,0],A:[0,1,'r'],X:[-1,1],U:[0,2,'f'],B:[-2,1,'f'],D:[-1,2,'f'],E:[-2,2],C:[1,1,'f'],Z:[1,2]
  },'SA AXr0 XBf0 BEf1 EDf1 AUr2 UDf1 ACr1 CZf1',{AC:'B',CZ:'D'}),

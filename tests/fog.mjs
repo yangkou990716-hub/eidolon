@@ -204,3 +204,26 @@ for(const f of [0,1])for(const r of [0,1,2,3]){
  const route=area(fork.bridges({heard:both,r,f}),'A')
  assert.equal(route.has('Z'),!f&&r===3)
 }
+
+// In 借岸, the lit detour physically reaches the foot of the exit.
+// Lifting the last span at the nearest hinge also cuts off the approach.
+function follow(basin,steps){
+ const graph=rules(basin)
+ let s=start,at='S'
+ const near=()=>area(graph.bridges(s),at)
+ for(const [id,key] of steps.split(' ')){
+  assert(near().has(id),basin.name+' 走不到 '+id)
+  at=id
+  s=graph.options(s,id)[Number(key)].next
+ }
+ return near()
+}
+const below=follow(basins[1],'S0 A1 A0')
+assert(below.has('D')&&!below.has('Z'))
+const raised=follow(basins[1],'S0 A1 A0 C1 C0')
+assert(raised.has('A')&&!raised.has('D')&&!raised.has('Z'))
+// In 偏岸, the east hinge changes the opposite bank, not the adjacent gap.
+const east=follow(basins[2],'S0 A1 A0')
+assert(east.has('E')&&!east.has('B'))
+const west=follow(basins[2],'S0 A1 A0 E1 E0')
+assert(west.has('B')&&!west.has('D')&&!west.has('Z'))

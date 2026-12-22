@@ -64,10 +64,11 @@ for(let h=1;h<=8;h++){
    const next=options(current,id).find(a=>a.label===label).next
    assert(p.slice(Math.max(0,j-3),j+1).filter(([,l])=>l===label).length<4,'連按 '+label)
    if(next.sounding)wrong.delete(next.tapes)
-   if(j<p.length-1&&JSON.stringify(bridges(next))!==JSON.stringify(edges))changed=true
+   const before=area(edges,id),after=area(bridges(next),id)
+   if(j<p.length-1&&(before.size!==after.size||[...after].some(x=>!before.has(x))))changed=true
    current=next;station=id
   }
-  assert(changed,'中段沒有開關橋 '+h)
+  assert(changed,'中段可達的站位不變  '+h)
   const key=shape(p)
   assert.equal(shapes.get(key)??h,h,'同形 '+key)
   shapes.set(key,h)

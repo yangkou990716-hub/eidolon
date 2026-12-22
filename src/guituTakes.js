@@ -47,16 +47,15 @@ export function relayPorts(s,span){
   span('low','high',q===1)
   span('high','heel',q===2)
  }else if(h===5){
-  span('spur','heel',true)
+  span('spur','heel',!q)
   span('heel','axis',!q)
-  span('heel','tooth',true)
+  span('heel','tooth',q!==2)
   span('tooth','axis',q>0)
  }else if(h===6){
-  const counter=from==='brake'&&ghost==='weight'
   span('axis','brake',true)
   span('axis','weight',true)
-  span('brake','raft',!counter&&q<2)
-  span('weight','raft',counter&&q<2)
+  span('brake','raft',!q)
+  span('weight','raft',q===1)
  }else if(h===7){
   span('raft','relay',true)
   span('relay','shoe',q!==1)
@@ -115,11 +114,8 @@ export function relayCommands(s,id,cmd,end){
  if(h===3&&id==='stall')act(q?'放下橫梁':'托起橫梁',{pawl:q?0:1},'screw')
  if(h===5&&q===1&&id==='tooth')act('鎖住逆齒',{pawl:2},'screw')
  if(h===5&&q===2&&id==='axis')act('翻橋',end,'hinge')
- if(h===6&&id==='raft'){
-  if(!q)act('鬆開止輪',{pawl:1},'screw')
-  else if(ghost==='weight'&&from==='brake')act('放索',{pawl:2},'lift')
-  else act('扣上止輪',{pawl:0},'screw')
- }
+ if(h===6&&id==='weight'&&ghost!=='weight')
+  act(q?'扣上止輪':'鬆開止輪',{pawl:1-q},'screw')
  if(!t)return
  if(h===8){
   const shifted=q!==Math.floor(t/100)
@@ -139,6 +135,15 @@ export function relayCommands(s,id,cmd,end){
   else if(q&&from==='peg'&&to==='shoe'&&id!=='shoe')
    act('回放後段',{sounding:slot(h,to),pawl:2},'slide')
   else act(q?'回放後段':'回放殘影',{sounding:slot(h,to)})
+  return
+ }
+ // The traveller must release the brake before the shadow loads it.
+ // Only a rider already on the carriage can descend with the counterweight.
+ if(h===6){
+  if(ghost)act('收回殘影',{sounding:0})
+  else if(q&&id==='raft'&&from==='brake'&&to==='weight')
+   act('回放殘影',{sounding:slot(h,to),pawl:2},'lift')
+  else act('回放殘影',{sounding:slot(h,to)})
   return
  }
  const stop=destination(s)

@@ -82,7 +82,7 @@ try{
  await play(3,'錄製殘影 beam 收錄腳步 回放殘影 ! 重錄腳步 cove 收錄腳步 回放殘影 ! beam stall 托起橫梁 beam sill 重錄腳步 beam cove 收錄腳步 回放殘影 beam 撥開擋桿 catcher 接住橫梁')
  await play(4,'low 錄製殘影 catcher 收錄腳步 回放殘影 ! 重錄腳步 high 收錄腳步 catcher 回放殘影 ! high 收回殘影 回放殘影 low 回放殘影 catcher high heel 轉動背軸')
  await play(5,'錄製殘影 tooth 收錄腳步 回放殘影 ! 重錄腳步 heel axis 收錄腳步 回放殘影 ! heel 重錄腳步 axis 收錄腳步 回放殘影 tooth 鎖住逆齒 axis 翻橋')
- await play(6,'錄製殘影 brake raft 收錄腳步 回放殘影 ! 重錄腳步 brake axis weight 收錄腳步 回放殘影 ! axis brake 重錄腳步 axis weight 收錄腳步 回放殘影 raft 鬆開止輪 放索 拉回配重')
+ await play(6,'錄製殘影 brake raft 收錄腳步 回放殘影 ! 重錄腳步 brake axis weight 收錄腳步 回放殘影 ! axis brake 重錄腳步 axis weight 收錄腳步 回放殘影 ! 收回殘影 鬆開止輪 raft 回放殘影 拉回配重')
  await play(7,'錄製殘影 relay shoe 收錄腳步 回放殘影 ! relay raft 重錄腳步 relay 收錄腳步 回放殘影 peg 錄製後段 shoe 收錄腳步 回放後段 ! 收回殘影 peg 回放後段 relay shoe blade 翻橋')
  await play(8,'錄製殘影 eye 收錄腳步 回放殘影 ! blade 重錄腳步 eye westPin 收錄腳步 回放殘影 ! eye 轉動中銷 回放殘影 ! 收回殘影 blade 回放殘影 westPin 拉左索 blade 回放殘影 放下合流橋 hub 拉中索')
  assert.deepEqual(errors,[])

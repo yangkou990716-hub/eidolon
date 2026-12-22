@@ -1,3 +1,4 @@
+import {reading} from './guituView.js'
 import {names,regions,zones,options,path,demands} from './instrument.js'
 import {goal,forecast,intro,directions,relationships} from './navigation.js'
 import {book,lessons,stories,lastAction,outcome,purpose,journey} from './guide.js'
@@ -115,7 +116,7 @@ export function journal(page,g,{el,button,menu,close,openMap,setPrefs,mobile,bac
    f:'高處和低處的近環位置不同。對不齊時回分水盤從低處看。',
    i:'水上和水下共用一根支架。返回時，托住的一端會留在上方。',
    room:'屋頂的藍穹和東窗的金線是兩個地標。模型和外牆一起轉，只有縮小才能抽窗榫。',
-   out:'選玩殘影。由東壁出發，十秒內走到歸途鉸橋，稍等再折橋。回放時提早站上雙環，能一起接上迴廊。'
+   out:s.home?'雙環記得你走過的腳步。你可以在腳下重錄，殘影會一直等。':'選玩殘影。由東壁出發，十秒內走到歸途鉸橋，稍等再折橋。回放時提早站上雙環，能一起接上迴廊。'
   }[at]
   if(s.study&&mechanism)fact('觀察',mechanism)
   if(seen.includes(at))btn('認識這裡的'+names[at],()=>menu('entry/'+at),'accent')
@@ -223,7 +224,7 @@ export function journal(page,g,{el,button,menu,close,openMap,setPrefs,mobile,bac
    if(!back)btn('回任務',()=>menu('journal'),'minor')
    return true
   }
-  const [use,why,read]=book[id],banner=add('div','','banner')
+  const [use,why,read]=id==='turn'&&s.home?['在雙環之間錄下腳步。','殘影會守住牆上的壓板。',q=>q.home===1?reading(q):'已離開東壁']:book[id],banner=add('div','','banner')
   photo(id,banner)
   chip(regions[zones[id]]+'　／　'+names[id],banner)
   add('p',purpose[id]);fact('現在',read(s));fact('操作',use);fact('影響',s.study&&['o','c'].includes(id)?'掛鉤後，配重要落在菱形壓板上，倒庭才會接橋。回到左牆可以換軌。':why)

@@ -1,3 +1,4 @@
+import {onReturn,reading} from './guituView.js'
 import {homeFields} from './guitu.js'
 import {courtFields,currentCourt} from './xuanshi.js'
 import {runFrames} from './frame.js'
@@ -337,6 +338,7 @@ function status(){
  const s=g.s,r=zones[g.at]
  if(sidePath.includes(g.at)||g.at==='y')return s.water===2?'八刻壺 '+s.v8+'　五刻壺 '+s.v5+'　三刻壺 '+s.v3+'\n'+(s.v8===4&&s.v5===4?'鐘橋已開':'刻度目標　4   /   4   /   0'):'空心軸尚未充水'
  if(s.final)return '✦　初日'
+ if(onReturn(s,g.at)&&s.home<=4)return reading(s)
  if(r===0)return readings(s).bridge
  if(r===1)return readings(s).moon
  if(r===2)return readings(s).garden

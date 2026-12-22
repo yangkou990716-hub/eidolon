@@ -19,6 +19,7 @@
   "./guitu.js",
   "./instrument.js",
   "./signals.js",
+  "./guituView.js",
   "./guide.js",
   "./alignment.js",
   "./navigation.js",

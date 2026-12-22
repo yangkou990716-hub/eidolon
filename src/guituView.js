@@ -5,13 +5,13 @@ import {names,options,search,zones} from './instrument.js'
 const titles=['','留步','逆岔','讓路','回擺','倒懸','引渡','雙聲','歸燈']
 const clues=['',
  '牆上的雙環空著，鉸橋前缺一截。',
- '遠岔的凹槽在橋背。兩岸共用一塊橋板。',
+ '近岔有銅痕，來時的橋上有另一道。',
  '橫梁下只容一人。承石旁多了一塊落腳處。',
  '兩岸的拉索繞在同一根軸上。',
  '逆齒朝著岔口。','空臺和岸邊共用一條索。','兩枚栓隔著一段空槽。','中銷就在回家的路上。']
 const why=['',
  '腳步會停在錄製結束的地方。雙環上要留一個人。',
- '橋面換了岸，錄在橋上的腳步也跟著換岸。',
+ '腳步跟著岔橋換岸。另一人要壓著來時的橋。',
  '有人停在承石上時，窄口過不去。踩過和停住不同。',
  '站在拉索的另一端，同一段腳步會把橋拉回來。']
 export const onReturn=(s,at)=>!!s.home&&!s.link&&zones[at]===4
@@ -38,12 +38,13 @@ export function feedback(s,n,result){
  const {from,to,ghost}=contacts(n)
  if(n.writing)return result('錄製中','走到想停下的雙環，再收錄腳步。')
  if(s.writing)return from?result('收錄腳步',reading(n)):result('取消錄製','雙環空了。')
- if(h===2&&n.pawl!==s.pawl)return result('轉橋','橋板轉向'+(n.pawl?'遠岔。':'近岔。')+'銅痕還在同一面。')
+ if(h===2&&n.pawl===2)return result('轉接','你踩住了來時的橋。影子把另一頭帶到遠岔。')
+ if(h===2&&n.pawl!==s.pawl&&s.pawl!==2)return result('轉橋','橋板轉向'+(n.pawl?'遠岔。':'近岔。')+'銅痕還在同一面。')
  if(h===3&&n.pawl!==s.pawl)return result('移梁',['橫梁降回原位。','橫梁升起了。支架與遠岔之間的路收起了。','擋桿讓開了，橋接上接索臺。'][n.pawl])
  if(!ghost)return result('收回殘影',reading(n))
  let note='殘影停在'+names[ghost]+'。'
  if(h===1)note+=ghost==='tab'?'牆邊的橋合上了。':'另一端的雙環還空著。'
- if(h===2)note+=ghost!=='sill'?'遠岔的閘沒動。':to==='inlet'?'背面的銅痕扣住遠閘。':'腳步踩在光面。背面的銅痕還空著。'
+ if(h===2)note+=ghost!=='sill'?'遠岔的閘沒動。':to==='inlet'?'銅痕吻合了。來時的橋還翹著。':'腳步踩在光面。背面的銅痕還空著。'
  if(h===3)note+=ghost==='beam'?'它堵住了窄口。':from==='sill'&&ghost==='cove'?'承石響了一聲。窄口空出來了。':'遠岔的索沒有帶動讓石。'
  if(h===4)note+=n.pawl===2?'橋擺回來了。背軸接上了。':n.pawl===1?'兩岸接起來了，橋還能往回擺。':
   from!=='catcher'?'接索臺的繩子還鬆著。':'腳下的環和殘影沒壓在一起。'

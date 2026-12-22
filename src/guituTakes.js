@@ -15,7 +15,7 @@ export function contacts(s){
 const flip=id=>({inlet:'sill',sill:'inlet'})[id]||id
 export function destination(s){
  const {to}=contacts(s)
- return s.home===2&&s.pawl!==Math.floor(s.tapes/100)?flip(to):to
+ return s.home===2&&+(s.pawl>0)!==Math.floor(s.tapes/100)?flip(to):to
 }
 const slot=(h,id)=>floors[h].indexOf(id)+1
 const exits=[null,'turn','sill','catcher','heel']
@@ -25,7 +25,8 @@ export function relayPorts(s,span){
   span('out','tab',true)
   span('out','turn',ghost==='tab')
  }else if(h===2){
-  span('turn','part',true)
+  span('turn','part',q!==2)
+  span('turn','sill',q===2)
   span('part','inlet',!q)
   span('part','sill',q)
  }else if(h===3){
@@ -60,18 +61,19 @@ export function relayCommands(s,id,cmd,end){
   act('取消錄製',{writing:0})
   return
  }
- act(t?'重錄腳步':'錄製殘影',{writing:i,tapes:0,sounding:0,pawl:h===4?0:h===3&&q===2?1:q})
- if(h===2&&id==='part')act('轉動岔橋',{pawl:1-q,sounding:0},'wheel')
+ act(t?'重錄腳步':'錄製殘影',{writing:i,tapes:0,sounding:0,pawl:h===4?0:q===2?1:q})
+ if(h===2&&id==='part'&&q!==2)act('轉動岔橋',{pawl:1-q,sounding:0},'wheel')
  if(h===3&&id==='beam'&&q===1&&ghost==='cove'&&from==='sill')act('撥開擋桿',{pawl:2},'slide')
  if(h===3&&id==='stall')act(q?'放下橫梁':'托起橫梁',{pawl:q?0:1},'screw')
  if(!t)return
  const stop=destination(s)
  const change={sounding:slot(h,stop)}
+ if(h===2&&q===1&&id==='turn'&&to==='inlet')change.pawl=2
  if(h===4&&from==='catcher'&&['low','high'].includes(to)){
   if(!q&&id===to)change.pawl=1
   if(q===1&&id===(to==='low'?'high':'low'))change.pawl=2
  }
  if(ghost!==stop||change.pawl)act('回放殘影',change,change.pawl?'slide':'switch')
- if(ghost)act('收回殘影',{sounding:0,pawl:h===4?0:h===3&&q===2?1:q})
- if(h===2&&q&&ghost==='sill'&&to==='inlet'&&id==='sill')act('扳動遠閘',end,'slide')
+ if(ghost)act('收回殘影',{sounding:0,pawl:h===4?0:q===2?1:q})
+ if(h===2&&q===2&&ghost==='sill'&&to==='inlet'&&id==='sill')act('扳動遠閘',end,'slide')
 }

@@ -61,12 +61,36 @@ export function buildHome(root,nodes,model){
   }
   b.hoop(gold,0,-1.24,0,1.78,.09).bake(nodes[id])
  }
+ // A brass tongue on the arrival bridge and twin teeth on the rotating
+ // fork show which impression will be carried to the opposite bank.
+ const foot=new Batch().hoop(brass,0,.19,0,1.73,.075)
+ for(const d of [-1,1])foot.box(cyan,d*.24,.2,1.64,.21,.05,.74)
+ const mark=foot.bake(nodes.turn),print=mark.clone()
+ nodes.inlet.add(print)
+ const arm=new Batch()
+ for(const d of [-1,1]){
+  arm.box(teal,-4.86,-.6,1.32*d,5.39,.48,.24)
+  for(let j=0;j<5;j++)arm.box(brass,-3.2-j*.87,-.29,1.32*d,.24,.42,.32)
+ }
+ const tongue=arm.bake(nodes.part)
+ const stop=new Batch()
+ for(const d of [-1,1])stop.cyl(teal,-2.67,.56,1.39*d,.135,1.22,10)
+ stop.box(brass,-2.67,.95,0,.18,.16,2.89)
+ const gate=stop.bake(nodes.beam)
+ for(const m of [mark,print,tongue,gate])m.visible=false
  let last
  return g=>{
   const {s,p,anim:a}=g,h=s.home,n=a?.next,u=a?.ease||0
   const active=h&&!s.link&&s.shutter
   if(!active&&!last)return
   last=active
+  mark.visible=print.visible=tongue.visible=!!active&&h===2
+  const swing=+(s.pawl>0)
+  tongue.rotation.y=PI*(swing+(a?(+(n.pawl>0)-swing)*u:0))
+  mark.position.y=s.pawl===2?-.045:0
+  gate.visible=!!active&&h===3
+  const rise=q=>q.sounding===2?0:-1.36
+  gate.position.y=rise(s)+(a&&!a.delta.home?(rise(n)-rise(s))*u:0)
   const visible=active?(floors[h]||stations[h]):[]
   for(const id in rings){
    const shown=visible.includes(id)
@@ -87,7 +111,12 @@ export function buildHome(root,nodes,model){
    }else m.position.copy(point(p[from])).lerp(point(p[to]),t)
    m.rotation.z=H*(p[from].r*(1-t)+p[to].r*t)
    // Offset the occupied contact so the traveller never hides both silhouettes.
-   const side=(i?1:-1)*.98*smooth(clamp((t-.75)*4))
+   const side=(i?1:-1)*1.26*smooth(clamp((t-.75)*4))
+   if(g.at===to){
+    const across=v(side,0,0).applyAxisAngle(v(0,1,0),g.cy).applyQuaternion(g.frame())
+    m.position.add(across)
+    return
+   }
    m.position.x+=Math.cos(m.rotation.z)*side
    m.position.y+=Math.sin(m.rotation.z)*side
   }

@@ -76,7 +76,7 @@ try{
   console.log('試走',h,'操作與行走秒數',+(state.time-start).toFixed(1),'實耗秒數',(Date.now()-wall)/1000,'試錯',errors)
  }
  await play(1,'tab 錄製殘影 out 收錄腳步 回放殘影 ! 重錄腳步 tab 收錄腳步 回放殘影 out turn 折回')
- await play(2,'part 轉動岔橋 錄製殘影 sill 收錄腳步 回放殘影 ! part 轉動岔橋 重錄腳步 inlet 收錄腳步 回放殘影 ! part 轉動岔橋 回放殘影 sill 扳動遠閘')
+ await play(2,'part 轉動岔橋 錄製殘影 sill 收錄腳步 回放殘影 ! part 轉動岔橋 重錄腳步 inlet 收錄腳步 回放殘影 ! part 轉動岔橋 回放殘影 ! turn 回放殘影 sill 扳動遠閘')
  await play(3,'錄製殘影 beam 收錄腳步 回放殘影 ! 重錄腳步 cove 收錄腳步 回放殘影 ! beam stall 托起橫梁 beam sill 重錄腳步 beam cove 收錄腳步 回放殘影 beam 撥開擋桿 catcher 接住橫梁')
  await play(4,'low 錄製殘影 catcher 收錄腳步 回放殘影 ! 重錄腳步 high 收錄腳步 catcher 回放殘影 ! high 收回殘影 回放殘影 low 回放殘影 catcher high heel 轉動背軸')
  assert.deepEqual(errors,[])

@@ -1,7 +1,7 @@
 // Walk components are free. Keep all tied shortest paths and also every
 // non-optimal action, including cancellations and incorrect replay orders.
 import assert from 'node:assert/strict'
-import {journeyStart,search,area,bridges,code,options,zones,names} from '../src/instrument.js'
+import {journeyStart,search,area,bridges,path,code,options,zones,names} from '../src/instrument.js'
 import {homeFields} from '../src/guitu.js'
 const start=journeyStart
 const plan=search(start,'a',s=>!s.small&&s.latch&&s.house===3&&s.inside&&s.rail===2&&s.shutter)
@@ -17,7 +17,7 @@ const shape=path=>{
 export const sections=[]
 for(let h=1;h<=8;h++){
  const done=u=>u.home>h||u.link
- const graph=new Map(),won=[],q=[]
+ const graph=new Map(),won=[],q=[],wrong=new Set()
  function add(u,id){
   const reach=area(bridges(u),id),key=code(u,reach)
   if(!graph.has(key)){
@@ -31,6 +31,9 @@ for(let h=1;h<=8;h++){
  root.depth=0;root.paths=[[]]
  for(const node of q){
   if(done(node.u))continue
+  // Record actual playback choices. Later exclude every optimal take.
+  if(node.u.sounding&&node.u.tapes&&node.prev.some(prev=>prev.u.tapes===node.u.tapes&&!prev.u.sounding))
+   wrong.add(node.u.tapes)
   for(const id of node.reach){
    if(zones[id]!==4)continue
    assert.equal(homeFields(node.u,id).length,5)
@@ -54,12 +57,24 @@ for(let h=1;h<=8;h++){
  const {list}=search(s,at,done)
  assert.equal(list.length,won[0].depth)
  for(const p of paths){
+  let current=s,station=at,changed=false
+  for(const [j,[id,label]] of p.entries()){
+   const edges=bridges(current)
+   assert(path(edges,station,id),'走不到 '+id)
+   const next=options(current,id).find(a=>a.label===label).next
+   assert(p.slice(Math.max(0,j-3),j+1).filter(([,l])=>l===label).length<4,'連按 '+label)
+   if(next.sounding)wrong.delete(next.tapes)
+   if(j<p.length-1&&JSON.stringify(bridges(next))!==JSON.stringify(edges))changed=true
+   current=next;station=id
+  }
+  if(h<=4)assert(changed,'中段沒有開關橋 '+h)
   const key=shape(p)
   assert.equal(shapes.get(key)??h,h,'同形 '+key)
   shapes.set(key,h)
  }
+ if(h>1&&h<=4)assert(wrong.size>=2,'錯誤路線不足 '+h)
  sections.push({s,at,list,paths})
- console.log(h,graph.size+' 態',paths.length+' 解',list.length+' 步',paths[0].map(([id,l])=>names[id]+'·'+l).join(' → '))
+ console.log(h,(graph.size-won.length)+' 態（不含出口）',paths.length+' 解',list.length+' 步',paths[0].map(([id,l])=>names[id]+'·'+l).join(' → '))
  for(const [id,k] of list){s=options(s,id)[k].next;at=id}
 }
 assert(search(s,at).list)

@@ -31,3 +31,4 @@ tests/novice.mjs
 tests/gallery.mjs --walk-only
 tests/flight.mjs
 tests/replay.mjs 0 1 dry
+tests/hud-controls.mjs

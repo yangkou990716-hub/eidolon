@@ -1,5 +1,7 @@
 const legacy=location.hash==='#I'||location.hash==='#II'
-if(legacy){
+if(/^#inertia(-[1-8])?$/.test(location.hash)){
+ await import('./inertiaPlay.js')
+}else if(legacy){
  const part=location.hash
  document.getElementById('third').hidden=true
  await import('./game.js')

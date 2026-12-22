@@ -3,7 +3,7 @@ import {area,mod,search} from '../src/instrument.js'
 import {inertiaGraph as graph,inertiaStages,inertiaStart} from '../src/inertia.js'
 
 const names={'dock-h':'翻','dock-l':'離','dock-d':'逆'}
-const symbol=(at,action)=>action.power ?? names[at]
+const symbol=(at,action)=>action.power ?? (action.label==='咬合輪軸'?'咬':names[at])
 const push=(state,n)=>graph.options(state,'disc')[n-1].next
 const shapes=new Map()
 let states=0,edges=0
@@ -26,7 +26,7 @@ function checkTrace(s,a,board){
     if(i>0 && i<distance){
       const lanes=[board.teeth,board.outer??[]]
       if(lanes[s.garden].includes(tick))wheel+=s.gear*(s.reverse?-1:1)
-      if(lanes[1-s.garden].includes(tick))second++
+      if(board.outer&&lanes[1-s.garden].includes(tick))second++
     }
     assert.equal(p.second,second)
     assert.equal(p.orbit,(s.tick+i)/3)
@@ -84,10 +84,25 @@ function verify(stage,board){
   for(const node of wins)for(const prev of node.incoming)wins.add(prev)
   assert.equal(wins.size,nodes.size,'存在無法再抵達出口的狀態')
   assert(solutions.has(first))
+  if(stage>1)assert(nodes.size>=30)
+  if(stage===5)assert(solutions.has('21122')&&[...solutions].some(p=>p.includes('逆')))
   if(stage>=6)assert(list.length>=8)
   for(const route of solutions){
     assert.match(route,/[123]/)
-    for(const id of Object.keys(board.docks))assert(route.includes(names['dock-'+id]))
+    // 第五題可一路保住零，也可以在中途上岸逆轉來扣掉一格。
+    if(stage!==5)for(const id of Object.keys(board.docks))
+      assert(route.includes(board.detached?'咬':names['dock-'+id]))
+    assert(!/(.)\1{3}/.test(route),route+' 連按過多')
+    let u=start,landing=false
+    for(const c of route){
+      const moves=[...area(graph.bridges(u),'disc')].flatMap(id=>
+        graph.options(u,id).filter(a=>String(symbol(id,a))===c))
+      assert.equal(moves.length,1,'這一步走不到 '+route+' '+c)
+      u=moves[0].next
+      if(graph.bridges(u).some(([,id])=>id.startsWith('dock-')))landing=true
+    }
+    if(stage>1)assert(landing,'中段沒有岸可走 '+route)
+    assert(graph.goal(u))
     checkShape(stage,route)
     checkShape(stage,route.replace(/[123]/g,'推'))
   }

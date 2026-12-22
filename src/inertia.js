@@ -4,10 +4,10 @@ import {mod, options as instrumentOptions} from './instrument.js'
 // 岸上的鉸橋、離合臺、逆齒廊沿用原有操作。這裡只指定停靠的刻度。
 export const inertiaStages = [
   {exit:3,  maxPush:2, teeth:[],      wheel:0, docks:{}},
-  {exit:9,  maxPush:3, teeth:[],      wheel:0, docks:{}},
-  {exit:7,  maxPush:3, teeth:[],      wheel:0, docks:{h:1}},
-  {exit:8,  maxPush:3, teeth:[1,7],   wheel:2, docks:{}},
-  {exit:11, maxPush:3, teeth:[3,5,8], wheel:0, docks:{}},
+  {exit:9,  maxPush:3, teeth:[2,5],   wheel:1, docks:{l:3}, detached:true},
+  {exit:10, maxPush:3, teeth:[1,3,8], wheel:1, docks:{h:4}},
+  {exit:11, maxPush:3, teeth:[1,7],   wheel:3, docks:{d:4}},
+  {exit:11, maxPush:3, teeth:[3,5,8], wheel:0, docks:{d:5}},
   // 內圈接水斗，外圈接另一只輪。離合與逆齒只控制水斗，翻橋交換兩條傳動路徑。
   {exit:9,  maxPush:3, teeth:[1,5],     wheel:1, outer:[3,6,8],  second:3, docks:{l:7}},
   {exit:3,  maxPush:3, teeth:[2,6,9,11],wheel:1, outer:[1,7,10], second:0, docks:{d:8}},
@@ -17,7 +17,7 @@ export const inertiaStages = [
 export function inertiaStart(stage){
   if(!Number.isInteger(stage) || stage<1 || stage>inertiaStages.length)
     throw new RangeError('星汐臺題號超出範圍')
-  return {stage,tick:0,wheel:0,second:0,gear:1,reverse:0,garden:0}
+  return {stage,tick:0,wheel:0,second:0,gear:inertiaStages[stage-1].detached?0:1,reverse:0,garden:0}
 }
 
 const labels = ['推一段','推二段','推三段']
@@ -35,7 +35,7 @@ function push(s,board,power){
         const inner=board.teeth.includes(tick%12)
         const outer=board.outer?.includes(tick%12)
         if(s.gear && (s.garden ? outer : inner))wheel+=s.reverse ? -1 : 1
-        if(s.garden ? inner : outer)second++
+        if(board.outer && (s.garden ? inner : outer))second++
       }
       const time=(power-speed+step/speed)/power
       trace.push({time,orbit:tick/3,wheel,second})

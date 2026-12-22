@@ -4,9 +4,9 @@ from pathlib import Path
 from playwright.sync_api import sync_playwright
 
 url = Path('dist/index.html').resolve().as_uri() + '#inertia'
-routes = ['2','23','1翻3','2112','21122','13離11322','2112逆221','1312翻121逆3']
-walk = {'翻':'走上鉸橋','離':'走到離合臺','逆':'走到逆齒廊'}
-actions = {'翻':'翻橋','離':'分離輪軸','逆':'轉動逆齒'}
+routes = ['2','2咬3','12翻3','12逆13','21122','13離11322','2112逆221','1312翻121逆3']
+walk = {'咬':'走到離合臺','翻':'走上鉸橋','離':'走到離合臺','逆':'走到逆齒廊'}
+actions = {'咬':'咬合輪軸','翻':'翻橋','離':'分離輪軸','逆':'轉動逆齒'}
 with sync_playwright() as pw:
     browser = pw.chromium.launch(executable_path=os.getenv('CHROMIUM'),
         args=['--enable-unsafe-swiftshader','--use-gl=angle','--use-angle=swiftshader'])

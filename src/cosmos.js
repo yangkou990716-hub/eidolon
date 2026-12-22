@@ -1,3 +1,4 @@
+import {wedgeRail} from './wedgeDeck.js'
 import {isWedge} from './wedge-zone-rules.js'
 import {buildWedgeScene} from './wedgeScene.js'
 import {profile,widthOf,steps,pierRadius} from './support.js'
@@ -148,7 +149,7 @@ function tile(id,parent){
  if(b.p.length)mesh(b,g)
  return g
 }
-function deck(length,kind,rise){
+function deck(length,kind,rise,wedge){
  let b=new Batch(),d=length,width=widthOf(kind)
  if(kind==='stair'){
  for(let j=0;j<steps;j++){
@@ -169,6 +170,7 @@ function deck(length,kind,rise){
   }
  }
  }
+ if(wedge)wedgeRail(b,length,width,rise,kind==='stair'?steps:0)
  return b
 }
 export function build(){
@@ -552,7 +554,7 @@ export function build(){
   if(f<=.001)return
   const {a,start,length,yaw,rise}=profile(p[i],p[j],kind)
   if(length<.01)return
-  const key=i+'-'+j+'-'+kind,segkey=kind+length.toFixed(4)+"/"+rise.toFixed(3)
+  const key=i+'-'+j+'-'+kind,regional=isWedge(j)||isWedge(i),segkey=(regional?'west':'')+kind+length.toFixed(4)+"/"+rise.toFixed(3)
   let g=links.get(key)
   if(!g){g=group(root);links.set(key,g)}
   // The same sockets can have multiple lengths. Retain one mesh per link,
@@ -560,7 +562,7 @@ export function build(){
   if(g.userData.deck!==segkey){
    let deckMesh=segments.get(segkey)
    if(!deckMesh){
-    deckMesh=mesh(deck(length,kind,rise),g)
+    deckMesh=mesh(deck(length,kind,rise,regional),g)
     g.remove(deckMesh)
     segments.set(segkey,deckMesh)
    }

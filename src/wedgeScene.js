@@ -1,3 +1,4 @@
+import {engrave} from './wedgeDeck.js'
 import {buildYard} from './wedgeYard.js'
 import {group,Batch,PI,TAU,pearl,ivory,brass,slate,teal,old,gold,light,ink} from './world.js'
 import {wedgeOpen,wedgeGraph} from './wedge.js'
@@ -49,8 +50,6 @@ function landing(parent,id){
   .rim(brass,0,-.32,0,r+.02,.10,.072,48)
   .rim(slate,0,-.73,0,r+.05,.21,.31,48)
   .rim(brass,0,.012,0,r-.20,.07,.023,48)
-  .rim(teal,0,.018,0,r-.38,.27,.036,48)
-  .rim(gold,0,.041,0,r-.39,.036,.014,48)
   .rim(slate,0,.035,0,1.55,.43,.07,40)
   .rim(brass,0,.078,0,1.52,.055,.017,40)
   .rim(brass,0,.103,0,1.21,.05,.033,40)
@@ -63,6 +62,7 @@ function landing(parent,id){
   if(!(i%2))b.box(light,x*.84,.133,z*.84,.07,.019,.07,a+PI/4)
  }
  for(const side of [-1,1])b.box(gold,side*.16,.125,0,.062,.017,.56,-side*.41)
+ engrave(b,r)
  b.bake(node)
  return node
 }

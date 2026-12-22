@@ -48,8 +48,8 @@ export function buildHome(root,nodes,model){
  const rings={},lights={}
  for(const id of [...Object.keys(homeNames),'out','turn']){
   rings[id]=plate(nodes[id],['high','shoe','sill'].includes(id)?2:1)
-  lights[id]=new Batch().box(cyan,0,.19,0,.56,.04,.56,0,PI/4)
-    .box(ink,0,.22,0,.31,.04,.31,0,PI/4).bake(nodes[id])
+  lights[id]=new Batch().box(cyan,0,.19,0,.56,.04,.56,PI/4)
+    .box(ink,0,.22,0,.31,.04,.31,PI/4).bake(nodes[id])
   rings[id].visible=lights[id].visible=false
  }
  // Teeth below the two pivots and suspension under the carriage.
@@ -98,7 +98,7 @@ export function buildHome(root,nodes,model){
   switch(h){
   case 1:case 2:case 3:case 4:{
    const {from,to,ghost}=contacts(s)
-   const target=contacts(n||s).ghost||ghost
+   const target=done?ghost:contacts(n||s).ghost||ghost
    if(!target||!from)break
    const launch=a&&(!b||a.label==='回放殘影')
    const x=h===2&&to!==target

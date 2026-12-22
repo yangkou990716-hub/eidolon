@@ -20,9 +20,9 @@ export const homeNames={
 export function homePoses(s,put){
  const h=s.home||0,stage=h===6?s.sounding:h>6?3:0
  const y=32
- if(h)put('turn',-40,y*s.return,-62,3-s.return)
- put('tab',-40,6,-54,3)
- put('cove',-60,y,-89,2);put('stall',-50,y,-89,2)
+ if(h)put('turn',-40,y*s.return,-62-7*s.return,3-s.return)
+ put('tab',-40,16,-62,3)
+ put('cove',-60,y,-69,2);put('stall',-50,y,-89,2)
  put('knock',-79,y,-80,2)
  put('part',-40,y,-79,2);put('inlet',-30,y,-79,2);put('sill',-50,y,-79,2)
  put('beam',-60,y,-79,2);put('catcher',-70,y,-79,2)

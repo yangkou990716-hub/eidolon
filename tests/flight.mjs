@@ -138,7 +138,8 @@ for(let [j,seq] of scripts.entries()){
  console.log(j?'雙支線通關':'主線通關',g.count,'次操作，回憶',g.memories.length)
 }
 ui.start(true);g.intro=0
-while(!g.s.final&&g.count<150){let hint=hints(g);act(hint.id,hint.index)}
+const routeBudget=search(g.s,g.at).list.length+20
+while(!g.s.final&&g.count<routeBudget){let hint=hints(g);act(hint.id,hint.index)}
 assert(g.s.final)
 walk('end')
 console.log('循羅盤走到日心',g.count,'次操作')

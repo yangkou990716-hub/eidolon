@@ -88,7 +88,13 @@ async function traverse({s,a,b:other,id},reverse,profile){
   }
  }
  stick.onlostpointercapture()
- if(!row.reached)await record(row,'stalled',row.frames)
+ if(lane.kind==='oneway'&&reverse){
+  // 仍實走四個反向剖面，確認只能退到棘齒，沒有穿越或提早卡住。
+  const distance=g.pos.clone().sub(start).dot(axis)
+  assert(!row.reached&&g.at===from&&distance<len/2&&distance>=len/2-.12,
+   '單向橋逆走應停在棘齒前 '+profile+' '+distance)
+  row.ratchet=true
+ }else if(!row.reached)await record(row,'stalled',row.frames)
  delete row.latest
 }
 const seeds=routes().filter(x=>!process.env.WALK_SEED||process.env.WALK_SEED.split(',').includes(x.id))
@@ -97,6 +103,6 @@ for(const seed of seeds)for(const reverse of [false,true])for(const profile of [
  await traverse(seed,reverse,profile)
 const report={renderer:'Node/WASM 390x844 synthetic touch; not Safari',rows,findings}
 await writeFile(join(output,'report.json'),JSON.stringify(report)+'\n')
-console.log('已抵達 / 嘗試',rows.filter(r=>r.reached).length,'/',rows.length,'｜觀測',findings.length,'｜',output)
+console.log('已抵達 / 嘗試',rows.filter(r=>r.reached).length,'/',rows.filter(r=>!r.ratchet).length,'｜逆向止退',rows.filter(r=>r.ratchet).length,'｜觀測',findings.length,'｜',output)
 for(const f of findings)console.log(f.kind,names[f.from]+'→'+names[f.to],f.profile,'腳',f.feet,'鏡頭',f.camera,f.file)
 if(findings.some(f=>f.kind!=='camera-cutaway')&&!process.argv.includes('--report-only'))process.exitCode=1

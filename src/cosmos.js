@@ -1,3 +1,4 @@
+import {buildGarden} from './gardenScene.js'
 import {currentCourt} from './xuanshi.js'
 import {buildCourts} from './xuanshiScene.js'
 import {profile,widthOf,steps,pierRadius} from './support.js'
@@ -92,7 +93,7 @@ function solid(tile,x,z,r,active){
  ;(tile.userData.solids??=[]).push({x,z,r,active})
 }
 function tile(id,parent){
- let kind=['g','s','f','r','e','m','z','x','i','k'].includes(id)?2:['t','u','n','room','h','turn','l','key','c','bolt'].includes(id)?1:0
+ let kind=['g','s','f','r','e','m','z','x','i','k','lotus','shade','bank'].includes(id)?2:['t','u','n','room','h','turn','l','key','c','bolt'].includes(id)?1:0
  let g=group(parent),b=new Batch()
  g.userData.solids=[]
  if(id==='pin')return g // 窗榫與橋面由桌上模型繪製
@@ -671,6 +672,7 @@ export function build(){
  for(const k of sides)thread.box(gold,k*.24,.166,1.65,.12,.037,.77,-k*.71)
  const wayHome=thread.bake(nodes.bolt)
  events.push(s=>wayHome.visible=!!(s.shutter&&s.hook===2&&s.house===3&&s.rail===2&&s.inside&&!s.small))
+ const updateGarden=buildGarden(root,nodes)
  const workshop=buildWorkshop(root,nodes),updateCourts=buildCourts(root,nodes)
  const replyLights=lanterns(nodes)
  let shown,priorAt,lit=0
@@ -746,6 +748,7 @@ export function build(){
  }
  workshop.update(s,id,anim)
  updateCourts(display,id,anim)
+ updateGarden(s,display)
  // The side-on view exposes remote drums behind the court. Only change
  // the low-detail cutoff beyond 57 m while the descent is active.
  distantRadius=currentCourt(display)?16:14

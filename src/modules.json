@@ -28,6 +28,7 @@
   "./support.js",
   "./workshop.js",
   "./xuanshiScene.js",
+  "./gardenScene.js",
   "./cosmos.js",
   "./migration.js",
   "./sighting.js",

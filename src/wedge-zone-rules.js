@@ -4,8 +4,8 @@ import {viewPose} from './wedge-vantage.js'
 import {fit,belt} from './wedge-relay-physics.js'
 
 // Local detents, forces in kN and distances in metres.
-export const wedgeFields={wedgeStage:0,wedgeSocket:0,wedgeBrace:0,wedgeWedge:0,wedgeKeel:0,wedgeLoop:0,wedgeYoke:0,wedgeStepBrace:0,wedgeKeyQuarter:1,wedgeKeyDone:0,wedgeReeve:0,wedgeTakeup:0,wedgeRelayLatch:0,wedgeRelayAnchored:0,wedgeRelayService:0,wedgeView:1,wedgeCrossLeaf:0,wedgeRayHeight:0,wedgeRayTilt:0,wedgeRayCoupled:0}
-export const wedgeLimits={wedgeStage:10,wedgeSocket:4,wedgeBrace:2,wedgeWedge:2,wedgeKeel:2,wedgeLoop:3,wedgeYoke:1,wedgeStepBrace:1,wedgeKeyQuarter:3,wedgeKeyDone:1,wedgeReeve:1,wedgeTakeup:2,wedgeRelayLatch:2,wedgeRelayAnchored:1,wedgeRelayService:1,wedgeView:2,wedgeCrossLeaf:23,wedgeRayHeight:1,wedgeRayTilt:2,wedgeRayCoupled:1}
+export const wedgeFields={wedgeReins:0,wedgeStage:0,wedgeSocket:0,wedgeBrace:0,wedgeWedge:0,wedgeKeel:0,wedgeLoop:0,wedgeYoke:0,wedgeStepBrace:0,wedgeKeyQuarter:1,wedgeKeyDone:0,wedgeReeve:0,wedgeTakeup:0,wedgeRelayLatch:0,wedgeRelayAnchored:0,wedgeRelayService:0,wedgeView:1,wedgeCrossLeaf:0,wedgeRayHeight:0,wedgeRayTilt:0,wedgeRayCoupled:0}
+export const wedgeLimits={wedgeReins:1,wedgeStage:10,wedgeSocket:4,wedgeBrace:2,wedgeWedge:2,wedgeKeel:2,wedgeLoop:3,wedgeYoke:1,wedgeStepBrace:1,wedgeKeyQuarter:3,wedgeKeyDone:1,wedgeReeve:1,wedgeTakeup:2,wedgeRelayLatch:2,wedgeRelayAnchored:1,wedgeRelayService:1,wedgeView:2,wedgeCrossLeaf:23,wedgeRayHeight:1,wedgeRayTilt:2,wedgeRayCoupled:1}
 export const wedgeNames={
  wedgeSill:'楔岩地門',wedgeLoad:'承重庭',wedgeJaw:'落架低嘴',wedgeLower:'底榫落腳',
  wedgeWall:'張索外壁',wedgeAnchor:'雙支高錨',wedgeUpper:'上楔落腳',wedgeCurl:'回索鉸座',wedgePocket:'穿榫架肩',wedgeSight:'繞肋觀臺',wedgeNorth:'北肩折廊',wedgeSaddle:'剪過石肋'

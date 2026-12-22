@@ -6,22 +6,32 @@ import {wedgeFields,wedgeNames,wedgeCrossedSupport,optical,bearingForces,wedgeRe
 // This branch leaves the return hub after the long bridge has locked.
 // A latch holds the last solved assembly while the next one is adjusted.
 export const wedgeOpen=s=>!!(s.study&&s.link&&!s.sun&&!s.final)
+// A balanced beam alone leaves the fork under the lip. The counterweight
+// must lift the right end while the spring holds the mouth half-open.
+export function lowStop(s,q=bearingForces(s)){
+ if(!q.flat)return q.lowIssue==='clearance'?'叉扣碰到梁底。':'兩柱受力不均。'
+ if(!s.wedgeBrace||q.left<=q.right)return '梁身仍平，右端壓著叉尖。'
+ if(!s.wedgeWedge)return '楔口還合著。'
+ if(s.wedgeWedge===2)return '楔口太寬，叉尖滑脫。'
+ return s.wedgeStepBrace?'':'叉尖對正，簧舌還沒托住。'
+}
 export function wedgeEdges(s,port){
  if(!wedgeOpen(s))return
  const n=s.wedgeStage||0,cross=wedgeCrossedSupport(s),relay=wedgeRelayCheck(s)
  const docked=s.wedgeView===0&&viewRead(0).dockable
  port('hub','wedgeSill')
- port('wedgeSill','wedgeSaddle',cross.ground)
+ port('wedgeSill','wedgeSaddle',cross.ground&&(n!==2||s.wedgeSocket===1))
+ port('wedgeLoad','wedgeSaddle',n===2&&s.wedgeSocket>=3||n>=5)
  port('wedgeSill','wedgeLoad',n>=2)
  port('wedgeSill','wedgeNorth',cross.top,'stair')
- port('wedgeNorth','wedgePocket',cross.top&&cross.ground&&s.wedgeRayCoupled===1&&n>=5,'stair')
+ port('wedgeNorth','wedgePocket',cross.top&&cross.ground&&s.wedgeRayCoupled===1&&(n>5||n===5&&s.wedgeSocket===2),'stair')
  port('wedgePocket','wedgeJaw',relay.path===2,'stair')
  port('wedgePocket','wedgeLower',relay.path===1,'stair')
- port('wedgeJaw','wedgeLower',n>=7&&s.wedgeKeel===1)
- port('wedgeLoad','wedgePocket',n>=5,'stair')
+ port('wedgeJaw','wedgeLower',n===6&&!lowStop(s)||n>=7&&s.wedgeKeel===1)
+ port('wedgeLoad','wedgePocket',n>5||n===5&&s.wedgeSocket===2,'stair')
  port('wedgeLower','wedgeSight',relay.tension&&(s.wedgeView??1)===1)
  port('wedgeSight','wedgeJaw',relay.tension&&docked,'stair')
- port('wedgeJaw','wedgeLoad',n>=9)
+ port('wedgeJaw','wedgeLoad',n>=6)
  port('wedgeLoad','wedgeCurl',s.wedgeLoop===2&&!s.wedgeYoke)
  port('wedgeSill','wedgeCurl',s.wedgeLoop===3&&!s.wedgeYoke)
  port('wedgeCurl','wedgeWall',!!s.wedgeYoke)
@@ -45,15 +55,25 @@ export function wedgeOps(state,id,cmd){
   function adjust(label,height,tilt,kind){
    const tuned={...ray,height,tilt},change={wedgeRayHeight:height,wedgeRayTilt:tilt}
    const port=transfer(height,tilt).port
+   if(n===1&&port==='低路抱閂')change.wedgeSocket=1
    if(n===1?port==='低路抱閂':port==='北肩抱閂'&&ray.leaf==='low')Object.assign(change,advance)
    cmd(label,change,'wedge-ray-'+kind,safeToRetune(id,tuned)?'':'這端靠光束托住。先回地門，讓岩葉承重。')
   }
   adjust('切換入光高度',1-ray.height,ray.tilt,'height')
   for(const d of [1,-1])adjust(d>0?'升鏡一格':'降鏡一格',ray.height,(ray.tilt+d+3)%3,'tilt')
  }
+ if([2,5,6].includes(n)&&id==='wedgeLoad'){
+  const x=s.wedgeSocket
+  for(const d of [1,-1])cmd(d>0?'右移貨架':'左移貨架',{wedgeSocket:x+d},'wedge-shift',
+   x+d<0||x+d>4?'貨架抵住端榫。':'',d)
+ }
  if(n===2&&id==='wedgeLoad'){
   cmd('轉穿榫一刻',{wedgeKeyQuarter:(s.wedgeKeyQuarter+1)%4},'switch')
-  cmd('送入穿榫',{wedgeKeyDone:1,...advance},'switch',relay.key.fits?'':'榫肩抵住槽邊。')
+ }
+ if(n===2&&id==='wedgeSaddle'){
+  cmd(s.wedgeBrace?'收回底撐':'推入底撐',{wedgeBrace:1-s.wedgeBrace},'wedge-jaw')
+  cmd('送入穿榫',{wedgeKeyDone:1,...advance},'switch',!relay.key.fits?'榫肩抵住槽邊。':
+   s.wedgeSocket!==4?'貨架偏了一格，槽口仍懸著。':!s.wedgeBrace?'末端缺了底撐。':'')
  }
  if(n===3&&id==='wedgeNorth')
   cmd('扣上收光抱閂',{wedgeRayCoupled:1,...advance},'wedge-ray-couple')
@@ -63,18 +83,24 @@ export function wedgeOps(state,id,cmd){
   for(const d of [1,-1])cmd(d>0?'放一格牽索':'收一格牽索',{wedgeTakeup:t+d,wedgeRelayLatch:0},'switch',
    t+d<0?'牽索已收盡。':t+d>2?'索尾抵住輪緣。':'')
   const change={wedgeRelayLatch:r+1}
-  if(n===5&&r)Object.assign(change,advance)
+
   cmd('扣入吊舌',change,'switch',relay.path?'吊舌已扣住。':relay.cord.aligned?'':'吊舌和回口不同高。')
  }
+ if(n===5&&id==='wedgeJaw')
+  cmd('栓緊雙股索',{...advance,wedgeReins:1},'switch',s.wedgeSocket===2?'':s.wedgeSocket>2?'右柱陷得太深。':'左柱陷得太深。')
  if(n===6&&id==='wedgeLoad'){
-  const x=s.wedgeSocket
-  for(const d of [1,-1])cmd(d>0?'右移貨架':'左移貨架',{wedgeSocket:x+d},'wedge-shift',
-   x+d<0||x+d>4?'貨架抵住端榫。':'',d)
   cmd(s.wedgeBrace?'收回底撐':'推入底撐',{wedgeBrace:1-s.wedgeBrace},'wedge-jaw')
+ }
+ if(n===6&&id==='wedgeJaw'){
+  const w=s.wedgeWedge
+  for(const d of [1,-1])cmd(d>0?'開楔口一刻':'收楔口一刻',{wedgeWedge:w+d},'wedge-angle',
+   w+d<0||w+d>2?'楔口抵住止銷。':'',d)
   cmd(s.wedgeStepBrace?'鬆開簧舌':'壓下簧舌',{wedgeStepBrace:1-s.wedgeStepBrace},'switch')
  }
- if(n===6&&id==='wedgeJaw')
-  cmd('落下低嘴',{wedgeKeel:1,...advance},'wedge-lock',check.flat?'':check.lowIssue==='clearance'?'兩柱已穩，叉扣碰到梁底。':'兩柱受力不均。')
+ if(n===6&&id==='wedgeLower')cmd('落下低嘴',{wedgeKeel:1,...advance},'wedge-lock',lowStop(s,check))
+ if(n===6&&id==='wedgeJaw'&&lowStop(s,check)){
+  cmd('試推叉扣',{},'wedge-lock',lowStop(s,check))
+ }
  if(n===7&&id==='wedgeLower')
   cmd('繫上架肩斜索',{wedgeRelayAnchored:1,wedgeLoop:1,...advance},'wedge-yoke-call',relay.path===1?'':'吊舌還在低嘴一側。')
  if(n===8&&id==='wedgeSight'){

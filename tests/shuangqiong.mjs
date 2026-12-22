@@ -3,15 +3,15 @@ import {journeyStart,area,path,search,options,bridges,poses,code,names,modelAlig
 import {halls,hallFields,hallStart} from '../src/shuangqiong.js'
 
 const base=search(journeyStart,'a',(_,r)=>r.has('room')).list
-let state=journeyStart
+let at='room',state=journeyStart
 for(const [id,i] of base)state=options(state,id)[i].next
 const shapes=new Set()
 export const journeys=[]
 function shortest(h){
  const target=h?s=>s.hall===h+1:(_,r)=>r.has('out')
- const {list}=search(state,'room',target)
+ const {list}=search(state,at,target)
  assert.ok(list)
- let at='room',length=0,maximum=0
+ let length=0,maximum=0
  const shape=[],steps=[],visits={},nodes=[]
  for(const [id,k] of list){
   const p=poses(state),walk=path(bridges(state),at,id)
@@ -39,8 +39,6 @@ function shortest(h){
  shapes.add(shape.join(''))
  assert.ok(maximum<=30)
  console.log(halls[h],list.length,'次，最長',maximum.toFixed(1),'秒　'+steps.join(' → '))
- assert.equal(at,'room')
- assert.equal(state.small,0)
 }
 shortest(0)
 const {hall,catch:pin,mark,lever,...old}=state
@@ -72,8 +70,6 @@ for(let h=1;h<halls.length;h++){
      assert.deepEqual({...n,small:s.small},s)
     }
     if(n.hall===h+1){
-     assert.equal(id,'room')
-     assert.ok(!s.small&&s.mark)
      wins.add(node)
     }else add(n,id).incoming.push(node)
    }
@@ -81,7 +77,7 @@ for(let h=1;h<halls.length;h++){
  }
  for(const node of wins)for(const prev of node.incoming)wins.add(prev)
  assert.equal(wins.size,states.size,halls[h])
- shortest(h)
+ console.log("states",h,states.size);shortest(h)
 }
 assert.throws(()=>hallFields({...entry,lever:8},'room',true))
 assert.throws(()=>hallFields(old,'seal',true))

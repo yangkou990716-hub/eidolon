@@ -249,15 +249,17 @@ export function build(){
   let o=bg(mesh(b,root,x,y,z));if(hide)sight.push(o);return o
  }
  // A continuous arcade and twin cliff cities, with the opening mechanism as keystone.
- let b=new Batch()
+ let b=new Batch(),west=new Batch()
  for(let d of sides){
  for(let j=0;j<9;j++){
+  const bank=d<0&&j>=1&&j<=6?west:b
   let x=d*(j%2?85:94)-14,z=16-j*18,t=7+17*cos(j*2.48+d)
-  spire(b,x,t,z,3.6+1.23*sin(j*1.85+d),70,j%3!==0)
-  if(j%2)b.save(x+d*14,-10,z-9,0,0,PI),spire(b,0,0,0,4.16,72,false),b.restore()
+  spire(bank,x,t,z,3.6+1.23*sin(j*1.85+d),70,j%3!==0)
+  if(j%2)bank.save(x+d*14,-10,z-9,0,0,PI),spire(bank,0,0,0,4.16,72,false),bank.restore()
  }
  for(let j=0;j<6;j++)spire(b,d*(16+18*j),10+24*sin(j*13+d),-141-14*sin(j*2),4+j%2,85)
  }
+ wedge.backdrop(backdrop(west,0,0,0,false))
  backdrop(b,0,0,0,false)
  for(let d of sides){
   let b=new Batch()

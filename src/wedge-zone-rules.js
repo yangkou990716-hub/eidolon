@@ -19,7 +19,7 @@ export function wedgeYokePose(s){
 }
 // The return dock is inverted. Keep the quarry's original local frame for
 // the scenery, rotating every socket and its gravity together about Z.
-export const quarryOrigin=[14,22,69]
+export const quarryOrigin=[46,22,69]
 export function wedgePoses(s,place){
  const [X,Y,Z]=quarryOrigin
  const put=(id,x,y,z,r=0)=>place(id,X-x,Y-y,Z+z,2+r)

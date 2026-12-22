@@ -88,7 +88,7 @@ try {
       for (let j=0;j<48;j++) g.step(1/12)
       g.city.detail(false,g.foot)
       const eye=cam.position.clone()
-      if(g.pos.distanceTo(v(-148,0,-50))>.001)throw Error('地門站位改變')
+      if(g.pos.distanceTo(v(-116,0,-50))>.001)throw Error('地門站位改變')
       const subject = g.pos.clone().addScaledVector(cam.up,.93)
       window.capture = scale => {
         // Scale about the traveller to preserve their screen position.

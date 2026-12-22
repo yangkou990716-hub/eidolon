@@ -84,7 +84,7 @@ export function buildWedgeScene(parent,nodes){
  // Keep the skyline and all long beams. In the opposite district, fittings
  // behind the existing haze need neither a colour pass nor a shadow pass.
  const hidden=[]
- let inside=false
+ let inside=false,bank
  function distant(mesh,r,d){
   if(!region.visible||inside===!!mesh.userData.wedge||r>22||d-r<82)return false
   hidden.push(mesh)
@@ -96,6 +96,7 @@ export function buildWedgeScene(parent,nodes){
   hidden.length=0
   inside=Object.hasOwn(wedgeNames,id)
   region.visible=wedgeOpen(stable)||!!(anim&&wedgeOpen(anim.next))
+  if(bank)bank.position.x=region.visible?-118:0
   if(!region.visible)return
   nodes.wedgeSight.visible=wedgeRelayCheck(stable).tension
   nodes.wedgeCurl.visible=!!s.wedgeLoop
@@ -105,5 +106,5 @@ export function buildWedgeScene(parent,nodes){
   witness.update({s:stable,g:{edges:wedgeGraph.bridges(stable)},bearing:bearingForces(s)})
  }
  region.visible=false
- return {update,region,distant}
+ return {update,region,distant,backdrop(o){bank=o}}
 }

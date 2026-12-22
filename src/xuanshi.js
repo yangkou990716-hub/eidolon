@@ -1,0 +1,62 @@
+// The rack stays in world XY. Cells run left to right, top to bottom.
+// The local floor normal turns with the bridge, so gravity is ↓ → ↑ ←.
+export const courts=[
+]
+export const arrows='↓→↑←'
+const delta=[5,1,-5,-1]
+export function courtStart(court=0){
+ const [tilt,stone,copper=-1]=courts[court]?.start??[2,0]
+ return {court,tilt,stone,copper,stop:0}
+}
+export const courtKey=s=>s.court==null?'':[s.court,s.tilt,s.stone,s.copper,s.stop].join('/')
+export const currentCourt=s=>s.claw&&s.channel&&s.roll===2?courts[s.court]:undefined
+
+// Settle the leading weight first. A shutter cannot close through a weight.
+// An arrow restricts entry only, so a weight can leave the slot sideways.
+export function fall(board,{stone,copper},tilt,stop){
+ const {walls,shutter,arrow}=board,d=delta[tilt]
+ function slide(cell,other){
+  if(cell<0)return cell
+  while(true){
+   const next=cell+d
+   if(next<0||next>=25||Math.abs(cell%5-next%5)>1||next===other||
+      walls.includes(next)||next===shutter?.[stop]||
+      next===arrow?.[0]&&tilt!==arrow[1])return cell
+   cell=next
+  }
+ }
+ if(stone*d>=copper*d){
+  stone=slide(stone,copper);copper=slide(copper,stone)
+ }else{
+  copper=slide(copper,stone);stone=slide(stone,copper)
+ }
+ return {tilt,stone,copper,stop}
+}
+export function courtCommands(s,board,cmd){
+ const [face,white,bronze]=board.target
+ function turn(label,dir,stop=s.stop){
+  const landing=fall(board,s,(s.tilt+dir+4)%4,stop)
+  const win=landing.tilt===face&&landing.stone===white&&(bronze==null||landing.copper===bronze)
+  const jam=!dir&&[s.stone,s.copper].includes(board.shutter[stop])
+  cmd(label,win?courtStart(s.court+1):landing,dir?'hinge':'switch',jam?'閘位有配重。先翻橋。':'',dir)
+ }
+ turn('向左翻',1);turn('向右翻',-1)
+ if(board.shutter)turn('轉閘',0,1-s.stop)
+}
+
+// Only the most recently released span is extended. The far deck remains
+// fixed until the traveller stands on it and turns it. Completing the loop
+// returns the original court to the inverted face for the trip home.
+export function courtPoses(s,p,put){
+ if(currentCourt(s))p.b.r=s.court?courts[0].target[0]:s.tilt
+ courts.forEach(({id,at,start,target},i)=>{
+  if(i)put(id,...at,i===s.court?s.tilt:i<s.court?target[0]:start[0])
+ })
+}
+export function courtPorts(s,port){
+ if(s.court==null||s.link)return
+ courts.forEach(({id,target},i)=>{
+  const next=courts[i+1]
+  port(id,next?.id??'v',s.court===i+1&&s.tilt===target[0])
+ })
+}

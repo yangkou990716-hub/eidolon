@@ -2,23 +2,24 @@ import {names,search,options} from './instrument.js'
 import {halls,activeHall} from './shuangqiong.js'
 
 const clues=['',
- '小石枕挪一格，外梁多伸一截。',
- '側牆放平時，牆背通到鉸鏈。',
- '屏後的刻痕，和拱頂的數目相同。',
- '繩子拉緊，井底的滑輪才搆得到。',
- '水只夠托一盞。留意小盞的回水口。',
- '偏軸移一格，長臂也跟著轉一格。',
- '兩翼反向。扣住一葉，再轉另一翼。']
+ '中格通往石楔。梁頭要落在中座。',
+ '牆背朝上，取走楔，再反轉梁座。',
+ '從背面數三道痕，正面要反過來。',
+ '滿索越過滑輪。半索才搆得到。',
+ '借小盞托橋，截住回水再換盞。',
+ '偏軸左移一格，會帶走長臂一格。',
+ '上葉一齒，下葉兩齒。扣住再轉。']
 export function reading(s){
- if(s.mark)return '印已合。沿金線回到原座。'
- const a=s.lever,c=s.catch
- return ['', '石枕在第 '+(a+1)+' 格　'+(a===2?'長梁到岸':'長梁懸空'),
-  '牆面'+['朝上','放平','朝下'][a],
-  c?'背面三痕　拱門 '+(a+1)+' 道':'屏後的銅片尚未翻開',
-  c===2?'吊臺已升起':c?'滑輪掛在索上':a?'繩索繃緊':'繩頭垂在井底',
-  ['兩盞皆空','水在小盞','水在大盞'][a]+(c?'　回水已截':'　回水口敞開'),
-  (c?'偏軸靠內':'偏軸靠外')+'　長臂第 '+(a+1)+' 格',
-  ['兩葉閉合','上葉開','下葉開'][a]+'　'+['尚未扣住','已扣上葉','已扣下葉','兩葉已扣'][c]][s.hall]
+ const a=s.lever,b=s.catch,c=s.mark
+ const side=['左','中','右']
+ return ['',
+  ['短枕','中格','長枕'][a]+'　楔'+side[c]+'　座'+side[b],
+  ['牆立','牆平','牆倒'][a]+'　'+['無楔','墊高','過高'][c]+'　座'+side[b],
+  (b?'屏向'+side[b]:['銅片遮光','透一線光','背面三痕'][c])+'　照窗'+side[c]+'　拱'+(a+1),
+  ['鬆索','半索','滿索'][a]+'　輪'+side[b]+'　'+['直索','回索','空鉤'][c],
+  ['兩盞空','小盞','大盞'][a]+'　閥'+side[b]+'　'+['洩水','回流','截流'][c],
+  '短臂'+(c+1)+'　偏軸'+side[b]+'　長臂'+['向前','向右','向後'][a],
+  ['雙翼平','左翼','右翼'][a]+'　止齒'+c+'　'+['未扣','上葉扣','下葉扣','雙葉扣'][b]][s.hall]
 }
 export const hallTitle=s=>halls[s.hall]+'　'+(s.small?'模型內':'原屋')
 export function feedback(s,n){
@@ -33,5 +34,5 @@ export function hintHall(s,at){
 }
 export function hallCue(g,leg,near){
  if(leg&&(leg.next||!near))return {kind:'walk',target:leg.target,label:'沿金線走到'+names[leg.target]}
- return {kind:'use',label:g.s.mark?'沿原座的圓環收合機關':clues[g.s.hall]}
+ return {kind:'use',label:clues[g.s.hall]}
 }

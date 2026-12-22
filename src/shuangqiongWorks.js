@@ -3,7 +3,7 @@ const water=0x60e7ed
 // 黃銅的刻度在走道外，青色的活動件跟同一個機關值走。
 export function mechanism(root,h,tiny,points){
  const b=new Batch(),moves=[]
- function moving(mesh,move){moves.push((a,c)=>move(mesh,a,c))}
+ function moving(mesh,move){moves.push((a,b,c)=>move(mesh,a,b,c))}
  function wheel(x,y,z,r){
   return new Batch().hoop(brass,0,0,0,r,.12,0,0,24)
    .box(teal,0,0,0,r*2,.19,.23).box(teal,0,0,0,.19,r*2,.23)
@@ -17,17 +17,25 @@ export function mechanism(root,h,tiny,points){
  }
  if(h===1){
   if(tiny){
-   b.box(teal,8,.31,-3.48,4.6,.62,.56)
-   for(let x of [6.5,8,9.5])b.box(brass,x,.68,-3.48,.19,.15,.69)
+   b.box(teal,8,.31,3.48,4.6,.62,.56)
+   for(let x of [6.5,8,9.5])b.box(brass,x,.68,3.48,.19,.15,.69)
    const stone=new Batch().box(ivory,0,0,0,1.3,.93,1.1)
-    .box(water,0,0,0,.21,1,1.16).bake(root,0,1.18,-3.71)
+    .box(water,0,0,0,.21,1,1.16).bake(root,0,1.18,3.71)
    moving(stone,(m,a)=>m.position.x=6.5+1.5*a)
   }else{
-   lintel(13,-2.5,1)
+   lintel(9,-2.5,1)
    const beam=new Batch().box(ivory,0,0,0,8,.72,2.52)
     .box(teal,3.86,0,0,.43,.78,2.61).bake(root)
-   moving(beam,(m,a)=>m.position.set(.4+a*3,-1.2+.29*a,0))
+   moving(beam,(m,a)=>m.position.set(-.3+a*2.4,-1.2+.29*a,0))
   }
+ }
+ if(h<=2){
+  const peg=new Batch().box(brass,0,-.42,0,1.4,.84,.98)
+   .box(water,0,0,0,1.1,.12,.41).bake(root)
+  if(tiny){
+   const [x,z]=points.rim
+   moving(peg,(m,a,b,c)=>m.position.set(x+(c-1)*1.56,.87,z-3.64))
+  }else moving(peg,(m,a,b,c)=>m.position.set(4.5,-.97-(c-1)**2,2*(b-1)))
  }
  if(h===2){
   if(tiny){
@@ -40,15 +48,15 @@ export function mechanism(root,h,tiny,points){
  if(h===3){
   if(tiny){
    // 缺口朝向繞行的終點，讓三道陰刻從旅人肩後看得見。
-   const screen=group(root,4,0,0)
-   screen.rotation.y=-.52
+   const screen=group(root,-5,0,-4)
+   screen.rotation.y=-.95
    const panel=new Batch().box(teal,0,1.48,0,.46,2.96,3.94)
    for(const y of [.11,2.97])panel.box(brass,0,y,0,.55,.19,4.14)
    for(let i=-1;i<=1;i++)panel.box(ink,.24,1.7,i*.83,.07,2,.48)
     .box(water,.27,1.7,i*.83,.12,1.77,.31)
    panel.bake(screen)
    const cover=new Batch().box(brass,0,0,0,.16,2.44,3.47).bake(screen,.45,1.62,0)
-   moving(cover,(m,a,c)=>m.position.y=1.62-3*c)
+   moving(cover,(m,a,b,c)=>m.position.y=b?1.62:1.62-c*1.45)
   }else{
    for(const [j,id] of ['leaf','spur','seal'].entries()){
     const [x,z]=points[id]
@@ -57,14 +65,17 @@ export function mechanism(root,h,tiny,points){
   }
  }
  if(h===4){
-  if(tiny)moving(wheel(-7,1.12,3.66,1.02),(m,a,c)=>m.position.y=a||c?1.12:-1.6)
+  if(tiny){
+   moving(wheel(-7,1.12,10.65,1.02),(m,a,b)=>m.position.x=-8.5+b*1.5)
+   moving(wheel(4,1,10.65,.89),(m,a,b,c)=>m.rotation.z=c*H)
+  }
   else{
-   for(const z of [-6,6])b.cyl(teal,13.4,2,z,.21,6,12).ball(brass,13.4,5,z,.46)
-   const rope=new Batch().box(brass,0,0,0,.11,.11,12).bake(root,13.4,5,0)
+   for(const z of [-7,5])b.cyl(teal,-12.5,2,z,.21,6,12).ball(brass,-12.5,5,z,.46)
+   const rope=new Batch().box(brass,0,0,0,.11,.11,12).bake(root,-12.5,5,-1)
    const block=new Batch().box(brass,0,3.2,0,.15,6.4,.15)
-    .box(ivory,0,0,0,1.46,1.66,1.46).bake(root,13.4,0,6)
-   moving(rope,(m,a,c)=>m.position.y=a||c?5:3.6)
-   moving(block,(m,a,c)=>m.position.y=c===2?1:-2+a)
+    .box(ivory,0,0,0,1.46,1.66,1.46).bake(root,-12.5,0,5)
+   moving(rope,(m,a)=>m.position.y=3.6+.7*a)
+   moving(block,(m,a,b,c)=>m.position.y=b===2&&c===1?1:-2+a)
   }
  }
  if(h===5){
@@ -72,25 +83,26 @@ export function mechanism(root,h,tiny,points){
   b.cyl(teal,x,-1.81,z,3.4,.5,32).rim(brass,x,-1.45,z,3.42,.18,.36,32)
   const float=new Batch().cyl(water,0,0,0,3.25,.15,32)
    .rim(light,0,.08,0,2.85,.09,.1,32).bake(root,x,0,z)
-  moving(float,(m,a,c)=>m.position.y=(tiny?a===1:a===2&&c)?-.22:-1.43)
+  moving(float,(m,a,b,c)=>m.position.y=(tiny?a===1:a===2&&c===2&&b===1)?-.22:-1.43)
  }
  if(h===6){
   if(tiny){
    moving(wheel(8,1.4,-3.34,1.46),(m,a)=>m.rotation.z=a*PI/3)
-   moving(wheel(-8,1,-3.34,.89),(m,a,c)=>m.position.x=-9+2*c)
+   moving(wheel(-8,1,-3.34,.89),(m,a,c)=>m.position.x=-9+c)
   }else{
    const axle=group(root,9,-.64,0)
    b.cyl(teal,9,-1.86,0,1,2.4,12)
    new Batch().box(brass,0,0,3,1.37,.46,12).cyl(water,0,0,9,1,.68,12).bake(axle)
-   moving(axle,(m,a,c)=>{m.rotation.y=(a-2)*H;m.position.x=10.7-1.7*c})
+   moving(axle,(m,a,c)=>{m.rotation.y=a*H;m.position.x=11-1*c})
   }
  }
  if(h===7){
   for(const d of [-1,1]){
    if(!tiny){
     // 兩翼各有半穹。肋條和輪軸一同轉，留空正面的步行區。
-    lintel(9*d,-2.5,d===1?2:1)
-    const dome=group(root,9*d,3.24,-2.5)
+    const rear=d===1?12.5:-2.5
+    lintel(9*d,rear,d===1?2:1)
+    const dome=group(root,9*d,3.24,rear)
     const shell=new Batch().hoop(ivory,0,0,0,2.64,.19,0,0,32,PI)
     for(let n=-3;n<=3;n++){
      shell.save(0,0,0,0,n*.34)
@@ -99,7 +111,7 @@ export function mechanism(root,h,tiny,points){
     shell.rim(teal,0,0,0,2.71,.32,.26,40).rim(brass,0,.16,0,2.8,.09,.14,40)
      .cyl(brass,0,3.1,0,.31,1.14,8,.04).ball(water,0,3.81,0,.24).bake(dome)
     moving(dome,(m,a)=>m.rotation.y=d*a*H)
-    moving(wheel(9*d,2.74,-3.36,1.37),(m,a)=>m.rotation.z=d*a*.62)
+    moving(wheel(9*d,2.74,rear+.86*d,1.37),(m,a)=>m.rotation.z=d*a*.62)
    }else{
     const wing=group(root,d*4,0,d*3)
     wing.rotation.y=Math.atan2(4,3)
@@ -110,5 +122,5 @@ export function mechanism(root,h,tiny,points){
   }
  }
  if(b.p.length)b.bake(root)
- return s=>{for(const move of moves)move(s.lever,s.catch)}
+ return s=>{for(const move of moves)move(s.lever,s.catch,s.mark)}
 }

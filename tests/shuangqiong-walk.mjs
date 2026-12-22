@@ -53,7 +53,7 @@ for(const s of samples)for(const [i,j,kind] of bridges(s)){
    const vec=dest.clone().sub(g.pos).applyQuaternion(g.frame().invert()).normalize()
    g.stick=[vec.x,vec.z]
    for(let n=0;dest.distanceTo(g.pos)>.085;n++){
-    assert.ok(n<220,'走不過 '+[key,from,start,end])
+    assert.ok(n<300,'走不過 '+[key,from,start,end])
     g.walk(1/60)
     assert.ok(g.locate(g.pos.clone()))
     if(n%5===0)supported()

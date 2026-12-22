@@ -81,8 +81,10 @@ export function dial(g,W,H,mobile,status,caption,actions,labels,press,margin=[0,
  const inspectMill=watch&&(['e','door'].includes(g.inspect||at)||(g.inspect||at)==='i'&&(!g.s.study||g.s.gate))
  const millGap=inspectMill&&skylightReason(g.s,'i','door')
  const showWheels=near&&guided&&!ob.stage&&!watch&&!g.survey&&!g.anim&&!g.ending&&['n','l','u','p','j','d'].includes(at)
- const rack=atLanding(g)&&currentCourt(g.s)?.id===at&&!g.anim&&!g.survey&&!watch
- const instrument=rack?drawCourt(pr?.landing||g.s,left,y+(low?99:106),min(326,right-left),low,!!pr?.landing):near&&(!simple||guided||at==='room'&&!g.s.small)&&g.s.study&&!g.anim&&!g.ending&&!g.survey&&!watch&&readout(pr?.next||g.s,g.prefs.reduce&&at==='c'&&g.s.claw?'o':at,left,y+(low?99:106),min(320,right-left),g.city.workshop.observatory,!!pr?.next)
+ const rack=currentCourt(g.s)?.id===at&&atLanding(g)&&!g.anim&&!g.survey&&!watch
+ const rackWidth=low?min(326,Math.max(218,W*.5-left-42)):min(326,right-left)
+ const instrument=rack?drawCourt(pr?.landing||g.s,left,y+(low?99:106),rackWidth,low,!!pr?.landing):
+  near&&(!simple||guided||at==='room'&&!g.s.small)&&g.s.study&&!g.anim&&!g.ending&&!g.survey&&!watch&&readout(pr?.next||g.s,g.prefs.reduce&&at==='c'&&g.s.claw?'o':at,left,y+(low?99:106),min(320,right-left),g.city.workshop.observatory,!!pr?.next)
  const align=!!g.s.link&&!g.s.final&&!g.anim&&!g.ending
  const recent=(g.result?.id!=='c'||at==='c')&&(!simple||near&&g.result?.id===at)&&!pr&&!watch&&!g.anim&&!g.ending&&g.result&&g.time-g.result.started<7?g.result:null
  const reach=area(g.edges,g.at)
@@ -334,7 +336,7 @@ export function dial(g,W,H,mobile,status,caption,actions,labels,press,margin=[0,
  }else safe('change',-140,-80,92,45)
  let text=pr?pr.blocked||'預演 · '+pr.note+'　／　'+upName(pr.p[at].r):watch&&g.inspect?names[g.inspect]+' · '+(tools[g.inspect]||'這裡是通行平台。'):g.offer?'需要一點方向嗎？':caption
  if(!text&&!watch&&!g.survey&&!g.anim&&!g.route.length&&!rack&&guided&&intro(g))text=ob.stage===1?(mobile?'推左下搖桿走路，拖曳空白處轉頭。':'用 WASD 走路，拖曳畫面轉頭。')+(low?'':'沿金線走到大圓環下。'):ob.note
- if(!simple&&!text&&!watch&&!g.survey&&!g.anim&&!g.route.length&&guided&&ob.note&&m===0)text=ob.note
+ if(!rack&&!simple&&!text&&!watch&&!g.survey&&!g.anim&&!g.route.length&&guided&&ob.note&&m===0)text=ob.note
  if(simple&&blocked)text=''
  if(inspectMill)text=millGap||'水車轉動，天窗前的橋已接上'
 

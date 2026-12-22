@@ -52,7 +52,10 @@ export function buildCourts(root,nodes){
   rack.visible=b?.id===id
   if(!rack.visible)return
   const [u,v,w]=b.at
-  rack.position.set(u+2.7,v,w-4.5)
+  // Offset above the arriving traveller's shoulder. This position stays
+  // fixed through all four turns and is independent of camera bearing.
+  const r=b.start[0]*H
+  rack.position.set(u+2.6*Math.cos(r)-1.65*Math.sin(r),v+2.6*Math.sin(r)+1.65*Math.cos(r),w-4.6)
   plates.forEach((m,i)=>m.visible=s.court===i)
   const after=anim?landing(s,anim.index):s,t=anim?.fraction??0
   const travel=clamp((t-.38)/.46)**2

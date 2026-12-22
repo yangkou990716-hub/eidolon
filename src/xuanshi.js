@@ -4,7 +4,7 @@ export const courts=[
  {id:'b',title:'折角',at:[0,0,-14],start:[2,0],target:[1,22],
   walls:[10,7,23,20,24],hint:'白石碰到牆才會停。'},
  {id:'ledge',title:'承閘',at:[0,-8,-14],start:[1,4],target:[0,17],
-  walls:[7,1,18],shutter:[20,22],hint:'閘在實心格，轉到空框。'},
+  walls:[7,1,18],shutter:[20,22],hint:'轉閘能托住白石。'},
  {id:'reed',title:'逆口',at:[-8,-8,-14],start:[0,8],target:[2,23],
   walls:[18,9,11,13],arrow:[22,0],hint:'順著箭頭才能進槽。'},
  {id:'rest',title:'借石',at:[-21,-8,-14],start:[2,2,13],target:[3,22],
@@ -14,7 +14,7 @@ export const courts=[
  {id:'well',title:'疊落',at:[-21,0,-22],start:[1,9,19],target:[0,5,10],
   walls:[15,14,16],shutter:[21,13],hint:'兩石疊起來，誰在下面？'},
  {id:'wick',title:'雙芯',at:[-8,0,-25],start:[0,24,23],target:[2,13,17],
-  walls:[8,18,22,7],shutter:[6,12],arrow:[14,2],hint:'一顆留在閘後，另一顆穿過箭頭。'},
+  walls:[8,18,22,7],shutter:[6,12],arrow:[14,2],hint:'一石留閘後，一石穿箭槽。'},
 ]
 export const arrows='↓→↑←'
 const delta=[5,1,-5,-1]

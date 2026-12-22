@@ -333,6 +333,10 @@ export function interpolate(s,a,f,u){
  let p={...s}
  for(let k in a.delta)p[k]+=a.delta[k]*f
  const ease=x=>(x=Math.max(0,Math.min(1,x)),x*x*(3-2*x))
+ if(s.court!=null&&f<1){
+  p.court=s.court
+  if(Math.abs(a.delta.tilt)===3)p.tilt=s.tilt-Math.sign(a.delta.tilt)*f
+ }
  if(a.kind==='final'){p.roll=2*ease((u-.28)/.5);p.final=ease((u-.1)/.57)}
  if(a.kind==='vault'){p.orbit=s.orbit+(s.orbit===3?2:-2)*f;p.vaultY=19*Math.sin(Math.PI*f)**2}
  if(a.kind==='balance')p.wheel=s.wheel+a.delta.wheel*ease((f-.16)/.84)

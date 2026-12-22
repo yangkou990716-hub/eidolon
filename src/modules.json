@@ -55,6 +55,7 @@
   "./passage.js",
   "./workshopView.js",
   "./overlay.js",
+  "./wedgePlates.js",
   "./plates.js",
   "./handbook.js",
   "./interface.js",

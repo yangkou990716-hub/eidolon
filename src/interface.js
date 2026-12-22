@@ -395,7 +395,7 @@ function refresh(){
    b.title=a.blocked||'預計效果　'+effect.short
    b.setAttribute('aria-disabled',String(!!a.blocked))
    b.setAttribute('aria-label',a.label+'。'+b.title)
-   readout.push({label:a.label,index:i,short:effect.short,blocked:a.blocked,key:acts.length===1?'E':['Q','E','F','V'][i]})
+   readout.push({label:a.label,index:i,short:z===6&&!a.blocked?'':effect.short,blocked:a.blocked,key:acts.length===1?'E':['Q','E','F','V'][i]})
   })
   if(id==='g'){
    const b=button('對景接橋',toggleSight,'',dock)
@@ -593,7 +593,7 @@ function menu(page='pause',back=null){
  }
  if(page==='atlas'){
   eyebrow('M E R I D I A N   /   '+g.count)
-  title(names[g.at]);para(clues[m][0])
+  title(names[g.at]);para(z===6?goal(g).title:clues[m][0])
   if(!s.final){
    const text=[
     '牽引栓與倒庭共用一條齒軌。橋越過直立時，軌道才會移動。',
@@ -604,7 +604,7 @@ function menu(page='pause',back=null){
    ][z]
    if(text)para(text,'note')
   }
-  if(s.link&&!s.final){
+  if(z!==6&&s.link&&!s.final){
    let box=el('div','','measures')
    for(let [what,ok] of demands(s))el('div',(ok?'✦　':'◇　')+what,ok?'on':'off',box)
   }else if(!s.final)para(status(),'on')

@@ -1,3 +1,4 @@
+import {filterQuarry} from './wedgeMap.js'
 import {isWedge} from './wedge-zone-rules.js'
 import {wedgeHint} from './wedgeHints.js'
 import {wedgeRead} from './wedgeGuide.js'
@@ -326,6 +327,7 @@ export function localModel(g,mode=0,region=zones[g.at]){
  }else if(mode===2)for(let i of ids)shown.add(i)
  else {shown.add(at);for(let [a,b] of rel){shown.add(a);shown.add(b)}}
  if(!s.final&&mode!==2)shown.delete('end')
+ filterQuarry(s,shown)
  const both=([a,b])=>shown.has(a)&&shown.has(b)
  return {shown,known,reach,links:edges.filter(both),gaps:all.filter(e=>both(e)&&!has(edges,...e)&&(known.has(e[0])||known.has(e[1]))),rel:rel.filter(both)}
 }

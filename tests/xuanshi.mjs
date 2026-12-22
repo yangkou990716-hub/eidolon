@@ -1,7 +1,7 @@
 import assert from 'node:assert/strict'
 import {install,load,ready,$,resize} from './runtime.mjs'
-import {journeyStart,initial,workshop,search,bridges,path,options} from '../src/instrument.js'
-import {courts,courtFields} from '../src/xuanshi.js'
+import {journeyStart,initial,workshop,search,bridges,path,options,area,code} from '../src/instrument.js'
+import {courts,courtFields,courtStart} from '../src/xuanshi.js'
 import {forecast,hints,plan} from '../src/navigation.js'
 import {normalize} from '../src/migration.js'
 
@@ -144,3 +144,22 @@ assert.equal(shapes.size,9)
 const most=Math.max(...visits.values())
 assert(most<=2)
 console.log({longest:longest/30,walking:total/30,most,shapes:shapes.size})
+
+// Include both sides of the ratchet and both possible first weights.
+// A wrong first landing must not need an undo to leave the room.
+for(const i of [2,4]){
+ const start={...journeyStart,...courtStart(i),claw:1,channel:1,roll:2}
+ const todo=[[start,courts[i].id]],seen=new Set()
+ for(const [state,at] of todo){
+  const reach=area(bridges(state),at),key=code(state,reach)
+  if(seen.has(key))continue
+  seen.add(key)
+  assert(search(state,at,u=>u.court>i).list)
+  for(const id of reach){
+   courtFields(state,id)
+   for(const {next} of options(state,id))if(next?.court===i)todo.push([next,id])
+  }
+ }
+ assert(seen.size>=30)
+ console.log(courts[i].title,seen.size)
+}

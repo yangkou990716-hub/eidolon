@@ -23,8 +23,8 @@ export function courtStart(court=0){
  return {court,tilt,stone,copper,stop:0}
 }
 export const courtKey=s=>s.court==null?'':[s.court,s.tilt,s.stone,s.copper,s.stop].join('/')
-export const lip={...courts[2],id:'lip',at:[-8,-8,-24],hint:'從這邊翻橋，對準菱座。'}
-export const wing={...courts[4],walls:[17,8,10],id:'wing',at:[-21,-8,-32],hint:'轉側閘，再翻橋送另一顆。'}
+export const lip={...courts[2],id:'lip',at:[-14.5,-8,-17.5],hint:'從這邊翻橋，對準菱座。'}
+export const wing={...courts[4],walls:[17,8,10],id:'wing',at:[-21,-8,-31.6],hint:'轉側閘，再翻橋送另一顆。'}
 export const across=s=>s.stop?(s.court===2?lip:s.court===4?wing:null):null
 export const currentCourt=s=>s.claw&&s.channel&&s.roll===2?(s.court===4&&s.stop>=5?
  {...wing,hint:'側閘已開。白石落座就鎖住。'}:across(s)||courts[s.court]):undefined

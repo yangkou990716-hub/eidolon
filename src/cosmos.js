@@ -1,3 +1,4 @@
+import {starRoom} from "./xingshiScene.js"
 import {currentCourt} from './xuanshi.js'
 import {buildCourts} from './xuanshiScene.js'
 import {profile,widthOf,steps,pierRadius} from './support.js'
@@ -651,6 +652,7 @@ export function build(){
   let glow=i%3===0?halo(chain,.55,0,2.14,1.67,0xffbb4a,.66):null
   linksOn.push({m,glow})
  }
+ const updateStars=starRoom(root,nodes)
  const workshop=buildWorkshop(root,nodes),updateCourts=buildCourts(root,nodes)
  const replyLights=lanterns(nodes)
  let shown,priorAt,lit=0
@@ -720,6 +722,7 @@ export function build(){
   g.position.set(x,y,z);g.rotation.set(0,(key==="g"?-a:a)*H,r*H,'ZYX')
  }
  workshop.update(s,id,anim)
+ updateStars(s,display)
  updateCourts(display,id,anim)
  // The side-on view exposes remote drums behind the court. Only change
  // the low-detail cutoff beyond 57 m while the descent is active.

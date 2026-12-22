@@ -124,3 +124,24 @@ for(const snap of stack.reverse()){
 }
 assert.deepEqual(g.s,initial)
 console.log('七廊全程，最長步行',longest.toFixed(2),'秒，復原',stack.length,'步')
+
+// 兩輪之間的青索與實橋平行。曲柄端不動，另一端跟著車架。
+const {rope}=g.city.workshop.observatory
+const first={...entry,hall:0,house:1,rail:0,inside:1,shutter:0,latch:0}
+for(const hook of [0,1,2]){
+ g.resetTo({at:'key',s:{...first,hook}});g.step(.05)
+ assert(rope.key.visible&&rope.shoe.visible)
+ assert.deepEqual(rope.belts.map(m=>m.visible),[0,1,2].map(k=>hook===k))
+ const a=rope.key.getWorldPosition(v()),b=rope.shoe.getWorldPosition(v())
+ assert(a.clone().add(v(0,0,6.86)).distanceTo(b)<1e-6)
+ assert(a.y-g.p.key.y>2)
+}
+for(const rail of [0,1,2]){
+ g.resetTo({at:'room',s:{...first,rail,hook:2}});g.step(.05)
+ assert.equal(rope.key.visible,!rail)
+ assert.equal(rope.slider.getWorldPosition(v()).z,g.p.room.z)
+}
+for(const s of [entry,{...first,small:1},{...first,house:0,inside:0,hook:0}]){
+ g.resetTo({at:'room',s});g.step(.05)
+ for(const m of [rope.key,rope.shoe,rope.slider,rope.track])assert(!m.visible)
+}

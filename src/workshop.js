@@ -1,3 +1,4 @@
+import {rigging} from './shuangqiongRope.js'
 import {buildHalls} from './shuangqiongScene.js'
 import {Batch,group,halo,v,H,PI,brass,ink,ivory,gold,light,teal,smooth,clamp} from './world.js'
 import {gardenWater,modelScale,modelAligned} from './instrument.js'
@@ -107,7 +108,8 @@ export function buildWorkshop(root,nodes){
  landmarks.position.copy(drum.position)
  new Batch().hoop(water,0,4.6,0,.44,.09,0).ball(water,0,4.6,0,.21)
   .box(light,4.6,0,24,.64,.64,.23,0,PI/4).bake(landmarks)
- const observatory={pivot,arm,outer,landmarks,drum,carriage}
+ const rope=rigging(nodes,drum,carriage)
+ const observatory={rope,pivot,arm,outer,landmarks,drum,carriage}
  const pin=new Batch().box(brass,0,0,0,.07,.075,.44)
   .box(teal,0,.075,0,.065,.16,.09)
   .box(water,-.01,.17,0,.093,.113,.113,PI/4).bake(model)
@@ -156,6 +158,7 @@ export function buildWorkshop(root,nodes){
    pin.position.set(.835,.51,.35*s.latch)
    inlay.visible=!!s.small&&modelAligned(s)
   }
+  rope.update(s,id,anim,display)
   halls.update(s,anim,display)
  }
  // Move the figure and viewpoint into the physical miniature. The room's

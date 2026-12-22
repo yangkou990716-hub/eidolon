@@ -28,6 +28,7 @@
   "./support.js",
   "./shuangqiongWorks.js",
   "./shuangqiongScene.js",
+  "./shuangqiongRope.js",
   "./workshop.js",
   "./cosmos.js",
   "./migration.js",

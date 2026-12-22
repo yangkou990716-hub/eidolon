@@ -44,7 +44,7 @@ export function build(){
  pack[id]=change(pack[id],"if(extra(page,{eyebrow,title,para,go}))return","g.onFieldMenu?.(page)\n if(extra(page,{eyebrow,title,para,go}))return")
  pack[id]=change(pack[id],"if(!preview)g.note('map')","g.onFieldMap?.(preview)\n if(!preview)g.note('map')")
  pack[id]=change(pack[id],"if(page==='new')start(true);else","if(page==='new'){start(true);g.onFieldRestart?.()}else")
- pack[id]=change(pack[id],"function close(){paused=false","function close(){g.onFieldClose?.();paused=false")
+ pack[id]=change(pack[id],"function close(){","function close(){g.onFieldClose?.();")
  pack[id]=change(pack[id],"title(page==='new'?", "if(page==='new')para('重新開始會清除本次試玩紀錄。要保留結果，請先取消並下載 JSON。')\n  title(page==='new'?")
  pack[id]+="\nexport function fieldQuality(){return ['自動','精細','流暢'][quality]}\n"
  pack['./field.js']=readFileSync('tools/field.js','utf8')

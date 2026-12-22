@@ -1,6 +1,6 @@
 import {contacts,floors} from './guituTakes.js'
 import {Batch,H,PI,v,teal,light,brass,gold,ink,smooth,clamp} from './world.js'
-import {homeNames,takes} from './guitu.js'
+import {homeNames} from './guitu.js'
 import {options} from './instrument.js'
 
 const cyan=0x60e7ed
@@ -22,7 +22,8 @@ function sample(g){
   const next={...data}
   if(a.next.writing)next.pen=[g.pos.clone()]
   const bit=a.next.tapes&~s.tapes
-  if(bit&&data.pen)next[s.home<=6?1:bit]=[...data.pen,g.pos.clone()]
+  if(bit&&data.pen)next[1]=[...data.pen,g.pos.clone()]
+  if(s.home===7&&!s.pawl&&a.next.pawl)next.front=data[1]
   traces.set(a.next,next)
  }else if(s.writing&&data.pen){
   const line=data.pen
@@ -103,7 +104,7 @@ export function buildHome(root,nodes,model){
   sample(g)
   const paths=traces.get(s),done=n&&n.home>h
   function show(i,from,to,f,replay=false){
-   const m=figures[i],t=clamp(f),line=replay&&paths?.[1<<i]
+   const m=figures[i],t=clamp(f),line=replay&&paths?.[replay===true?1:replay]
    m.visible=true
    if(line?.length>1&&t<1){
     const x=t*(line.length-1),j=Math.floor(x)
@@ -120,11 +121,12 @@ export function buildHome(root,nodes,model){
    m.position.x+=Math.cos(m.rotation.z)*side
    m.position.y+=Math.sin(m.rotation.z)*side
   }
-  function run(i,launch,held){
-   if(launch||held)show(i,...takes[h][i],held?1:u,true)
-  }
   const b=s.sounding,c=n?.sounding
   switch(h){
+  case 7:
+   if(s.pawl||n?.pawl&&!done)show(1,'raft','relay',s.pawl?1:u,s.pawl?'front':true)
+   if(!s.pawl&&n?.pawl)break
+   // Both voices use the same physical recording and playback code.
   case 1:case 2:case 3:case 4:case 5:case 6:{
    const {from,to,ghost}=contacts(s)
    const target=done?ghost:contacts(n||s).ghost||ghost
@@ -139,7 +141,6 @@ export function buildHome(root,nodes,model){
    if(x&&launch&&paths?.[1]&&u<1)figures[0].position.x=2*p.part.x-figures[0].position.x
    break
   }
-  case 7:run(0,c===1,b&1);run(1,c&2,b&2);break
   case 8:show(0,'blade','blade',1)
   }
  }

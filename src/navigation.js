@@ -81,7 +81,7 @@ export function goal(g){
  if(!s.link&&!flow(s).power&&zones[at]<=2)return make('e','讓北渠通水，帶動水車')
  if(!s.hook&&!s.shutter)return make('key','找到壁上曲柄，接好繩索')
  if(!s.shutter)return make('bolt','放下配重，打開東窗')
- if(onReturn(s,at)&&s.home<=6)return make(at,reading(s))
+ if(onReturn(s,at)&&s.home<=7)return make(at,reading(s))
  if(s.study&&at==='hub'&&!s.link)return make('hub','三銷全落，接通迴廊',pinReading(s))
  if(!s.link)return make('hub','穿過東窗，架起迴廊')
  if(!ready(s))return make('a','把六個機關調到正確位置', '已完成 '+demands(s).filter(x=>x[1]).length+' / 6。'+observation(s))
@@ -110,7 +110,7 @@ export function hints(g){
   return {id,index,lines:[deck.hint,'翻橋後，配重會沿新重力滑到牆邊或另一顆石頭旁。',
    '壓住刻紋，讓重力朝'+arrows[deck.target[0]]+'。',names[id]+' · 選擇「'+options(s,id)[index].label+'」。']}
  }
- if(onReturn(s,at)&&s.home<=6)return returnHint(s,at)
+ if(onReturn(s,at)&&s.home<=7)return returnHint(s,at)
  const jars=vessels.includes(at)&&s.water===2&&(s.v8!==4||s.v5!==4)
  if(jars)step=measure(s)?.[0]
  else if(g.rehearsal&&s.link&&!s.duet&&s.claw&&!s.sun&&area(g.edges,at).has('o')){
@@ -233,7 +233,7 @@ export function focusCue(g,leg,near){
  const walk=(label,target=leg?.target)=>({kind:'walk',label,target})
  const use=label=>({kind:'use',label})
  const block=label=>({kind:'blocked',label})
- if(near&&onReturn(s,at)&&s.home<=6)return use(reading(s))
+ if(near&&onReturn(s,at)&&s.home<=7)return use(reading(s))
  if(near&&at==='hub'&&s.study&&!s.link)return use('三銷全落接橋　'+pinReading(s))
  if(!leg)return {kind:'journal',label:'任務、圖鑑與提示'}
  if(!near){

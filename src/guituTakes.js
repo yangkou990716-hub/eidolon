@@ -7,7 +7,8 @@ export const floors=[[],
  ['sill','beam','cove','stall','catcher'],
  ['catcher','low','high','knock','heel'],
  ['heel','axis','tooth','spur'],
- ['axis','brake','weight','raft']
+ ['axis','brake','weight','raft'],
+ ['raft','relay','peg','shoe','blade']
 ]
 export function contacts(s){
  const ids=floors[s.home]
@@ -55,6 +56,12 @@ export function relayPorts(s,span){
   span('axis','weight',true)
   span('brake','raft',!counter&&q<2)
   span('weight','raft',counter&&q<2)
+ }else if(h===7){
+  span('raft','relay',true)
+  span('relay','shoe',q!==1)
+  span('relay','peg',!!q)
+  span('peg','shoe',q!==2)
+  span('shoe','blade',q===2)
  }
 }
 export function relayCommands(s,id,cmd,end){
@@ -69,6 +76,10 @@ export function relayCommands(s,id,cmd,end){
   if(h===4&&q===2)act('轉動背軸',end,'screw')
   return
  }
+ if(h===7&&id==='blade'){
+  if(q===2)act('翻橋',end,'hinge')
+  return
+ }
  if(h===6&&q===2){
   if(id==='raft')act('拉回配重',end,'slide')
   return
@@ -78,7 +89,9 @@ export function relayCommands(s,id,cmd,end){
   act('取消錄製',{writing:0})
   return
  }
- act(t?'重錄腳步':'錄製殘影',{writing:i,tapes:0,sounding:0,pawl:h>=4?0:q===2?1:q})
+ const reset=h===7&&q?1:h>=4?0:q===2?1:q
+ act(h===7&&q?(t?'重錄後段':'錄製後段'):t?'重錄腳步':'錄製殘影',{writing:i,tapes:0,sounding:0,pawl:reset})
+ if(h===7&&q)act('收回前段',{sounding:0,pawl:0,tapes:0})
  if(h===2&&id==='part'&&q!==2)act('轉動岔橋',{pawl:1-q,sounding:0},'wheel')
  if(h===3&&id==='beam'&&q===1&&ghost==='cove'&&from==='sill')act('撥開擋桿',{pawl:2},'slide')
  if(h===3&&id==='stall')act(q?'放下橫梁':'托起橫梁',{pawl:q?0:1},'screw')
@@ -90,6 +103,17 @@ export function relayCommands(s,id,cmd,end){
   else act('扣上止輪',{pawl:0},'screw')
  }
  if(!t)return
+ if(h===7){
+  if(ghost){act('收回殘影',{sounding:0,pawl:reset});return}
+  // Only a walk off the carriage to the first pin keeps the weight
+  // on the front line. Its contact stays pressed while recording again.
+  if(!q&&from==='raft'&&to==='relay')
+   act('回放殘影',{pawl:1,tapes:0},'slide')
+  else if(q&&from==='peg'&&to==='shoe'&&id!=='shoe')
+   act('回放後段',{sounding:slot(h,to),pawl:2},'slide')
+  else act(q?'回放後段':'回放殘影',{sounding:slot(h,to)})
+  return
+ }
  const stop=destination(s)
  const change={sounding:slot(h,stop)}
  if(h===2&&q===1&&id==='turn'&&to==='inlet')change.pawl=2

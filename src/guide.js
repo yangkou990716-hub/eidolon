@@ -1,5 +1,5 @@
 import {feedback} from './guituView.js'
-import {homeResult,homeNames} from './guitu.js'
+import {homeNames} from './guitu.js'
 import {currentCourt,arrows} from './xuanshi.js'
 // Read only the current puzzle state. Photos never determine progress or routes.
 import {flow,names,bridges,ready,vessels,capacities,options} from './instrument.js'
@@ -116,8 +116,7 @@ export function outcome(s,id,a){
  const n=a.next
  if(!n)return {short:'條件未滿',note:a.blocked,links:[]}
  const result=(short,note,links=[])=>({short,note,links})
- if(s.home&&s.home<=6&&(homeNames[id]||id==='out'||id==='turn'))return feedback(s,n,result)
- if(s.home&&(homeNames[id]||id==="out"||id==="turn"))return homeResult(s,n,result)
+ if(s.home&&s.home<=7&&(homeNames[id]||id==='out'||id==='turn'))return feedback(s,n,result)
  const board=currentCourt(s)
  if(id==='o'&&currentCourt(n))return result('接上倒庭','腳印通到橋下。走到倒庭，看看石槽。')
  if(board?.id===id){

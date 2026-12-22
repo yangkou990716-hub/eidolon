@@ -15,10 +15,12 @@ const why=['',
  '有人停在承石上時，窄口過不去。踩過和停住不同。',
  '站在拉索的另一端，同一段腳步會把橋拉回來。',
  '岔口容不下兩個人。占住原路，才會把影子送到逆齒。',
- '牽索岸有繩頭，懸錘下方有繩尾。移臺少一個人的重量。']
+ '牽索岸有繩頭，懸錘下方有繩尾。移臺少一個人的重量。',
+ '從移臺走到前栓，才能把重量留在那裡。另一道腳步要從側栓出發。']
 export const onReturn=(s,at)=>!!s.home&&!s.link&&zones[at]===4
 export function reading(s){
  const {origin,from,to,ghost}=contacts(s)
+ if(s.home===7&&s.pawl&&!origin&&!from)return '雙聲 · 前栓有人守著'
  if(origin)return '錄製中 · 從'+names[origin]+'出發'
  const title=titles[s.home]
  if(ghost)return title+' · 殘影在'+names[ghost]
@@ -46,6 +48,7 @@ export function feedback(s,n,result){
  if(h===5&&n.pawl===2)return result('鎖住逆齒','影子壓住了逆齒，倒懸橋能翻面了。')
  if(h===6&&s.pawl!==n.pawl&&!n.writing)return result('移臺',
   ['止輪扣回軌道。','止輪鬆開了，看看繩索的兩端。','移臺降到下層。繩子還在舊岸。'][n.pawl])
+ if(h===7&&s.pawl!==n.pawl)return result('雙聲',['前段已收回。','前栓托住了側橋，第一道腳步留在這裡。','後栓扣住了。橋在兩道腳步之間接上了。'][n.pawl])
  if(!ghost)return result('收回殘影',reading(n))
  let note='殘影停在'+names[ghost]+'。'
  if(h===1)note+=ghost==='tab'?'牆邊的橋合上了。':'另一端的雙環還空著。'
@@ -55,5 +58,6 @@ export function feedback(s,n,result){
   from!=='catcher'?'接索臺的繩子還鬆著。':'腳下的環和殘影沒壓在一起。'
  if(h===5)note+=n.pawl?'原路被你擋住了。逆齒轉向橋側。':ghost==='tooth'?'踩到了齒座，岔口卻沒轉。':'岔口仍朝向橋心。'
  if(h===6)note+=from==='brake'&&ghost==='weight'?'懸錘繃緊了，移臺換了岸。':ghost==='raft'?'移臺上多了一個人。岸上的繩子鬆了。':'繩子要從牽索岸拉起。'
+ if(h===7)note+=!s.pawl?'前索沒繃緊。':ghost==='shoe'?'你和影子擠在後栓上。':'側栓下還有一段空槽。'
  return result('回放',note)
 }

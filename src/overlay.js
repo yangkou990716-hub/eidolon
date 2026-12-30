@@ -519,7 +519,7 @@ export function dial(g,W,H,mobile,status,caption,actions,labels,press,margin=[0,
    safe('ask',x+149,capY-22,61,44);safe('skip',x+211,capY-22,48,44)
   }else{
    o+=box(cx-width/2,top,width,captionHeight,12,ink,.9,pr?ice:gold,.23)
-   for(const [i,line] of captionLines.entries())o+=txt(cx,top+24+i*21,line,captionFont,pr?ice:cream)
+   for(const [i,captionLine] of captionLines.entries())o+=txt(cx,top+24+i*21,captionLine,captionFont,pr?ice:cream)
   }
  }
  if(!g.offer||pr||watch){safe('ask',-160,-60,50,44);safe('skip',-160,-60,50,44)}

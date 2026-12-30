@@ -1,5 +1,5 @@
 import {Batch,group,halo,v,H,PI,brass,ink,ivory,gold,light,teal,smooth,clamp} from './world.js'
-import {gardenWater} from './instrument.js'
+import {gardenWater,modelScale,modelAligned} from './instrument.js'
 const water=0x60e7ed
 
 // A channel constrains the ball perpendicular to the walking lane. The
@@ -107,7 +107,13 @@ export function buildWorkshop(root,nodes){
  new Batch().hoop(water,0,4.6,0,.44,.09,0).ball(water,0,4.6,0,.21)
   .box(light,4.6,0,24,.64,.64,.23,0,PI/4).bake(landmarks)
  const observatory={pivot,arm,outer,landmarks,drum,carriage}
- const pin=new Batch().box(gold,0,0,0,.088,.09,.48).bake(model)
+ const pin=new Batch().box(brass,0,0,0,.07,.075,.44)
+  .box(teal,0,.075,0,.065,.16,.09)
+  .box(water,-.01,.17,0,.093,.113,.113,PI/4).bake(model)
+ // 金線只鋪在模型橋可走的那一面，避免同步轉動的實橋被誤認成通路。
+ const inlay=new Batch().box(ivory,.46,.487,0,.69,.021,.263)
+  .box(gold,.41,.501,0,.81,.014,.073)
+  .hoop(gold,0,.505,0,.124,.015).bake(model)
  function update(s,id,anim){
   const attaching=id==='c'&&anim?.kind==='slide'&&anim.next.claw
   relay.visible=!!(s.study&&s.roll===1&&!s.final&&['c','w','o'].includes(id)&&(attaching||s.claw))
@@ -121,7 +127,7 @@ export function buildWorkshop(root,nodes){
   const waterway=gardenWater(s)
   ring.visible=!!(s.mirror||waterway.inlet)
   river.visible=!!(s.study&&!s.gate&&waterway.aligned&&s.tank===1)
-  model.visible=!!s.study&&id==='room'
+  model.visible=!!s.study&&(id==='room'||id==='pin')
   if(rack.visible){
    const p=weight(s.roll,s.channel)
    ball.position.set(p.x,p.y,.58)
@@ -145,7 +151,8 @@ export function buildWorkshop(root,nodes){
    pivot.rotation.y=s.house*H
    pivot.position.y=.12+.16*s.rail
    arm.rotation.z=outer.rotation.z=PI*s.inside
-   pin.position.set(.82,.22,.44*s.latch)
+   pin.position.set(.835,.51,.35*s.latch)
+   inlay.visible=!!s.small&&modelAligned(s)
   }
  }
  // Move the figure and viewpoint into the physical miniature. The room's
@@ -164,10 +171,15 @@ export function buildWorkshop(root,nodes){
    cam.lookAt(aim);cam.updateMatrixWorld()
   }
   if(!tiny&&!reflection)return
-  const frame=g.frame(),point=(x,y,z)=>v(x,y,z).applyQuaternion(frame).add(g.pos)
-  if(tiny)g.pilot.root.position.lerp(point(-2.85,1.17,-2.85),tiny)
-  const target=tiny?point(-2.85,1.23,-2.85):river.getWorldPosition(v())
-  const delta=tiny?v(1.22,1.85,1.81):v(0,6.4,8.3)
+  const frame=g.frame()
+  const target=tiny?model.getWorldPosition(v()).addScaledVector(up,.18+.16*s.rail):river.getWorldPosition(v())
+  if(tiny){
+   const {x,y,z}=g.p.room
+   const offset=g.pos.clone().sub(v(x,y,z)).multiplyScalar(modelScale)
+   g.pilot.root.position.lerp(target.clone().add(offset),tiny)
+   target.add(v(.29,0,0).applyQuaternion(frame))
+  }
+  const delta=tiny?v(0,1.52,1.62):v(0,6.4,8.3)
   if(cam.aspect<1)delta.multiplyScalar(Math.min(1.65,.69/cam.aspect))
   const amount=g.prefs.reduce?+(tiny+reflection>.5):smooth(tiny+reflection)
   const look=cam.getWorldDirection(v()).multiplyScalar(cam.position.distanceTo(target)).add(cam.position)

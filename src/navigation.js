@@ -1,5 +1,6 @@
+import {currentCourt,courts,arrows,landing} from './xuanshi.js'
 // 所有通路判斷來自同一份插槽定義。catalog 只用來找斷點，絕不交給碰撞或自動行走。
-import {gardenWater,initial,names,zones,regions,options,poses,bridges,path,area,mod,milestone,clues,ready,flow,demands,nextStep,search,vessels,measure} from './instrument.js'
+import {gardenWater,modelAligned,initial,names,zones,regions,options,poses,bridges,path,area,mod,milestone,clues,ready,flow,demands,nextStep,search,vessels,measure} from './instrument.js'
 import {manual,lesson,outcome,wheelClue,purpose,pinReading} from './guide.js'
 import {shifts} from './alignment.js'
 export const ids=Object.keys(names)
@@ -36,6 +37,12 @@ export function goal(g){
  if(s.final)return make('end',g.won?'日心已亮':'沿天階走到日心')
  if(s.study&&s.sun)return make('o','讓配重扣住日銷','水中左右相反，逆齒會再反一次。')
  if(s.sun)return make('o','到初始鉸橋按「轉動初日」')
+ const deck=currentCourt(s)
+ if(deck){
+  const target=deck.target[2]==null?'白石落在菱座':'白石對菱，銅石對圓'
+  return make(deck.id,at===deck.id?deck.title+' · '+target:'沿金線走到'+names[deck.id],
+   '重力要朝'+arrows[deck.target[0]]+'。'+deck.hint,intro(g)?7:0)
+ }
  if(intro(g)){
   const task=lesson(g)
   return {...make(task.id,task.title,task.note,task.stage),index:task.index}
@@ -60,6 +67,10 @@ export function goal(g){
   if(s.mirror)return make('i',raised?'浮回水面查看實橋':'讓橋影托住缺口','實橋的缺口在哪一端？')
   if(raised)return make('k','走過浮起的橋','沿金線走到槽底。')
   if(inlet)return make('i','找水下完整的橋影','記住斷橋缺口下方的刻紋。')
+ }
+ if(s.small&&modelAligned(s)){
+  if(s.latch)return make('room','回到模型入口','沿金線回圓座，回到房間再走東窗。')
+  return make('pin','走到東窗內榫','金線通往窗框內側的青色窗榫。')
  }
  if(s.study&&at==='room'&&(s.small||s.shutter&&!s.latch))
   return make('room',s.latch?'回到東窗前':s.small?'比對東窗和金線':'找出東窗的卡榫','橋和窗要在同一層，模型裡才碰得到窗榫。')
@@ -95,6 +106,12 @@ export function hints(g){
  if(g.rehearsal&&s.duet&&!s.sun&&!g.memories?.includes('duet')&&['v','l'].includes(ob.id)){
   return {id:ob.id,lines:['聽聽橋兩端的鐘聲。','雙弦橋把下弦門和離合臺直接連起來。','找青色雙線，不必繞過星弧和迴流臺。','走到'+names[ob.id]+'的圓臺上。']}
  }
+ const deck=currentCourt(s)
+ if(deck){
+  const [id,index]=search(s,at,u=>u.court>s.court).list[0]
+  return {id,index,lines:[deck.hint,'翻橋後，配重會沿新重力滑到牆邊或另一顆石頭旁。',
+   '壓住刻紋，讓重力朝'+arrows[deck.target[0]]+'。',names[id]+' · 選擇「'+options(s,id)[index].label+'」。']}
+ }
  const jars=vessels.includes(at)&&s.water===2&&(s.v8!==4||s.v5!==4)
  if(jars)step=measure(s)?.[0]
  else if(g.rehearsal&&s.link&&!s.duet&&s.claw&&!s.sun&&area(g.edges,at).has('o')){
@@ -120,7 +137,8 @@ export function hints(g){
   const cue=({
    o:s.sun?['水裡的日銷和實物左右相反。','看投影選另一側。逆齒會把落點再反轉一次。']:s.claw&&!s.link?['兩條槽各通向一塊壓板。','讓配重落在刻有倒庭菱紋的壓板。只有左牆能換軌。']:null,
    i:['哪一端的橋只在水裡看得見？','現世的缺口朝槽底。倒影中的支架托起同一端的實橋。'],
-   room:s.small||s.shutter&&!s.latch?['對照模型東窗與外面金線的方向。','東牆、軌底、朝外時，縮小才能抽出窗榫。']:null,
+   pin:['東窗內側有一枚青色的榫。','縮小後沿金線走到窗框旁。'],
+   room:s.small&&s.latch?['窗榫已經抽出。','沿金線回圓座，回原屋才能走東窗。']:s.small||s.shutter&&!s.latch?['對照模型東窗與外面金線的方向。','東牆、軌底、朝外時，縮小才能抽出窗榫。']:null,
    r:s.tank===1?['水已儲存，另一根繩子連著渡槽。','池旁的回水管可以同時推動閘門和渡槽。']:null,
    u:s.water===1&&s.wheel===3?['空心軸在正下方。','斗底的拉環可以隔空放水。']:null
   })[id]
@@ -217,8 +235,15 @@ export function focusCue(g,leg,near){
  const walk=(label,target=leg?.target)=>({kind:'walk',label,target})
  const use=label=>({kind:'use',label})
  const block=label=>({kind:'blocked',label})
+ if(near&&at==='o'&&s.study&&s.sun&&!s.final)return use('哪條導軌能扣住日銷？')
+ if(at==='bolt'&&s.shutter&&s.hook===2)return walk('沿金線走回雙穹室','room')
  if(near&&at==='hub'&&s.study&&!s.link)return use('三銷全落接橋　'+pinReading(s))
  if(!leg)return {kind:'journal',label:'任務、圖鑑與提示'}
+ if(s.small&&modelAligned(s)){
+  if(!near||at!==(s.latch?'room':'pin'))
+   return s.latch?walk('沿金線向左回圓座','room'):walk('沿金線向右走到東窗內榫','pin')
+  return use(s.latch?'在圓座按「回到房間」':'按「抽出窗榫」')
+ }
  if(!near){
   const p=g.p[at],dest=leg.next&&g.p[leg.next]
   // Are we still walking onto this landing, or leaving it?
@@ -242,7 +267,7 @@ export function focusCue(g,leg,near){
   }
   if(!leg.next)return use('比較實橋和水中的橋影')
  }
- if(at==='room'&&s.small)return block(skylightReason(s,'door','room'))
+ if(at==='room'&&s.small)return block(!s.shutter?'模型內 · 百葉未開，回原屋找配重':'模型內 · 東窗和橋尚未對齊')
  if(at==='g'){
   if(!s.slide&&s.valve)return use('水流向北渠，渡槽已接到蓄水池')
   if(flow(s).south)return use(s.tank?'西渠通水，蓄水池已蓄壓':'西渠通水，蓄水池可以蓄水')
@@ -259,6 +284,8 @@ export function focusCue(g,leg,near){
 }
 function obstacle(g,a,b){
  const {s,p}=g,edge=[a,b].sort().join('/')
+ const deck=currentCourt(s)
+ if(deck&&[a,b].includes(deck.id))return deck.title+'的配重和出口還沒對齊'
  if(s.study&&edge==='b/o'&&s.claw&&!s.channel)return '倒庭壓板沒有配重'
  if(s.study&&edge==='i/k'&&!s.brace)return '水下支架未托起橋面'
  if(s.study&&edge==='out/room'&&!s.latch)return '東窗的模型卡榫還沒鬆開'
@@ -315,6 +342,11 @@ export function localModel(g,mode=0,region=zones[g.at]){
   for(let [a,b] of edges)if(zones[a]===region||zones[b]===region){shown.add(a);shown.add(b)}
  }else if(mode===2)for(let i of ids)shown.add(i)
  else {shown.add(at);for(let [a,b] of rel){shown.add(a);shown.add(b)}}
+ if(!s.small)shown.delete('pin')
+ else if(mode===0){shown.clear();shown.add('room');shown.add('pin');known.add('pin')}
+ for(let i=1;i<courts.length;i++)if(s.court==null||s.link||i<s.court-1)shown.delete(courts[i].id)
+ if(s.court!==4&&s.court!==5)shown.delete('wing')
+ if(s.court!==2&&s.court!==3)shown.delete('lip')
  if(!s.final&&mode!==2)shown.delete('end')
  const both=([a,b])=>shown.has(a)&&shown.has(b)
  return {shown,known,reach,links:edges.filter(both),gaps:all.filter(e=>both(e)&&!has(edges,...e)&&(known.has(e[0])||known.has(e[1]))),rel:rel.filter(both)}
@@ -333,6 +365,10 @@ export function interpolate(s,a,f,u){
  let p={...s}
  for(let k in a.delta)p[k]+=a.delta[k]*f
  const ease=x=>(x=Math.max(0,Math.min(1,x)),x*x*(3-2*x))
+ if(s.court!=null&&f<1){
+  p.court=s.court;p.stop=s.stop
+  if(Math.abs(a.delta.tilt)===3)p.tilt=s.tilt-Math.sign(a.delta.tilt)*f
+ }
  if(a.kind==='final'){p.roll=2*ease((u-.28)/.5);p.final=ease((u-.1)/.57)}
  if(a.kind==='vault'){p.orbit=s.orbit+(s.orbit===3?2:-2)*f;p.vaultY=19*Math.sin(Math.PI*f)**2}
  if(a.kind==='balance')p.wheel=s.wheel+a.delta.wheel*ease((f-.16)/.84)
@@ -342,9 +378,10 @@ export function forecast(s,id,index,access){
  const a=options(s,id,access)[index]
  if(!a?.next)return {blocked:a?.blocked||'這裡沒有機關。'}
  const old=poses(s),p=poses(a.next),edges=bridges(a.next,p),prev=bridges(s,old),delta=deltaOf(s,a.next)
- const moving=ids.filter(i=>['x','y','z','a','r'].some(k=>p[i][k]!==old[i][k]))
+ const moving=ids.filter(i=>(i!=='pin'||s.small)&&['x','y','z','a','r'].some(k=>p[i][k]!==old[i][k]))
  const removed=prev.filter(e=>!has(edges,...e)),added=edges.filter(e=>!has(prev,...e))
  const effect=outcome(s,id,a)
+ if(currentCourt(s)?.id===id)effect.landing=landing(s,index)
  const affected=[...new Set([id,...moving,...effect.links.flat(),...removed.flatMap(e=>e.slice(0,2)),...added.flatMap(e=>e.slice(0,2))])]
  const track=Array.from({length:17},(_,i)=>poses(interpolate(s,{...a,delta},i/16,i/16)))
  const changes=shifts(s,a.next)

@@ -1,3 +1,5 @@
+import {currentCourt} from './xuanshi.js'
+import {buildCourts} from './xuanshiScene.js'
 import {profile,widthOf,steps,pierRadius} from './support.js'
 import {doorway,drumPortals} from './portals.js'
 import {tools,intro} from './navigation.js'
@@ -93,8 +95,19 @@ function tile(id,parent){
  let kind=['g','s','f','r','e','m','z','x','i','k'].includes(id)?2:['t','u','n','room','h','turn','l','key','c','bolt'].includes(id)?1:0
  let g=group(parent),b=new Batch()
  g.userData.solids=[]
- if(!templates[kind]){engraved(b,pierRadius(id),kind);templates[kind]=mesh(b,g)}
- else g.add(templates[kind].clone())
+ if(id==='pin')return g // 窗榫與橋面由桌上模型繪製
+ const template=id==='c'?'sun-mouth':kind
+ if(!templates[template]){
+  const r=pierRadius(id)
+  engraved(b,r,kind)
+  if(id==='c'){
+   // Beyond the walkable disc the stair already supplies the treads.
+   doorway(b,[-2.11,-.40,2.635],[2.11,.30,r+.14])
+   b.box(slate,0,-.37,2.652,3.09,.065,.056)
+   b.box(brass,0,-.331,2.666,3.02,.018,.041)
+  }
+  templates[template]=mesh(b,g)
+ }else g.add(templates[template].clone())
  b=new Batch()
  if(['v','a','p','j','l','hub','arc','s','f','r','e','d','out','c','bolt','end'].includes(id)){
  let length={v:25,a:47,p:27,j:36,l:16,hub:27,arc:20,s:48,f:22,r:18,e:10,d:27,out:13,c:6,bolt:11,end:6}[id]
@@ -161,6 +174,8 @@ function deck(length,kind){
   for(let k of sides)b.box(brass,k*.46,.086,d/2,.092,.1,d)
  }else{
   beam(b,.05,d-.05)
+  if(kind==='oneway')for(const k of sides)for(let z of [.28,.66])
+   b.box(gold,.34*k,.075,d*z,.14,.06,1.14,0,-k*.72)
   if(kind==='duet'){
    for(const k of sides)b.box(blue,k*.78,.055,d/2,.09,.07,d)
    for(let i=1;i<12;i++)b.box(gold,0,.067,d*i/12,.33,.06,.33,0,PI/4)
@@ -479,7 +494,9 @@ export function build(){
  b.box(brass,d*2.41,11.11,12,.34,.38,29)
  for(let j=0;j<42;j++)b.box(ink,d*2.41,11.02,j*.663-1.27,.47,.39,.23)
  }
- mesh(b,drum)
+ // 模型鏡頭在兩道軌條之間。外屋的軌條離眼睛太近，會蓋住入口。
+ const overheadRails=mesh(b,drum)
+ events.push(s=>overheadRails.visible=!(s.small>.5))
  b=new Batch();b.save(0,0,0,H);band(b,4.91,56,.42,.74,slate);b.restore()
  for(let d of sides)doorway(b,[d*4.7-1,-2.6,-2.65],[d*4.7+1,2.6,2.65])
  let rr=mesh(b,railcar);sight.push(rr)
@@ -489,7 +506,7 @@ export function build(){
  b.cyl(brass,d*2.41,0,0,.081,34,6)
  b.cyl(ink,d*2.41,0,0,.77,6.51,10).cyl(gold,d*2.41,0,0,.85,4.91,10).cyl(pearl,d*2.41,0,0,.89,4.16,10)
  }
- let counter=mesh(b,root,-63,8,-86)
+ let counter=mesh(b,root,-63,8,-90.21)
  events.push(s=>counter.position.y=13-s.shutter*13+s.rail*1.4)
  for(let d of sides){
  let shutter=mesh(new Batch().box(teal,0,0,0,1.61,6.07,.49).box(brass,0,0,0,.34,6.22,.54),root,-39,6,-69)
@@ -544,7 +561,7 @@ export function build(){
  // moving part retract. None are walkable until their locking pins settle.
  let links=new Map(),segments=new Map()
  function bridge(i,j,kind,p,f){
-  if(f<=.001)return
+  if(kind==='model'||f<=.001)return
   const {a,start,length,yaw}=profile(p[i],p[j],kind)
   if(length<.01)return
   const key=i+'-'+j+'-'+kind,segkey=kind+length.toFixed(4)
@@ -567,7 +584,9 @@ export function build(){
   }
   g.visible=true;g.position.set(a.x,a.y,a.z)
   g.rotation.set(0,yaw,a.r*H,'ZYX')
-  g.children[0].scale.z=f
+  if(kind==='side')g.children[0].rotation.x=-H*(1-f)
+  else if(kind==='oneway')g.children[0].rotation.x=H*(1-f)
+  else g.children[0].scale.z=f
  }
  let lamp=mesh(new Batch().rim(light,0,0,0,2.024,.042,.036,64).rim(gold,0,0,0,2.169,.021,.033,64),root)
  lamp.layers.set(1)
@@ -648,7 +667,11 @@ export function build(){
   let glow=i%3===0?halo(chain,.55,0,2.14,1.67,0xffbb4a,.66):null
   linksOn.push({m,glow})
  }
- const workshop=buildWorkshop(root,nodes)
+ const thread=new Batch().box(gold,0,.157,2.98,.16,.032,4.45)
+ for(const k of sides)thread.box(gold,k*.24,.166,1.65,.12,.037,.77,-k*.71)
+ const wayHome=thread.bake(nodes.bolt)
+ events.push(s=>wayHome.visible=!!(s.shutter&&s.hook===2&&s.house===3&&s.rail===2&&s.inside&&!s.small))
+ const workshop=buildWorkshop(root,nodes),updateCourts=buildCourts(root,nodes)
  const replyLights=lanterns(nodes)
  let shown,priorAt,lit=0
  function guide(g,dt){
@@ -678,7 +701,7 @@ export function build(){
    }
   }
   for(let b of beacons){
-   b.glow.visible=b.available&&b.m.visible
+   b.glow.visible=b.id!=='b'&&b.available&&b.m.visible
    if(b.glow.visible)b.glow.material.opacity=g.prefs.reduce?.5:.56+.24*sin(g.time*3.12)
   }
   const u=g.anim?.kind==='slide'&&g.at==='c'?g.anim.ease:null
@@ -703,9 +726,14 @@ export function build(){
   }
   casts.set(geo,copy);m.geometry=copy
  })
- let base=poses(initial),lastTime=0
+ let base=poses(initial),lastTime=0,distantRadius=14
  for(let [id,o] of Object.entries(nodes))o.traverse(m=>{if(m.isMesh)m.userData.landmark=true})
+ const hiddenAtBolt=[]
+ const headRay=new T.Raycaster(),targetPoint=v()
+ headRay.layers.enableAll()
  function apply(s,t,id,anim,phase,display,dt){
+ for(const m of hiddenAtBolt)m.visible=true
+ hiddenAtBolt.length=0
  
  let p=poses(s),u=anim?.fraction??0,f=anim?.ease??0
  for(let [key,g] of Object.entries(nodes)){
@@ -717,6 +745,10 @@ export function build(){
   g.position.set(x,y,z);g.rotation.set(0,(key==="g"?-a:a)*H,r*H,'ZYX')
  }
  workshop.update(s,id,anim)
+ updateCourts(display,id,anim)
+ // The side-on view exposes remote drums behind the court. Only change
+ // the low-detail cutoff beyond 57 m while the descent is active.
+ distantRadius=currentCourt(display)?16:14
  socket.position.y=s.vaultY||0
  for(let bar of struts){bar.position.y=(socket.position.y+3.6)/2;bar.scale.y=.5+abs(socket.position.y-3.6)}
  sail.rotation.y=s.orbit*H;wheel.rotation.x=-s.wheel*H
@@ -743,7 +775,7 @@ export function build(){
  }
  let pt=p[id]
  lamp.position.set(pt.x,pt.y,pt.z);lamp.rotation.z=pt.r*H
- lamp.translateY(.162);lamp.visible=!anim
+ lamp.translateY(.162);lamp.visible=!anim&&!s.small
  lamp.scale.setScalar(1+.016*sin(t*3.7))
  for(let [j,o] of grit.entries()){
   o.visible=u>.02&&u<.98
@@ -845,6 +877,27 @@ export function build(){
    cam.getWorldDirection(dir)
    eye.addScaledVector(dir,Math.min(pull,Math.max(0,depth-6.1)));cam.updateMatrixWorld()
   }
+  // 沿配重外緣轉向時，前景梁可能正好夾在鏡頭與肩線之間。
+  // 只暫隱真正截住視線的構件，下一幀套用機關狀態前先還原。
+  if(id==='bolt'&&wayHome.visible){
+   const blockers=[]
+   root.traverseVisible(m=>{
+    if(!m.isMesh||!m.userData.cut||!m.layers.mask||m.parent===nodes.bolt)return
+    const geo=m.geometry
+    if(!geo.boundingBox)geo.computeBoundingBox()
+    if(box.copy(geo.boundingBox).applyMatrix4(m.matrixWorld).distanceToPoint(foot)<length+2)blockers.push(m)
+   })
+   for(const [x,h] of [[0,.42],[0,1.23],[-.34,1.09],[.34,1.09],[0,1.74]]){
+    targetPoint.set(x,0,0).applyQuaternion(cam.quaternion).add(foot).addScaledVector(cam.up,h)
+    headRay.far=targetPoint.distanceTo(eye)-.03
+    headRay.set(eye,dir.copy(targetPoint).sub(eye).normalize())
+    for(const {object} of headRay.intersectObjects(blockers,false)){
+     if(!object.visible)continue
+     hiddenAtBolt.push(object)
+     object.visible=false
+    }
+   }
+  }
   // Destination corridor is bounded to leave the surrounding monument intact.
   const target=dest?dest.clone().addScaledVector(cam.up,.5):focus.clone()
   if(target.distanceTo(focus)>14)target.lerp(focus,1-14/target.distanceTo(focus))
@@ -888,7 +941,7 @@ export function build(){
    let d=hit.copy(g.boundingSphere.center).applyMatrix4(o.matrixWorld).distanceTo(foot)
    let extent=g.boundingSphere.radius*o.matrixWorld.getMaxScaleOnAxis()
    let gap=d-extent
-   if(low&&(gap>100||gap>57&&extent<14||gap>32&&extent<2.41)){
+   if(low&&(gap>100||gap>57&&extent<distantRadius||gap>32&&extent<2.41)){
     if(o.layers.mask)o.userData.savedMask=o.layers.mask
     o.layers.mask=0
    }else if(o.userData.savedMask)o.layers.mask=o.userData.savedMask

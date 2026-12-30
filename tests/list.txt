@@ -1,0 +1,33 @@
+tests/text-scan.mjs --self-test
+tests/text-scan.mjs
+tests/graph.mjs --navigation
+tests/xuanshi.mjs
+tests/workshop-graph.mjs
+--test tests/model-passage.mjs
+tests/model-walk.mjs
+tests/workshop.mjs
+tests/sun-dial.mjs
+tests/terms.mjs
+tests/stability.mjs
+tests/clearance.mjs
+tests/skylight.mjs
+tests/context-cues.mjs
+tests/first.mjs
+tests/second.mjs
+tests/transfer.mjs
+tests/field.mjs
+tests/trial-export.mjs
+tests/ground.mjs
+tests/crossing.mjs
+tests/sighting.mjs
+tests/gestures.mjs
+tests/duet.mjs
+tests/guide.mjs
+tests/wheels.mjs
+tests/journey.mjs
+tests/signals.mjs
+tests/corner.mjs
+tests/novice.mjs
+tests/gallery.mjs --walk-only
+tests/flight.mjs
+tests/replay.mjs 0 1 dry

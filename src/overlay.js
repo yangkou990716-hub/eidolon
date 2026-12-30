@@ -1,7 +1,8 @@
-import {zones,names,regions,options,area,path,demands,sidePath} from './instrument.js'
+import {currentCourt} from './xuanshi.js'
+import {modelScale,zones,names,regions,options,area,path,demands,sidePath} from './instrument.js'
 import {goal,directions,tools,relationships,upName,intro,localModel,compactHUD,atLanding,focusCue,skylightReason,narrowHUD} from './navigation.js'
-import {txt,ring,box,line,poly,symbol,card,head,face,vec,ribbon,pt,ice,gold,cream,amber,ink,dim,glyph} from './chart.js'
-import {readout} from './workshopView.js'
+import {drawCourt,txt,ring,box,line,poly,symbol,card,head,face,vec,ribbon,pt,ice,gold,cream,amber,ink,dim,glyph} from './chart.js'
+import {readout,sunDial} from './workshopView.js'
 import {wheels,opening} from './guide.js'
 import {cam,v,clamp} from './world.js'
 
@@ -16,7 +17,7 @@ export function bearing(g,id){
  const point=i=>v(...vec(g.p[i])),center=point(g.at),dest=point(next)
  // On the incoming lane, reach the junction before pointing around a bend.
  if(center.distanceTo(g.pos)>2.6&&center.distanceTo(g.pos)+dest.distanceTo(g.pos)>center.distanceTo(dest)+.35)next=g.at
- const local=point(next).sub(g.pos).applyQuaternion(g.frame().invert()).applyAxisAngle(v(0,1,0),-g.cy)
+ const local=point(next).sub(g.pos).applyQuaternion(g.frame().invert()).applyAxisAngle(v(0,1,0),g.s.small?0:-g.cy)
  const d=Math.hypot(local.x,local.z)
  return {next,x:local.x/(d||1),y:local.z/(d||1),arrived:next===id&&d*d<=(g.ground?.[id]?.rr??2.6**2)+1e-6}
 }
@@ -68,7 +69,12 @@ export function dial(g,W,H,mobile,status,caption,actions,labels,press,margin=[0,
  const y=max(low?7:p?16:22,margin[0]+5),bottom=H-max(p?23:low?12:simple?15:23,margin[2]+5)
  const boxes=[],z=g.s.final?5:zones[g.at],at=g.at
  const safe=(k,x,y,w,h)=>boxes.push([k,round(x),round(y),round(w),round(h)])
- const put=([x,y,z])=>{const d=v(x,y,z).project(cam);return [(1+d.x)*W/2,(1-d.y)*H/2,d.z]}
+ const put=([x,y,z])=>{
+  const d=v(x,y,z)
+  if(g.s.small)d.sub(g.pos).multiplyScalar(modelScale).add(g.pilot.root.position)
+  d.project(cam)
+  return [(1+d.x)*W/2,(1-d.y)*H/2,d.z]
+ }
  const loc=(id,h=.21)=>put(face(g.p[id],0,h,0))
  const visible=([x,y,d])=>Math.abs(d)<1&&x>=-100&&x<W+100&&y>0&&y<H
  const guided=g.prefs.track&&m!==2,leg=guided&&!g.anim&&!g.ending?directions(g):null
@@ -80,7 +86,10 @@ export function dial(g,W,H,mobile,status,caption,actions,labels,press,margin=[0,
  const inspectMill=watch&&(['e','door'].includes(g.inspect||at)||(g.inspect||at)==='i'&&(!g.s.study||g.s.gate))
  const millGap=inspectMill&&skylightReason(g.s,'i','door')
  const showWheels=near&&guided&&!ob.stage&&!watch&&!g.survey&&!g.anim&&!g.ending&&['n','l','u','p','j','d'].includes(at)
- const instrument=near&&(!simple||guided||at==='room'&&!g.s.small)&&g.s.study&&!g.anim&&!g.ending&&!g.survey&&!watch&&readout(pr?.next||g.s,g.prefs.reduce&&at==='c'&&g.s.claw?'o':at,left,y+(low?99:106),min(320,right-left),g.city.workshop.observatory,!!pr?.next)
+ const rack=currentCourt(g.s)?.id===at&&atLanding(g)&&!g.anim&&!g.survey&&!watch
+ const rackWidth=low?min(326,Math.max(218,W*.5-left-42)):min(326,right-left)
+ const instrument=rack?drawCourt(pr?.landing||g.s,left,y+(low?99:106),rackWidth,low,!!pr?.landing):
+  near&&(!simple||guided||at==='room'&&!g.s.small||at==='o'&&g.s.sun)&&g.s.study&&!g.anim&&!g.ending&&!g.survey&&!watch&&readout(pr?.next||g.s,g.prefs.reduce&&at==='c'&&g.s.claw?'o':at,left,y+(low?99:106),min(320,right-left),g.city.workshop.observatory,!!pr?.next)
  const align=!!g.s.link&&!g.s.final&&!g.anim&&!g.ending
  const recent=(g.result?.id!=='c'||at==='c')&&(!simple||near&&g.result?.id===at)&&!pr&&!watch&&!g.anim&&!g.ending&&g.result&&g.time-g.result.started<7?g.result:null
  const reach=area(g.edges,g.at)
@@ -130,7 +139,7 @@ export function dial(g,W,H,mobile,status,caption,actions,labels,press,margin=[0,
     if(visible(A)&&visible(B))o+=drive(A,B,millGap,reduced,t)
     else if(visible(A))o+=seal(A)
     else if(visible(B))o+=seal(B)
-   }else for(let [a,b,,active] of relationships(g))if(visible(loc(a))&&visible(loc(b))&&(reach.has(a)||reach.has(b)))o+=ribbon(loc(a),loc(b),active?ice:dim,active,!reduced)
+   }else if(!g.s.small)for(let [a,b,,active] of relationships(g))if(visible(loc(a))&&visible(loc(b))&&(reach.has(a)||reach.has(b)))o+=ribbon(loc(a),loc(b),active?ice:dim,active,!reduced)
    for(let i of reach){
     const av=options(g.s,i)
     if(!visible(loc(i)))continue
@@ -139,7 +148,7 @@ export function dial(g,W,H,mobile,status,caption,actions,labels,press,margin=[0,
     if(av.length&&i!==g.at){let d=loc(i,.82);o+=symbol(d[0],d[1],c,7)}
    }
   }
-  if(!pr&&aim&&!aim.arrived)o+=loop(aim.next,2+beat*.28,at==='w'&&aim.next==='c'?ice:gold)
+  if(!g.s.small&&!pr&&aim&&!aim.arrived)o+=loop(aim.next,2+beat*.28,at==='w'&&aim.next==='c'?ice:gold)
   // A paired diamond identifies a usable dock among the brass wheels.
   // Only mark a platform when it is physically connected to the boat.
   if(!simple&&showWheels&&at==='n'&&!pr){
@@ -164,15 +173,15 @@ export function dial(g,W,H,mobile,status,caption,actions,labels,press,margin=[0,
    }
   }
   const change=pr&&!pr.blocked?pr:recent
-  if(change){
+  if(change&&!g.s.small){
    const point=(i,old=false)=>put(face((old?change.old:change.p)[i],0,.24,0))
    const link=(a,b,c,w,dash='')=>{
     if(Math.abs(a[2])>=1||Math.abs(b[2])>=1)return ''
     return line(a,b,ink,w+2,dash,.64)+line(a,b,c,w,dash)
    }
    if(recent&&change.id!=='c'){
-    for(const i of recent.affected)o+=loop(i,2.54+.19*beat,ice)
-    for(const [i,j] of recent.removed)o+=link(point(i,true),point(j,true),'#ff917f',3,'6 7')
+    for(const i of recent.affected)if(i!=='pin')o+=loop(i,2.54+.19*beat,ice)
+    for(const [i,j] of recent.removed)if(j!=='pin')o+=link(point(i,true),point(j,true),'#ff917f',3,'6 7')
     for(const [i,j] of recent.added)o+=link(point(i),point(j),ice,4+beat)
    }
    // The hook has a physical chain and a close-up. Its abstract
@@ -186,8 +195,9 @@ export function dial(g,W,H,mobile,status,caption,actions,labels,press,margin=[0,
   }
   o+='</g><g>'
   if(pr){
-   if(!pr.blocked){
+   if(!pr.blocked&&!g.s.small){
     for(let i of pr.affected){
+     if(i==='pin')continue
      const u=put(vec(pr.p[i])),f=put(vec(g.p[i]))
      if(!visible(u))continue
      let ghost=Array.from({length:12},(_,j)=>put(face(pr.p[i],cos(j*PI/6)*2.87,.27,sin(j*PI/6)*2.87)))
@@ -199,6 +209,7 @@ export function dial(g,W,H,mobile,status,caption,actions,labels,press,margin=[0,
     }
     for(let [a,b] of pr.removed)if(visible(loc(a))&&visible(loc(b)))o+=line(loc(a),loc(b),'#fd8674',4,'6 7')
     for(let [a,b] of pr.added){
+     if(b==='pin')continue
      let u=put(vec(pr.p[a])),d=put(vec(pr.p[b]))
      if(Math.abs(u[2])<1&&Math.abs(d[2])<1)o+=trail(u,d,ice,5)
     }
@@ -229,7 +240,7 @@ export function dial(g,W,H,mobile,status,caption,actions,labels,press,margin=[0,
  o+=txt(left,y+18,title,fs,cream,'start',true)
  // World Y distinguishes stacked floors even on a vertical or inverted wall.
  const level=round(g.pos.y)
- const sub=g.anim?(g.anim.kind==='hinge'?'重力旋轉中':'機關運轉中'):upName(g.p[at].r)+(watch?'  /  觀察中':g.survey?' · 高度 '+level+' m · '+exits.length+' 個出口':g.persisted===false?'  /  暫存於本頁':g.time-g.savedAt<1.86?'  /  已存檔':'')
+ const sub=g.anim?(g.anim.kind==='hinge'?'重力旋轉中':'機關運轉中'):upName(g.p[at].r)+(watch?'  /  觀察中':g.survey?' · 高度 '+level+' 公尺 · '+exits.length+' 個出口':g.persisted===false?'  /  暫存於本頁':g.time-g.savedAt<1.86?'  /  已存檔':'')
  o+=txt(left,y+40,sub,14,watch?ice:gold,'start')
  safe('chapter',left-3,y-2,min(edge-left-4,259),46)
  const icons={pause:'M12 9V23M20 9V23',help:'M16 23v1 M11 12a5 5 0 1 1 8 4l-3 2v1 M4 16a12 12 0 1 1 24 0a12 12 0 1 1 -24 0'}
@@ -331,8 +342,8 @@ export function dial(g,W,H,mobile,status,caption,actions,labels,press,margin=[0,
   safe('change',x,Y,92,h)
  }else safe('change',-140,-80,92,45)
  let text=pr?pr.blocked||'預演 · '+pr.note+'　／　'+upName(pr.p[at].r):watch&&g.inspect?names[g.inspect]+' · '+(tools[g.inspect]||'這裡是通行平台。'):g.offer?'需要一點方向嗎？':caption
- if(!text&&!watch&&!g.survey&&!g.anim&&!g.route.length&&guided&&intro(g))text=ob.stage===1?(mobile?'推左下搖桿走路，拖曳空白處轉頭。':'用 WASD 走路，拖曳畫面轉頭。')+(low?'':'沿金線走到大圓環下。'):ob.note
- if(!simple&&!text&&!watch&&!g.survey&&!g.anim&&!g.route.length&&guided&&ob.note&&m===0)text=ob.note
+ if(!text&&!watch&&!g.survey&&!g.anim&&!g.route.length&&!rack&&guided&&intro(g))text=ob.stage===1?(mobile?'推左下搖桿走路，拖曳空白處轉頭。':'用方向鍵走路，拖曳畫面轉頭。')+(low?'':'沿金線走到大圓環下。'):ob.note
+ if(!rack&&!simple&&!text&&!watch&&!g.survey&&!g.anim&&!g.route.length&&guided&&ob.note&&m===0)text=ob.note
  if(simple&&blocked)text=''
  if(inspectMill)text=millGap||'水車轉動，天窗前的橋已接上'
 
@@ -340,12 +351,12 @@ export function dial(g,W,H,mobile,status,caption,actions,labels,press,margin=[0,
  // The scales already show coupling. Keep both destinations in a narrow caption.
  if(beside&&recent?.id==='n'&&text===recent.note)text=text.slice(text.indexOf('。')+1)
  if(!caption&&!g.survey&&!g.route.length&&!g.count&&!g.s.roll&&!g.anim&&!watch&&!pr&&!g.offer&&!g.rehearsal&&['a','o'].includes(at)&&!g.visited.includes('w')){
-  text=opening+(at==='a'&&guided?(mobile?'推左下搖桿走路。':'用 WASD 走路。'):'')
+  text=opening+(at==='a'&&guided?(mobile?'推左下搖桿走路。':'用方向鍵走路。'):'')
  }
  let occupied=[[V[0],V[1]-27,p?41:45,58]]
  // Keep non-interactive portrait narration by the objective, off the return path.
  // Leave offers, previews and the short-screen wheel layout in their own slots.
- const noteTop=y+101+(instrument?68:showWheels?56:!simple?36:0)+(align?48:0)
+ const noteTop=y+101+(rack?128:instrument?68:showWheels?56:!simple?36:0)+(align?48:0)
  const above=p&&text&&!pr&&!watch&&!g.offer&&!underScales&&noteTop+70<Math.min(top[1],V[1])
  if(above)occupied.push([W/2,noteTop+29,W/2,29])
  for(let [id,x,Y,label,cls] of labels){
@@ -361,7 +372,7 @@ export function dial(g,W,H,mobile,status,caption,actions,labels,press,margin=[0,
   for(let dx of offsets)for(let shift of [0,-47,47,-94,94]){
    if(valid)break
    let a=x+dx,b=clamp(Y+shift,y+(low?117:144),maxY)
-   if(instrument&&b<y+188&&a-w/2<left+330)continue
+   if(instrument&&b<y+(rack?250:188)&&a-w/2<left+330)continue
    if(align&&b<y+178&&a-w/2<left+152)continue
    if(showWheels&&b<y+(align?48:0)+(underScales&&text?253:188)&&a-w/2<left+334)continue
    if(b<y+(low?116:135)||a-w/2<left||a+w/2>right||occupied.some(([u,v,r,t])=>Math.abs(u-a)<r+w/2+5&&Math.abs(v-b)<t+23))continue
@@ -399,6 +410,13 @@ export function dial(g,W,H,mobile,status,caption,actions,labels,press,margin=[0,
  }
  if(g.anim){
   const {socket,rack,observatory}=g.city.workshop
+  if(g.s.study&&at==='o'&&g.s.sun&&['miss','final'].includes(g.anim.kind)){
+   const miss=g.anim.kind==='miss',t=g.anim.age
+   if(miss||t<1.8){
+    const fall=reduced?1:miss&&t>1.2?clamp((1.8-t)/.6):clamp(t/.72)**2
+    o+=sunDial(g.s,left,y+50,min(320,right-left),fall)
+   }
+  }
   if(g.s.study&&!g.s.small&&((at==='room'&&['house','hinge'].includes(g.anim.kind))||
      (at==='bolt'&&g.anim.kind==='swing'))){
    o+=readout(g.s,'room',left,y+50,min(320,right-left),observatory,false,true)
@@ -411,6 +429,7 @@ export function dial(g,W,H,mobile,status,caption,actions,labels,press,margin=[0,
    }
   }
   let a=g.anim,title=a.kind==='duet'?'雙弦橋 · 下弦門與離合臺':a.duration===6.3?'鉸橋翻轉 · 牆面正在轉成地板':a.label
+  if(currentCourt(g.s)?.id===at)title+='中 · 暫不接受連點'
   let w=max(174,title.length*15+32),Y=bottom-25
   o+=box(W/2-w/2,Y-20,w,40,18,ink,.89,gold)+txt(W/2,Y+5,title,15,gold)+line([W/2-w/2+14,Y+14],[W/2-w/2+14+(w-28)*a.fraction,Y+14],gold,2)
  }

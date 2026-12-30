@@ -1,3 +1,5 @@
+// Preserve the pre-court recording's fixed gestures and 4-action boarding time.
+import {initial,workshop} from '../src/instrument.js'
 // 連續錄製使用相同的 1/20 秒虛擬步進，多個進程各畫一部分影格。
 import {install,load,ready,$,emit,sharp,compose,follow} from './runtime.mjs'
 import fs from 'node:fs'
@@ -8,7 +10,7 @@ fs.mkdirSync(folder,{recursive:true})
 install(W,H)
 const {ui}=await load('interface.js'),{ren,cam}=await load('world.js'),{forecast,plan}=await load('navigation.js')
 await ready()
-const {g}=ui;ui.start(true)
+const {g}=ui;ui.start(true,{...initial,...workshop})
 ren.setPixelRatio(.78);ren.setSize(W,H,false)
 let frame=0,cache,lastMap,trace=[]
 const stamp=()=>trace.push([frame/F,g.at,g.count,g.route.join(''),g.anim?.label||'',!!ui.sheet])

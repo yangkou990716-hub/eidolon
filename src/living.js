@@ -209,7 +209,11 @@ export function living({root,nodes,events,drum,sail,hframe}){
    b.box(gold,4.8,11.2,z,.15,.27,9.26)
   }
   b.restore()
-  if(i===3)drumPortals(b)
+  if(i===3){
+   drumPortals(b)
+   // Continue only the lower opening swept by the counterweight cabin.
+   doorway(b,[9.38,3.58,11.48],[12.38,5.52,13.78])
+  }
   place(b,0,0,0,drum)
  }
  for(let d of sides){
@@ -222,7 +226,8 @@ export function living({root,nodes,events,drum,sail,hframe}){
    // lies at local Y=21; the arch below it needs the same clearance.
    // The hall centre is at X=2. Clear the full 3.04 m landing at its lip.
    if(d===1&&j===1)doorway(b,[-.1,18.42,-2.2],[5.04,22.1,2.2])
-   let a=place(b,-48+d*21,-7,-112+12*j);a.rotation.y=-d*H
+   const setback=d===1&&j===0?9:0
+   let a=place(b,-48+d*21,-7,-112+12*j-setback);a.rotation.y=-d*H
   }
  }
  for(let j=0;j<5;j++){
@@ -230,6 +235,7 @@ export function living({root,nodes,events,drum,sail,hframe}){
   b.save(0,0,0,H);b.rim(plum,0,0,0,22,.93,2.7,42,0,PI)
   b.rim(gold,0,0,0,21.04,.14,2.8,42,0,PI);b.restore()
   if(j===1)doorway(b,[-1.58,-24,-.6],[2.1,-19,4.6])
+  if(j===0)doorway(b,[-.20,-24,-1.6],[11.3,-18.26,1.6])
   let q=place(b,-48,13,-112+j*12);q.rotation.z=H
  }
  let veil=new Batch()
@@ -242,7 +248,7 @@ export function living({root,nodes,events,drum,sail,hframe}){
   let b=new Batch()
   b.box(plum,0,0,0,.36,.29,31)
   for(let i=0;i<9;i++)b.box(gold,0,0,-14+i*3.53,.56,.57,.22)
-  let a=place(b,d*2.11,9.53,12,drum)
+  let a=place(b,d*2.11,10.71,12,drum)
   events.push(s=>a.rotation.y=-d*.155*smooth(s.hook-1))
  }
  // Lantern ribs fold out along the same arcade the player glimpsed from below.

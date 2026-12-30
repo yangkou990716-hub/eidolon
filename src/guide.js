@@ -1,5 +1,6 @@
+import {currentCourt,arrows} from './xuanshi.js'
 // Read only the current puzzle state. Photos never determine progress or routes.
-import {flow,names,bridges,ready,vessels,capacities,options} from './instrument.js'
+import {reflectedSlot,flow,names,bridges,ready,vessels,capacities,options} from './instrument.js'
 const compass=['南','東','北','西'],bucket=['底部','取水口','最高點','空心軸']
 const side=['正面','左牆','倒面'],house=['屋頂','西牆','地底','東牆']
 const ropes=['已鬆開','直繞','交叉繞索']
@@ -113,6 +114,17 @@ export function outcome(s,id,a){
  const n=a.next
  if(!n)return {short:'條件未滿',note:a.blocked,links:[]}
  const result=(short,note,links=[])=>({short,note,links})
+ const board=currentCourt(s)
+ if(id==='o'&&currentCourt(n))return result('接上倒庭','腳印通到橋下。走到倒庭，看看石槽。')
+ if(board?.id===id){
+  if(id==='fork'&&n.stop)return result('側橋落下','一顆石頭落座了。走過側橋，去轉另一道閘。')
+  if(id==='wing'&&s.stop<5)return result('側閘轉開','兩道青銅齒縮回去了。白石落座就鎖住。')
+  if(id==='reed'&&n.stop)return result('箭橋翻下','白石穿過箭口。順金箭頭過橋，橋只往前。')
+  if(!currentCourt(n))return result('金線接到下弦門','門邊有兩道燈油印。沿金線走到月舟。')
+  if(n.court!==s.court)return result('壓板落下','金線接到'+currentCourt(n).title+'。')
+  const moved=n.stone!==s.stone||n.copper!==s.copper
+  return result('重力 '+arrows[n.tilt],(moved?'配重滑到槽底。':'配重停在原處。')+'出口朝'+arrows[board.target[0]]+'。')
+ }
  if(s.study){
   if(id==='hub'&&!s.link){
    const moved=pins.filter(([key])=>s[key]!==n[key])
@@ -121,6 +133,13 @@ export function outcome(s,id,a){
    return result(short,change+'。'+(n.link?'三銷扣合，迴廊接通了。':'迴廊未接通，再拉同一條索可復原。'))
   }
   if(id==='c'&&n.claw)return result('接上銅鏈','倒庭已連到菱形壓板。回橋觀察配重會掉在哪裡。',[['c','o'],['o','b']])
+  if(id==='o'&&s.sun&&a.label==='試放配重'){
+   const marks=['圓','菱'],slot=marks[reflectedSlot(s,s.channel)]
+   return result('沿'+marks[s.channel]+'槽落下',n.final?'配重扣住日銷，天階升起了。':
+    '配重落在水中'+slot+'紋，日銷在'+marks[s.brace]+'紋。配重已回到原位。')
+  }
+  if(s.sun&&a.label==='切換導軌')return result(n.channel?'轉向菱槽':'轉向圓槽',
+   '配重已移到'+(n.channel?'菱槽':'圓槽')+'，水中日銷仍在'+(s.brace?'菱紋':'圓紋')+'。')
   if(a.label==='切換導軌')return result(n.channel?'轉向菱槽':'轉向圓槽','導軌已對準'+(n.channel?'菱形':'圓形')+'凹槽。翻橋時配重會順著它滑下。')
   if(id==='o'&&n.roll===2&&n.claw&&!n.channel&&!n.final)return result('落在圓板','配重落在圓板，倒庭仍有缺口。回到左牆可以換軌。')
   if(id==='bolt')return result('拉開百葉','東窗露出金線。比較模型和外景的方向。')
@@ -131,13 +150,13 @@ export function outcome(s,id,a){
    return n.mirror?result('進入倒影','倒影裡的支架，會托起水面上的實橋。'):result('回到實橋',n.brace?'橋已接上槽底。':'槽底前仍有缺口。')
   }
   if(n.small!==s.small)return n.small?result('縮小看窗榫','你在模型裡。窗榫只在這裡搆得到。'):result('返回原屋','模型的方向和窗榫都留在原位。')
-  if(s.latch!==n.latch)return result('鬆開東窗','小小的窗榫抽出來了。回到原屋看東窗。')
+  if(s.latch!==n.latch)return result('鬆開東窗','沿金線回到圓座，再按「回到房間」。')
   if(a.label==='對齊斜橋')return result('固定斜橋','三枚星環重疊，斜橋扣牢了。離開眺望點也能走。')
   if(id==='turn'&&n.link!==s.link)return result('同時接橋','殘影折橋，你壓住另一端。迴廊一起接通了。',[['turn','hub'],['hub','l']])
  }
  if(a.kind==='final')return result('升起天階','橋已升起。沿著階梯走到日心。')
  if(a.kind==='duet')return result('開啟捷徑','雙弦橋已接通。從下弦門走到離合臺，收集「雙弦合鳴」。')
- if(s.sun!==n.sun)return n.sun?result('鎖定主軸','已扣上日銷。回初始鉸橋就能轉動初日。',[['a','o']]):result('解除鎖定','日銷已鬆開，鉸橋又可以翻面了。',[['a','o']])
+ if(s.sun!==n.sun)return n.sun?result('鎖定主軸',s.study?'回初始鉸橋，比較水中日銷和齒向。':'已扣上日銷。回初始鉸橋就能轉動初日。',[['a','o']]):result('解除鎖定','日銷已鬆開，鉸橋又可以翻面了。',[['a','o']])
  if(a.kind==='pour'){
   const k=capacities.findIndex(c=>n['v'+c]>s['v'+c]),dst=vessels[k],key='v'+capacities[k]
   const amount=n[key]-s[key]
@@ -176,7 +195,7 @@ export function outcome(s,id,a){
  case 'turn':return result(n.return?'接迴流臺':'接東壁','歸途鉸橋已接上'+(n.return?'迴流臺。':'東壁。'))
  case 'hub':return n.link!==s.link?result('接回舊路','迴廊已架好，從這裡能走到離合臺和星弧。'):result(n.wheel!==s.wheel?'水斗到'+bucket[n.wheel]:'水斗不動','塔已降到底層。'+(n.wheel!==s.wheel?'水斗轉到'+bucket[n.wheel]+'。':'水斗位置不變。'),[['hub','t']])
  }
- throw Error('Missing operation '+id+' '+a.label)
+ throw Error(names[id]+'無法執行「'+a.label+'」。')
 }
 export function lastAction(g){
  const old=g.stack.at(-1)
@@ -199,6 +218,7 @@ export const purpose={
  a:'旅人每晚在這座長橋上，等對岸的燈火。',o:'會翻面的橋。橋一轉，牆也能變成地板。',w:'貼著牆轉彎的石廊。',c:'把銅鏈掛上橋軸的栓扣。',b:'懸在長橋背面的庭院。',v:'倒庭盡頭的月舟渡口。',
  n:'載你換岸的平台。翻舟只改變腳下的正反面。',l:'控制月舟和水斗輪是否一起轉。',u:'用水斗把水從一岸運到另一岸。',p:'替水斗裝水的泉口。',j:'把水壓送進螺旋塔的空心管。',t:'靠水壓升降，連接不同樓層。',d:'改變兩輪傳動的方向。',
  g:'分別控制水流方向和渡槽位置。',s:'花園裡的水源。',f:'花園北側的水道，供水給水車。',m:'能移動的水橋，橋下還有一層槽底。',r:'把西渠的水壓存起來。',e:'靠北渠水流轉動的大輪。',h:'連接花園上下兩面的翻橋。',i:'花園下方映著水光的長廳。',k:'渡槽下的平台，虹吸能把水吸進來，讓平台下沉。',x:'花園下方的水門。打開後，北渠的水才能推動水車。',z:'西邊藏著星光的小庭院。',
+ pin:'藏在東窗內側、只有進入模型才搆得到的窗榫。',
  door:'花園與房屋交界的窗洞。',room:'內室和外殼能分別轉動的房屋。',key:'用繩索把房屋接到軌道上的手柄。',bolt:'靠重量拉開東窗的重物。',out:'東窗外側的牆面。',turn:'能把牆面轉成橋面的機關。',hub:'接回舊路、控制螺旋塔降落的平台。',arc:'沿星儀外緣彎曲的石路。',end:'晨光升起的地方。',
  y:'可裝八刻水的量壺。',cup5:'可裝五刻水的量壺。',cup3:'可裝三刻水的量壺。'
 }

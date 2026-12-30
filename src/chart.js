@@ -60,6 +60,7 @@ const marks=['初始鉸橋','月舟','懸河水車','雙穹室','迴流臺','日
 const hubs=['o','n','e','room','hub','end','wedgeSill']
 function homeYaw(g,mode,preview){
  // Show the long west bridge along the tall axis so the gate sockets spread out.
+ if(mode===0&&g.at==='hub'&&g.s.link&&!preview)return g.cy
  if(mode===0&&g.at==='wedgeSill'&&!preview)return -1.48
  return mode===2?.22:-.53
 }
@@ -137,8 +138,8 @@ export function mapView(g,state,W,H,safe=[0,0,0,0]){
  const low=short?headY+54:headY+105,high=bottom-(short?56:mobile?157:130),vw=right-left-(short?155:mobile?42:136),vh=high-low
  let cx=(left+right)/2-(mobile?12:0),cy=(low+high)/2
  let rot=([x,y,z])=>{
-  if(g.s.small&&mode===0&&!preview){
-   const r=g.p.room.r*hp,u=x*cos(r)+y*sin(r)
+  if((g.s.small||g.at==='hub'&&g.s.link)&&mode===0&&!preview){
+   const r=g.p[g.s.small?'room':g.at].r*hp,u=x*cos(r)+y*sin(r)
    y=y*cos(r)-x*sin(r)
    x=u
   }

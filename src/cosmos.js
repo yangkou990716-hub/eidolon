@@ -607,7 +607,13 @@ export function build(){
  if(d===1)new Batch().box(ink,0,-.43,0,6.8,.68,4.8).box(brass,0,-.87,0,6.94,.24,4.92).bake(nodes.bolt)
  events.push(s=>{sleeve.scale.y=2.8+6*s.siphon;sleeve.position.set(-12+d*2.1,17-3*s.siphon,-86-s.slide*12);sleeve.scale.x=sleeve.scale.z=.255})
  }
- living({root,nodes,events,drum,sail,hframe})
+ const arrowFoliage=living({root,nodes,events,drum,sail,hframe})
+ const foliageMaterial=ren.soft?null:new T.ShaderMaterial({
+  uniforms:{...mat.uniforms,fade:{value:1}},vertexShader:mat.vertexShader,
+  fragmentShader:'uniform float fade;\n'+mat.fragmentShader.replace('vec4(col,coverage)','vec4(col,coverage*fade)'),
+  transparent:true,depthWrite:false
+ })
+ arrowFoliage.userData.fade=1
  // 兩座懸鐘是橋心的方向標。藍銅方燈只出現在可以操作的基座上。
  const cyan=0x76e9dc,beacons=[],linksOn=[]
  let bell=new Batch()
@@ -830,6 +836,7 @@ export function build(){
    let r=g.boundingSphere.radius*m.matrixWorld.getMaxScaleOnAxis()
    let p=center.copy(g.boundingSphere.center).applyMatrix4(m.matrixWorld).sub(focus),h=p.dot(along)
    if(wedge.distant(m,r,p.length()))return
+   if(m===arrowFoliage&&(id==='lip'||id==='rest')){m.userData.cut=false;return}
    // Only the occupied deck is protected from the near-camera cut.
    // A remote walkway can pass between the camera and an inverted dock.
    if(m.userData.lane&&!g.boundingBox)g.computeBoundingBox()
@@ -907,6 +914,22 @@ export function build(){
     }
    }
   }
+  // Soften only the canopy that crosses the view of the traveller.
+  let foliageInWay=false
+  if(id==='lip'||id==='rest'){
+   for(const target of [focus,foot.clone().addScaledVector(cam.up,1.58)]){
+    headRay.far=target.distanceTo(eye)-.12
+    headRay.set(eye,dir.copy(target).sub(eye).normalize())
+    if(headRay.intersectObject(arrowFoliage,false).length){foliageInWay=true;break}
+   }
+  }
+  const fade=arrowFoliage.userData.fade=foliageInWay
+   ?mix(arrowFoliage.userData.fade,.13,1-Math.exp(-Math.max(0,dt)*18))
+   :Math.min(1,arrowFoliage.userData.fade+Math.max(0,dt)*5)
+  if(foliageMaterial){
+   foliageMaterial.uniforms.fade.value=fade
+   arrowFoliage.material=fade<.999?foliageMaterial:arrowFoliage.userData.cut?cutaway:mat
+  }
   // Destination corridor is bounded to leave the surrounding monument intact.
   const target=dest?dest.clone().addScaledVector(cam.up,.5):focus.clone()
   if(target.distanceTo(focus)>14)target.lerp(focus,1-14/target.distanceTo(focus))
@@ -959,5 +982,5 @@ export function build(){
    else o.geometry=g
   })
  }
- return {root,nodes,links,apply,trim,hg,detail,guide,workshop}
+ return {root,nodes,links,apply,trim,hg,detail,guide,workshop,wedgeGate:wedge.gate,arrowFoliage}
 }

@@ -8,7 +8,7 @@ import {lastAction,discovery,purpose} from './guide.js'
 import {aimSight,sightCamera} from './sighting.js'
 import {exposure} from './light.js'
 import {T,cam,scene,v,PI,H,clamp,smooth,mix,render,ren,group,halo} from './world.js'
-import {names,zones,initial,journeyStart,regions,flow,poses,bridges,area,options,milestone,mod} from './instrument.js'
+import {names,zones,initial,journeyStart,regions,flow,poses,bridges,area,options,milestone,mod,path} from './instrument.js'
 import {build} from './cosmos.js'
 import {traveler} from './pilgrim.js'
 import * as sound from './echo.js'
@@ -48,7 +48,7 @@ export class Passage{
   this.intro=d||this.prefs.reduce?0:1.85;this.save();this.say(d?'已回到上次停留的地方。':'',2.4,'ambient')
  }
  resetTo(d){
-  this.returnBend=false;this.reply=null;this.result=null;this.crossing=null;this.sight=null;this.boarding=false
+  this.returnBend=false;this.mapTarget=null;this.reply=null;this.result=null;this.crossing=null;this.sight=null;this.boarding=false
   this.offer=false;this.lastMove=this.time;this.cooldown=0;this.mistakes=0;this.trail=[];this.preview=null;this.inspect=null;this.observe=false
   this.pending=null;this.aimExit=null;this.watch=0;this.odometer=0;this.at=d.at;this.s=d.s;if(!this.s.final)this.won=false;this.count=d.count||0;this.anim=null;this.route=[];this.ending=0;this.done=false
   this.p=poses(this.s);this.edges=bridges(this.s);this.ground=ground(this.p,this.edges,this.city.nodes,this.s);this.pos=pt(this.p[this.at]);this.face=0;this.speed=0
@@ -361,6 +361,10 @@ export class Passage{
   }
   if(!r&&!auto&&this.at==='w'&&!this.s.final)r=this.corner(dir,d)
   if(r){
+   if(this.mapTarget&&r[2]){
+    const next=path(this.edges,this.at,this.mapTarget)?.[1],{a,b}=r[2]
+    if(next===(a.id===this.at?b.id:a.id))this.mapTarget=null
+   }
    this.odometer+=this.pos.distanceTo(r[0]);this.pos.copy(r[0]);this.cross(r[1])
    if(this.boarding&&this.pos.distanceToSquared(pt(this.p.n))<=this.ground.n.rr){
     this.boarding=false;this.visit('n')
@@ -465,7 +469,18 @@ export class Passage{
   let d=mix(this.cz*(P?1.08:.94),P?37:38,w)+fold*5.2+fly*34+ending*18+swing*9.7
   d+=chain*(P?11:8)+reveal*(P?9:14)
   y+=chain*.27+reveal*.23
+  const gate=this.at==='wedgeSill'&&!this.manual&&!this.survey&&this.speed<.15&&this.pos.distanceToSquared(pt(this.p.wedgeSill))<=this.ground.wedgeSill.rr
+   ?this.city.wedgeGate.root.getWorldPosition(v()):null
+  if(gate){
+   const direction=gate.clone().sub(this.pos).applyQuaternion(q.clone().invert())
+   this.yaw=Math.atan2(-direction.x,-direction.z)+.46
+   const turn=angle(this.cy,this.yaw)*blend
+   this.cy+=turn
+   y+=turn
+   d=Math.max(d,P?17:14)
+  }
   let aim=this.pos.clone().addScaledVector(up,.84).addScaledVector(v(-Math.sin(y),0,-Math.cos(y)).applyQuaternion(q),(P?2.62:1.81)+w*2+fly*8)
+  if(gate)aim.lerp(gate,.34)
   if(chain)aim.lerp(pt(this.p.w),chain*.32)
   if(reveal)aim.lerp(pt(this.p.b),reveal*.26)
   if(a?.kind==='final')aim.addScaledVector(up,.8*fly)

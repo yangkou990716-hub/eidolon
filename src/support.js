@@ -68,9 +68,9 @@ export function locate(floors,id,q){
   if(l.kind==='model'){
    const other=id===a.id?b:a
    const gap=id===a.id?distance-along:along
-   return [q,gap*gap+side*side<=floors[other.id].rr?other.id:id]
+   return [q,gap*gap+side*side<=floors[other.id].rr?other.id:id,l]
   }
-  return [q,along>distance*.5?b.id:a.id]
+  return [q,along>distance*.5?b.id:a.id,l]
  }
 }
 

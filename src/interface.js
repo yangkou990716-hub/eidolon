@@ -64,7 +64,11 @@ function mapCommand(id){
  if(!sheet)return
  let before={...sheet},r=chartAction(g,sheet,id)
  if(r==='close'){closeMap();return}
- if(!sheet.preview&&sheet.selected&&sheet.selected!==before.selected&&!area(g.edges,g.at).has(sheet.selected))g.note('miss')
+ if(!sheet.preview&&id?.startsWith('pin:')){
+  const reachable=area(g.edges,g.at)
+  g.mapTarget=sheet.selected!==g.at&&reachable.has(sheet.selected)?sheet.selected:null
+  if(sheet.selected&&!reachable.has(sheet.selected))g.note('miss')
+ }
  if(!g.prefs.reduce&&['home','me','obj','focus','floor','plus','minus'].includes(id)){
   const pose=state=>Object.fromEntries(['dx','dy','zoom','yaw','pitch','floor'].map(k=>[k,state[k]]))
   sheet.transition={start:performance.now(),from:pose(before),to:pose(sheet)}
@@ -398,8 +402,9 @@ function refresh(){
    el('b',acts.length===1?'ㄍ':'ㄆㄍㄑㄒ'[i],'',b);b.append(document.createTextNode(a.label))
    b.title=a.blocked||'長按預演'
    b.setAttribute('aria-disabled',String(!!a.blocked))
-   b.setAttribute('aria-label',a.label+'。'+b.title)
-   readout.push({label:id==='g'?(i?'移水橋':'改水流'):a.label,index:i,blocked:a.blocked,key:acts.length===1?'ㄍ':'ㄆㄍㄑㄒ'[i]})
+   const label=id==='g'?(i?'移水橋':'改水流'):a.label
+   b.setAttribute('aria-label',label+'。'+b.title)
+   readout.push({label,index:i,blocked:a.blocked,key:acts.length===1?'ㄍ':'ㄆㄍㄑㄒ'[i]})
   })
   if(id==='g'){
    const b=button('對景接橋',toggleSight,'',dock)

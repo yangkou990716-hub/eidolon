@@ -52,5 +52,6 @@ export function buildCrossedLeaves({Batch,group,nodes},vane=false){
   for(let i=0;i<pins.length;i++)pins[i].position.y=read.engaged===shelves[i].name ? .15 : 0
   return read
  }
- return {root:actual,crossLeaf:part,guards,update}
+ const witnessPoints=()=>[part.localToWorld(v(.58,.15,.03)),...guards.map(g=>g.parent.getWorldPosition(v()))]
+ return {root:actual,crossLeaf:part,guards,update,witnessPoints}
 }

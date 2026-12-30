@@ -89,6 +89,7 @@ export function dial(g,W,H,mobile,status,caption,actions,labels,press,margin=[0,
  const millGap=inspectMill&&skylightReason(g.s,'i','door')
  const showWheels=near&&guided&&!ob.stage&&!watch&&!g.survey&&!g.anim&&!g.ending&&['n','l','u','p','j','d'].includes(at)
  const rack=currentCourt(g.s)?.id===at&&atLanding(g)&&!g.anim&&!g.survey&&!watch
+ const courtPuzzle=rack&&['fork','wing','well','wick'].includes(at)&&actions.some(a=>a.index!=null)
  const rackWidth=low?min(326,Math.max(218,W*.5-left-42)):min(326,right-left)
  const instrument=rack?drawCourt(pr?.landing||g.s,left,y+(low?99:106),rackWidth,low,!!pr?.landing):
   near&&(!simple||guided||at==='room'&&!g.s.small||at==='o'&&g.s.sun)&&g.s.study&&!g.anim&&!g.ending&&!g.survey&&!watch&&readout(pr?.next||g.s,g.prefs.reduce&&at==='c'&&g.s.claw?'o':at,left,y+(low?99:106),min(320,right-left),g.city.workshop.observatory,!!pr?.next)
@@ -131,8 +132,36 @@ export function dial(g,W,H,mobile,status,caption,actions,labels,press,margin=[0,
   safe('act'+j,x,Y,width,height)
  }
  }
+ if(g.mapTarget&&!pr&&!g.anim&&!g.ending){
+  const next=path(g.edges,at,g.mapTarget)?.[1]
+  if(next){
+   const start=v(...vec(g.p[at])),dir=v(...vec(g.p[next])).sub(start).normalize()
+   start.add(v(0,.3,0).applyQuaternion(g.frame()))
+   const A=put(start.clone().addScaledVector(dir,2.8).toArray())
+   const B=put(start.clone().addScaledVector(dir,7).toArray())
+   let point=B
+   o+='<g data-map-direction="'+g.mapTarget+'">'
+   if(Math.abs(A[2])<1&&Math.abs(B[2])<1){
+    const tip=[clamp(B[0],left+10,right-10),clamp(B[1],y+158,bottom-110)]
+    o+=line(A,tip,ink,7,'',.92)+line(A,tip,ice,3)+head(A,tip,ice,13)
+   }else{
+    const route=bearing(g,next)
+    const mark=route.x<-.16?'‹':route.x>.16?'›':'↓'
+    point=[W/2+route.x*(W/2-45),clamp(V[1]+route.y*74,y+176,bottom-135)]
+    o+=txt(point[0],point[1]+15,mark,23,ice)
+   }
+   o+=card(clamp(point[0],left+44,right-44),clamp(point[1]-20,y+150,bottom-136),names[g.mapTarget],ice,14)+'</g>'
+  }
+ }
  if(resting){
   const x=right-22,Y=y+21
+  if(courtPuzzle){
+   const cx=x-48
+   o+=drawCourt(g.s,left,y+44,right-left,low,false,45)
+   o+=txt(left+12,y+26,names[at],16,gold,'start')
+   o+=ring(cx,Y,21,'#9aa6a7',1.1,ink,.92)+txt(cx,Y+8,'?',24,cream)
+   safe('help',cx-22,Y-22,44,44)
+  }
   if(z===6){
    const width=right-left
    o+=box(left,y-1,width,44,10,ink,.94,gold,.54)
@@ -268,11 +297,22 @@ export function dial(g,W,H,mobile,status,caption,actions,labels,press,margin=[0,
   }
  }
  o+='</g>'
+ if(at==='wedgeSill'&&!pr&&!g.anim&&g.result?.id===at&&g.time-g.result.started<2.6){
+  for(const [i,p] of g.city.wedgeGate.witnessPoints().entries()){
+   const point=put(p.toArray())
+   if(!visible(point))continue
+   const [x,y]=point
+   o+='<g data-wedge-outline="'+i+'">'
+   o+=i?ring(x,y,7,ink,3)+ring(x,y,7,ice,1.7):
+    box(x-8,y-4,16,8,2,'none',0,ink,1)+box(x-7,y-3,14,6,2,'none',0,ice,1)
+   o+='</g>'
+  }
+ }
  if(g.survey&&!pr&&!watch&&!g.anim&&!g.ending)o+=ring(V[0],V[1],15,ink,4)+ring(V[0],V[1],15,ice,2)
  o+=box(0,0,W,low?121:p?127:184,0,'url(#haze)')
  const clock=g.s.water===2&&(sidePath.includes(at)||at==='y')
  const buttons=p?['map']:['undo','overview','map'],gap=p?48:53
- if(!simple||clock)buttons.push('help')
+ if(!simple||clock||courtPuzzle)buttons.push('help')
  else safe('help',-120,-80,44,44)
  buttons.push('pause')
  const edge=right-(buttons.length-1)*gap-44
@@ -392,12 +432,23 @@ export function dial(g,W,H,mobile,status,caption,actions,labels,press,margin=[0,
  if(!caption&&!g.survey&&!g.route.length&&!g.count&&!g.s.roll&&!g.anim&&!watch&&!pr&&!g.offer&&!g.rehearsal&&['a','o'].includes(at)&&!g.visited.includes('w')){
   text=opening+(at==='a'&&guided?(mobile?'推左下搖桿走路。':'用方向鍵走路。'):'')
  }
+ const captionFont=p||low?14:16
+ const capacity=Math.max(12,Math.floor((beside?W/2-85:right-left-34)/captionFont))
+ const captionLines=[]
+ // Keep instructions intact at phone widths, including the final verb.
+ for(let from=0;from<text.length;){
+  let to=Math.min(text.length,from+capacity)
+  if(to<text.length&&'，。！？、」）'.includes(text[to]))to--
+  captionLines.push(text.slice(from,to))
+  from=to
+ }
+ const captionHeight=37+Math.max(0,captionLines.length-1)*21
  let occupied=[[V[0],V[1]-27,p?41:45,58]]
  // Keep non-interactive portrait narration by the objective, off the return path.
  // Leave offers, previews and the short-screen wheel layout in their own slots.
  const noteTop=y+101+(extraReading?20:0)+(rack?128:instrument?68:showWheels?56:!simple?36:0)+(align?48:0)
- const above=p&&text&&!pr&&!watch&&!g.offer&&!underScales&&noteTop+70<Math.min(top[1],V[1])
- if(above)occupied.push([W/2,noteTop+29,W/2,29])
+ const above=p&&text&&!pr&&!watch&&!g.offer&&!underScales&&noteTop+captionHeight+12<Math.min(top[1],V[1])
+ if(above)occupied.push([W/2,noteTop+captionHeight/2,W/2,captionHeight/2])
  for(let [id,x,Y,label,cls] of labels){
   if(inspectMill&&id!=='e'&&id!=='door'){safe('pin_'+id,-150,-70,68,44);continue}
   const isGoal=id===aim?.next,ghost=cls.includes('ghost'),here=cls.includes('here'),device=!!options(g.s,id).length
@@ -405,7 +456,7 @@ export function dial(g,W,H,mobile,status,caption,actions,labels,press,margin=[0,
   const fork=at==='w'&&!g.s.final&&(id==='c'||id==='o')
   const c=ghost?dim:fork?(id==='o'?gold:ice):isGoal?gold:device?ice:cream
   x=clamp(x,left+w/2,right-w/2)
-  let maxY=!above&&(text||watch)&&!underScales?capY-(beside||text&&text.length>Math.floor((right-left-34)/(p||low?14:16))?72:52):mobile&&p?obsY-28:bottom-height-33
+  let maxY=!above&&(text||watch)&&!underScales?capY-(beside?72:captionHeight+15):mobile&&p?obsY-28:bottom-height-33
   let valid=false
   const offsets=g.survey?[-w/2-59,w/2+59,0]:[0,-w-4,w+4]
   for(let dx of offsets)for(let shift of [0,-47,47,-94,94]){
@@ -459,23 +510,16 @@ export function dial(g,W,H,mobile,status,caption,actions,labels,press,margin=[0,
   // In landscape leave the centre free for the character and keep
   // captions above the single row of controls.
   const cx=beside?W*.75+7:W/2
-  let fs=p||low?14:16,n=Math.max(12,Math.floor((beside?W/2-85:right-left-34)/fs))
-  const short=cut(text,n*2)
-  let lines=Math.min(2,Math.ceil(short.length/n))
-  if(lines===2){
-   const limit=n
-   n=Math.ceil(short.length/2)
-   while(n<limit&&'，。！？、」） ·'.includes(short[n]))n++
-  }
-  let a=min(n,short.length)*fs+29
-  const baseline=above?noteTop+19+(lines-1)*21:capY
+  const width=max(...captionLines.map(line=>line.length))*captionFont+29
+  const baseline=above?noteTop+captionHeight-18:capY
+  const top=baseline+18-captionHeight
   if(g.offer&&!pr&&!watch){
    let x=W/2-131
    o+=box(x,capY-23,262,46,18,ink,.96,gold)+txt(x+77,capY+5,text,15)+txt(x+180,capY+5,'看看',15,ice)+txt(x+236,capY+5,'略過',15,dim)
    safe('ask',x+149,capY-22,61,44);safe('skip',x+211,capY-22,48,44)
   }else{
-   o+=box(cx-a/2,baseline-19-(lines-1)*21,a,37+(lines-1)*21,12,ink,.9,pr?ice:gold,.23)
-   for(let j=0;j<lines;j++)o+=txt(cx,baseline+5-(lines-1-j)*21,short.slice(j*n,(j+1)*n),fs,pr?ice:cream)
+   o+=box(cx-width/2,top,width,captionHeight,12,ink,.9,pr?ice:gold,.23)
+   for(const [i,line] of captionLines.entries())o+=txt(cx,top+24+i*21,line,captionFont,pr?ice:cream)
   }
  }
  if(!g.offer||pr||watch){safe('ask',-160,-60,50,44);safe('skip',-160,-60,50,44)}

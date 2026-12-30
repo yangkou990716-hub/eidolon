@@ -110,5 +110,5 @@ export function buildWedgeScene(parent,nodes){
   witness.update({s:stable,g:{edges:wedgeGraph.bridges(stable)},bearing:bearingForces(s)})
  }
  region.visible=false
- return {update,region,distant,backdrop(o){bank=o}}
+ return {update,region,distant,gate:leaves,backdrop(o){bank=o}}
 }

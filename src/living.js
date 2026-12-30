@@ -32,9 +32,11 @@ function crown(b,x,y,z,R,palette){
   b.fine.push(fluff,b.i.length)
  }
 }
-function tree(b,x,y,z,h,theme){
+function tree(b,x,y,z,h,theme,foliage=b){
  const palette=[[0xdd5834,0xf77a36,0xffb340,0xf6a949,0xd24b20],[0x216450,0x289469,0x5eae60,0x9bbe4e,0x16624f],[0xf06986,0xff9186,0xffb4a2,0xffd6bf,0xdd3f62],[0xba4162,0xf68a67,0x80305a,0xd94664]][theme]
- b.save(x,y,z,0,r()*TAU)
+ const yaw=r()*TAU
+ b.save(x,y,z,0,yaw)
+ if(foliage!==b)foliage.save(x,y,z,0,yaw)
  stick(b,0x614130,0,-.15,0,h*.08,h*.44,0,h*.074)
  for(let i=0;i<5;i++){
   let a=i*2.4,q=h*(i===4?.08:.21+r()*.19),u=q*cos(a),w=q*sin(a),v=h*(.6+r()*.25+(i===4?.26:0))
@@ -48,12 +50,13 @@ function tree(b,x,y,z,h,theme){
    stick(b,0x654035,u*.84,v*.79,w*.84,j,tip,l,h*.017,.29)
    for(let n=0;n<3;n++){
     const r=k*(.78-.135*n),t=split+n*2.4
-    b.ball(palette[(i*2+n)%palette.length],j+r*.53*cos(t),tip+.031*h*n,l+r*.53*sin(t),r,r*.48,r*.88,6)
+    foliage.ball(palette[(i*2+n)%palette.length],j+r*.53*cos(t),tip+.031*h*n,l+r*.53*sin(t),r,r*.48,r*.88,6)
    }
   }
-  crown(b,u,v,w,h*(.23+r()*.11),palette)
+  crown(foliage,u,v,w,h*(.23+r()*.11),palette)
  }
  for(let j=0;j<6;j++)stick(b,bronze,.018*h,.16*h,0,h*.18*sin(j),0,h*.18*cos(j),.045*h,.07)
+ if(foliage!==b)foliage.restore()
  b.restore()
 }
 function garland(b,x,y,z,n){
@@ -99,6 +102,7 @@ function lancet(b,x,y,z,w,h,colors){
 }
 export function living({root,nodes,events,drum,sail,hframe}){
  seed=71861
+ let arrowFoliage
  function place(b,x,y,z,to=root,bg=true){
   let o=b.bake(to,x,y,z);o.userData.landmark=true;if(bg)o.layers.set(1);return o
  }
@@ -114,7 +118,9 @@ export function living({root,nodes,events,drum,sail,hframe}){
     b.box(bronze,0,-5.7-k*1.57,0,7.3-k*1.19,.13,8.25-k*1.16)
    }
    b.cyl(brass,0,-12,0,.35,5,8,.72)
-   tree(b,-d*1.4,0,0,j===1?11:7+j,0)
+   const front=d<0&&j===2,foliage=front?new Batch():b
+   tree(b,-d*1.4,0,0,j===1?11:7+j,0,foliage)
+   if(front)arrowFoliage=place(foliage,x,-17,z,root,false)
    for(let k=-3;k<4;k++)garland(b,-d*4.96,.08,k*1.31,7+Math.floor(r()*17))
    b.restore()
    // Lower the western hanging garden clear of the inverted arc-to-court crossing.
@@ -303,6 +309,7 @@ export function living({root,nodes,events,drum,sail,hframe}){
   let a=place(b,d*6,1,-47)
   events.push((s,t)=>{a.visible=s.final>.01;a.scale.y=.04+.96*smooth(s.final);a.rotation.z=d*(PI+(1-s.final)*1.6)})
  }
+ return arrowFoliage
 }
 
 // Twin-wick lanterns share a silhouette. Keep them on the rail posts, off

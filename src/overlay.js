@@ -82,6 +82,8 @@ export function dial(g,W,H,mobile,status,caption,actions,labels,press,margin=[0,
  // Explicit blocking reasons replace the ordinary cue. Keep instructions
  // following the first sentence for the optional detailed view.
  const cue=simple?(blocked&&caption?{kind:'blocked',label:caption.split('。')[0]}:focusCue(g,leg,near)):null
+ const reading=z===6&&near&&!watch&&!g.survey&&!pr?status:''
+ const extraReading=reading&&reading!==cue?.label
  const aim=leg&&!watch&&(!cue||cue.kind==='walk')?bearing(g,cue?.target||leg.target):null
  const inspectMill=watch&&(['e','door'].includes(g.inspect||at)||(g.inspect||at)==='i'&&(!g.s.study||g.s.gate))
  const millGap=inspectMill&&skylightReason(g.s,'i','door')
@@ -131,6 +133,12 @@ export function dial(g,W,H,mobile,status,caption,actions,labels,press,margin=[0,
  }
  if(resting){
   const x=right-22,Y=y+21
+  if(z===6){
+   const width=right-left
+   o+=box(left,y-1,width,44,10,ink,.94,gold,.54)
+   o+=txt(left+12,y+16,names[at],13,gold,'start')
+   o+=txt(left+12,y+35,status,min(15,Math.floor((width-60)/status.length)),cream,'start')
+  }
   o+=ring(x,Y,21,'#9aa6a7',1.1,ink,.92)
   for(const dx of [-4,4])o+=line([x+dx,Y-7],[x+dx,Y+7],cream,2.5)
   safe('pause',x-22,Y-22,44,44)
@@ -287,8 +295,9 @@ export function dial(g,W,H,mobile,status,caption,actions,labels,press,margin=[0,
  }
  if(p)for(let key of ['undo','overview'])safe(key,-120,-80,44,44)
  if(!g.anim&&!g.ending){
-  const cueWidth=p&&cue&&!inspectMill?clamp(112+cue.label.length*16,216,326):340
-  const cy=y+50,h=low||p?45:51,bw=68,w=simple?min(cueWidth,right-left-(!p&&recent?99:0)):min(p?310:326,right-left-bw-6-(!p&&recent?98:0))
+  const cueLength=Math.max(cue?.label.length||0,reading.length)
+  const cueWidth=p&&cue&&!inspectMill?clamp(112+cueLength*16,216,326):340
+  const cy=y+50,cardHeight=low||p?45:51,h=cardHeight+(extraReading?20:0),bw=68,w=simple?min(cueWidth,right-left-(!p&&recent?99:0)):min(p?310:326,right-left-bw-6-(!p&&recent?98:0))
   let content=guided?ob.title:'查看任務',size=min(low||p?15:17,Math.floor((w-48)/content.length))
   const concise=guided&&!ob.stage&&leg&&!g.survey
   const name=ob.stage?'新手任務 '+ob.stage+' / 7':g.rehearsal&&g.s.duet&&!g.memories.includes('duet')?'雙弦合鳴':showWheels?'長期目標':'目前任務'
@@ -298,7 +307,7 @@ export function dial(g,W,H,mobile,status,caption,actions,labels,press,margin=[0,
   o+='<g data-focus="'+(cue?.kind||'detail')+'">'
   o+=box(left,cy,w,h,9,ink,.94,tint,.64)
   o+=line([left+9,cy+1],[left+35,cy+1],tint,2.4)
-  const x=left+22,Y=cy+h/2
+  const x=left+22,Y=cy+cardHeight/2
   if(inspectMill){
    // The camera may not fit both stations. Keep the pair inside the
    // existing card even when a station is off screen or motion is reduced.
@@ -315,7 +324,8 @@ export function dial(g,W,H,mobile,status,caption,actions,labels,press,margin=[0,
    if(cue){
     const limit=Math.max(7,Math.floor((w-108)/14))
     const label=cut(cue.label,limit*2)
-    if(label.length<=limit)o+=txt(left+45,Y+5,label,min(16,Math.floor((w-108)/label.length)),cream,'start')
+    if(reading===cue.label)o+=txt(left+45,Y+5,reading,min(16,Math.floor((w-108)/reading.length)),cream,'start')
+    else if(label.length<=limit)o+=txt(left+45,Y+5,label,min(16,Math.floor((w-108)/label.length)),cream,'start')
     else{
      let split=Math.ceil(label.length/2)
      while(split<limit&&'，。！？、」） ·'.includes(label[split]))split++
@@ -326,8 +336,9 @@ export function dial(g,W,H,mobile,status,caption,actions,labels,press,margin=[0,
    }else if(concise){
     const label=leg.next||showWheels?info:content
     o+=txt(left+46,Y+5,label,min(16,Math.floor((w-59)/label.length)),cream,'start')+txt(left+w-12,Y+5,'›',17,gold)
-   }else o+=txt(left+44,cy+(low?16:19),info,min(13,Math.floor((w-48)/info.length)),ice,'start')+txt(left+44,cy+h-7,content,size,cream,'start')
+   }else o+=txt(left+44,cy+(low?16:19),info,min(13,Math.floor((w-48)/info.length)),ice,'start')+txt(left+44,cy+cardHeight-7,content,size,cream,'start')
   }
+  if(extraReading)o+=txt(left+14,cy+h-8,reading,min(15,Math.floor((w-28)/reading.length)),ice,'start')
   o+='</g>'
   safe('track',left,cy,w,h)
   const bx=left+w+6
@@ -350,7 +361,7 @@ export function dial(g,W,H,mobile,status,caption,actions,labels,press,margin=[0,
    const top=cy+h+5+(align?48:0),width=min(326,right-left)
    o+=wheelPanel(left,top,width,pr?.next||g.s,pr||recent,at,!!g.dialDrag)
    if(['n','u','l','d'].includes(at)&&!g.route.length)safe('wheelPad',left,top,width,56)
-  }else if(!simple&&!inspectMill&&!align&&!low&&!pr&&(watch||!ob.stage&&m!==2&&(zones[at]>0||m===0))){
+  }else if(!reading&&!simple&&!inspectMill&&!align&&!low&&!pr&&(watch||!ob.stage&&m!==2&&(zones[at]>0||m===0))){
    const info=watch?(tools[g.inspect||at]||'金線可走，青菱可操作，灰線尚未接通。'):status.split('\n')[0]
    o+=txt(left,y+122,cut(info,Math.floor((right-left)/14)),14,watch?ice:cream,'start')
   }
@@ -384,7 +395,7 @@ export function dial(g,W,H,mobile,status,caption,actions,labels,press,margin=[0,
  let occupied=[[V[0],V[1]-27,p?41:45,58]]
  // Keep non-interactive portrait narration by the objective, off the return path.
  // Leave offers, previews and the short-screen wheel layout in their own slots.
- const noteTop=y+101+(rack?128:instrument?68:showWheels?56:!simple?36:0)+(align?48:0)
+ const noteTop=y+101+(extraReading?20:0)+(rack?128:instrument?68:showWheels?56:!simple?36:0)+(align?48:0)
  const above=p&&text&&!pr&&!watch&&!g.offer&&!underScales&&noteTop+70<Math.min(top[1],V[1])
  if(above)occupied.push([W/2,noteTop+29,W/2,29])
  for(let [id,x,Y,label,cls] of labels){

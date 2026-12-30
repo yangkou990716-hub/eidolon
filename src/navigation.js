@@ -77,6 +77,7 @@ export function goal(g){
  if(!s.water)return make('p','到取水口取水',zones[at]===1?wheelClue(s,at):'')
  if(s.study&&s.water===1&&at==='u'&&s.wheel===3)return make('u','讓水落進下方的空心軸')
  if(s.water===1)return make('j','把水送進空心軸',wheelClue(s,at))
+ if(at==='t'&&s.lift===2&&!s.tank)return make('g','沿金線走到分水盤')
  if(!s.tank&&s.valve&&['g','m','r','f','s','e'].includes(at))
   return make('g','在分水盤把水引向西渠',s.slide?'水和渡槽都在北側。':'渡槽已接到蓄水池，水還流向北渠。')
  if(!s.tank)return make('r','把水引到西渠，存進蓄水池')

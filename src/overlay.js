@@ -90,7 +90,7 @@ export function dial(g,W,H,mobile,status,caption,actions,labels,press,margin=[0,
  const rackWidth=low?min(326,Math.max(218,W*.5-left-42)):min(326,right-left)
  const instrument=rack?drawCourt(pr?.landing||g.s,left,y+(low?99:106),rackWidth,low,!!pr?.landing):
   near&&(!simple||guided||at==='room'&&!g.s.small||at==='o'&&g.s.sun)&&g.s.study&&!g.anim&&!g.ending&&!g.survey&&!watch&&readout(pr?.next||g.s,g.prefs.reduce&&at==='c'&&g.s.claw?'o':at,left,y+(low?99:106),min(320,right-left),g.city.workshop.observatory,!!pr?.next)
- const align=!!g.s.link&&!g.s.final&&!g.anim&&!g.ending
+ const align=z!==6&&!!g.s.link&&!g.s.final&&!g.anim&&!g.ending
  const recent=(g.result?.id!=='c'||at==='c')&&(!simple||near&&g.result?.id===at)&&!pr&&!watch&&!g.anim&&!g.ending&&g.result&&g.time-g.result.started<7?g.result:null
  const reach=area(g.edges,g.at)
  const V=put(vec(g.pos)),reduced=g.prefs.reduce

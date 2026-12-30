@@ -2,6 +2,7 @@
 import {install,load,ready,sharp,$} from './runtime.mjs'
 import {writeFileSync,mkdirSync} from 'node:fs'
 import {initial,search,options,area,bridges} from '../src/instrument.js'
+import {isWedge} from '../src/wedge-zone-rules.js'
 import {tools} from '../src/navigation.js'
 install(416,256)
 const {ui}=await load('interface.js'),{ren}=await load('world.js'),{g}=ui
@@ -17,6 +18,7 @@ const out={}
 const folder=process.env.PLATES
 if(folder)mkdirSync(folder,{recursive:true})
 for(const id of new Set([...Object.keys(tools),'b','w','v'])){
+ if(isWedge(id))continue
  let s=frames.find(s=>options(s,id).length&&area(bridges(s),id).size>1)
  if(!s)s=frames.find(s=>options(s,id).length)
  if(!s)s=frames.find(s=>area(bridges(s),id).size>1)
@@ -31,5 +33,9 @@ for(const id of new Set([...Object.keys(tools),'b','w','v'])){
  out[id]='data:image/jpeg;base64,'+jpeg.toString('base64')
  if(folder)writeFileSync(folder+'/'+id+'.jpg',jpeg)
 }
-writeFileSync('src/plates.js','// Game views rendered by tests/plates.mjs\nexport const plates='+JSON.stringify(out,null,1)+'\n')
+const header=`// Game views rendered by tests/plates.mjs
+import {wedgePlates} from './wedgePlates.js'
+export const plates={
+ ...wedgePlates,`
+writeFileSync('src/plates.js',header+JSON.stringify(out,null,1).slice(1)+'\n')
 console.log(Object.keys(out).length,'game views')

@@ -1,4 +1,6 @@
 import {courtFields} from './xuanshi.js'
+import {wedgeRead} from './wedgeGuide.js'
+import {wedgeSaveKeys} from './wedgeSave.js'
 import {runFrames} from './frame.js'
 import {canRecord,recordPartner,playPartner,cancelPartner,partnerText} from './partner.js'
 import {mapState,mapView,chartAction,chartClick,glyph} from './chart.js'
@@ -342,6 +344,7 @@ function status(){
  const s=g.s,r=zones[g.at]
  if(sidePath.includes(g.at)||g.at==='y')return s.water===2?'八刻壺 '+s.v8+'　五刻壺 '+s.v5+'　三刻壺 '+s.v3+'\n'+(s.v8===4&&s.v5===4?'鐘橋已開':'刻度目標　4   /   4   /   0'):'空心軸尚未充水'
  if(s.final)return '✦　初日'
+ if(r===6)return wedgeRead(s,g.at)
  if(r===0)return readings(s).bridge
  if(r===1)return readings(s).moon
  if(r===2)return readings(s).garden
@@ -370,11 +373,11 @@ function refresh(){
  let k=[id,travelling,showSurvey,g.partner?.mode,g.count,!!a,!!g.ending,!!g.sight,g.survey,g.route.at(-1),g.memories.length,g.prefs.mode,g.prefs.guide].join('/')
  if(changed===k&&lastState===g.s)return
  changed=k;lastState=g.s
- $('number').textContent='第'+'一二三四五六'[z]+'區'+'  ·  '+titles[z]
+ $('number').textContent='第'+'一二三四五六七'[z]+'區'+'  ·  '+titles[z]
  $('name').textContent=regions[z];el('small','　'+names[id]+'  ›','',$('name'))
  $('meter').textContent=a?'':status()
  const align=$('align')
- align.hidden=!g.s.link||!!g.s.final||!!a||!!g.ending||!!g.sight
+ align.hidden=z===6||!g.s.link||!!g.s.final||!!a||!!g.ending||!!g.sight
  if(!align.hidden)align.textContent='合軸 '+demands(g.s).filter(([,on])=>on).length+' / 6　查看條件'
  $('overview').classList.toggle('selected',g.survey);$('hud').classList.toggle('survey',g.survey)
  let dock=$('dock');dock.replaceChildren();readout=[]
@@ -610,7 +613,7 @@ function menu(page='pause',back=null){
      let q=d.s
      if(q.duet&&!q.link)throw Error()
      if(!Object.hasOwn(names,d.at)||!Object.keys(initial).every(k=>Number.isInteger(q[k])&&q[k]>=0&&q[k]<=(max[k]||1))||q.v8+q.v5+q.v3!==8)throw Error()
-     const keys=Object.keys(initial).concat(courtFields(q,d.at))
+     const keys=Object.keys(initial).concat(courtFields(q,d.at),wedgeSaveKeys(q))
      if(d.at==='pin'&&(!q.small||!modelAligned(q)))throw Error()
      if(q.study){
       if(q.study!==1||q.mirror&&d.at!=='i'||q.small&&d.at!=='room'&&d.at!=='pin')throw Error()
@@ -641,7 +644,7 @@ function menu(page='pause',back=null){
  }
  if(page==='atlas'){
   eyebrow('星儀 · 操作次數　'+g.count)
-  title(names[g.at]);para(clues[m][0])
+  title(names[g.at]);para(z===6?goal(g).title:clues[m][0])
   if(!s.final){
    const text=[
     '牽引栓與倒庭共用一條齒軌。橋越過直立時，軌道才會移動。',
@@ -652,7 +655,7 @@ function menu(page='pause',back=null){
    ][z]
    if(text)para(text,'note')
   }
-  if(s.link&&!s.final){
+  if(z!==6&&s.link&&!s.final){
    let box=el('div','','measures')
    for(let [what,ok] of demands(s))el('div',(ok?'✦　':'◇　')+what,ok?'on':'off',box)
   }else if(!s.final)para(status(),'on')

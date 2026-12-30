@@ -18,7 +18,7 @@ function rotate(v,u,angle){
  return v.map((q,i)=>q*c+k[i]*s+u[i]*d*(1-c))
 }
 export function turned(m,axis,sign=1,u=1){
- if(!unit[axis]||![1,-1].includes(sign)||!Number.isFinite(u)||u<0||u>1)throw RangeError('bad input')
+ if(!unit[axis]||![1,-1].includes(sign)||!Number.isFinite(u)||u<0||u>1)throw RangeError('轉軸方向或行程有誤')
  const M=m.map(col=>rotate(col,unit[axis],sign*Math.PI/2*u))
  return u===1?M.map(col=>col.map(round)):M
 }
@@ -52,7 +52,7 @@ export const basis=(function(){
  return [...seen.values()].map(m=>Object.freeze(m.map(v=>Object.freeze(v))))
 })()
 export function transit(index,axis,sign=1,p=1){
- if(!Number.isInteger(index)||!basis[index])throw RangeError('bad pose')
+ if(!Number.isInteger(index)||!basis[index])throw RangeError('岩葉姿態有誤')
  const m=turned(basis[index],axis,sign,p)
  const next=p===1?basis.findIndex(b=>key(b)===key(m)):null
  return {index:next,visual:m,...geometry(m)}

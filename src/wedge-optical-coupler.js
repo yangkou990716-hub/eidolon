@@ -49,7 +49,7 @@ export const rig=Object.freeze({
  ]
 })
 export function transfer(height,tilt,visualTilt=null,visualSource=null){
- if(![0,1].includes(height)||![0,1,2].includes(tilt))throw RangeError('wrong physical detent')
+ if(![0,1].includes(height)||![0,1,2].includes(tilt))throw RangeError('光源或鏡面刻度有誤')
  const o=visualSource??emitters[height],N=visualTilt===null?normals[tilt]:unit(visualTilt)
  const t=plane(o,inward,mirrorCentre,N),point=t===null?null:rt(o,inward,t)
  if(!point||length(sub(point,mirrorCentre))>mirrorRadius){

@@ -1,5 +1,6 @@
 // Chapter III layout audit. Run npm run build first; no game/save files are modified.
 import assert from 'node:assert/strict'
+import {wedgeGraph} from '../src/wedge.js'
 import {names,journeyStart,options,bridges,path,area,search,measure} from '../src/instrument.js'
 
 // Keep one reachable world state per station, including the optional memory branches.
@@ -37,6 +38,10 @@ function stations(){
   const i=result.get('i'),index=options(i.s,'i').findIndex(x=>x.next?.mirror)
   if(index>=0)trace([['i',index]],i)
  }
+ const entry=trace(search(journeyStart,'a',s=>s.link).list)
+ const quarry=search(entry.s,'wedgeSill',(s,a)=>s.wedgeStage===10&&a.has('hub'),5000,wedgeGraph).list
+ assert(quarry,'missing quarry route')
+ trace(quarry,entry)
  // 只從新旅程可達的支線找其餘站點，避免把逆向止退當成入口。
  for(const id of Object.keys(names))if(!result.has(id)){
   const route=search(journeyStart,'a',(_,a)=>a.has(id)).list

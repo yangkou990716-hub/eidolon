@@ -3,7 +3,7 @@ import {arrows,currentCourt,courts} from './xuanshi.js'
 // Keep the engraving fixed in world coordinates even as the camera rolls.
 // The viewer can compare the same cells before a flip and in its preview.
 export function courtPanel({box,txt,ring,line,symbol,ink,cream,dim,gold,ice}){
- return (s,x,y,w,small=false,preview=false)=>{
+ return (s,x,y,w,small=false,preview=false,header=0)=>{
   const b=currentCourt(s),cell=small?16:21,size=cell*5
   const [face,white,bronze]=b.target
   const xy=i=>[x+7+(i%5+.5)*cell,y+7+(Math.floor(i/5)+.5)*cell]
@@ -11,7 +11,7 @@ export function courtPanel({box,txt,ring,line,symbol,ink,cream,dim,gold,ice}){
    const [u,v]=xy(i),r=cell*.37
    return box(u-r,v-r,r*2,r*2,2,fill,.96,c,1)
   }
-  let svg='<g data-court="'+b.id+'">'+box(x,y,w,size+14,10,ink,.96,ice,.64)
+  let svg='<g data-court="'+b.id+'">'+box(x,y-header,w,size+14+header,10,ink,.96,ice,.64)
   for(let j=0;j<=5;j++){
    const a=x+7,d=y+7,p=j*cell
    svg+=line([a+p,d],[a+p,d+size],dim,.8,'',.52)+line([a,d+p],[a+size,d+p],dim,.8,'',.52)

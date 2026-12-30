@@ -1,4 +1,6 @@
 import {courtPanel} from './xuanshiView.js'
+import {chartCount,wedgeMark} from './wedgeMap.js'
+import {isWedge} from './wedge-zone-rules.js'
 import {names,zones,regions,options,area,mod} from './instrument.js'
 import {localModel,goal,directions,tools,upName,has,dist,relationships} from './navigation.js'
 import {T,v,cam,clamp} from './world.js'
@@ -55,9 +57,15 @@ function ribbon(a,b,c,go=true,motion=true){
  return '<path fill="none" d="'+d+'" stroke="'+c+'" stroke-width="'+(go?2:1.5)+'" stroke-dasharray="'+(go?'6 7':'2 6')+'" '+pulse(go&&motion)+'/>'+head(a,q,c,10)
 }
 const marks=['初始鉸橋','月舟','懸河水車','雙穹室','迴流臺','日心']
-const hubs=['o','n','e','room','hub','end']
+const hubs=['o','n','e','room','hub','end','wedgeSill']
+function homeYaw(g,mode,preview){
+ // Show the long west bridge along the tall axis so the gate sockets spread out.
+ if(mode===0&&g.at==='hub'&&g.s.link&&!preview)return g.cy
+ if(mode===0&&g.at==='wedgeSill'&&!preview)return -1.48
+ return mode===2?.22:-.53
+}
 export function mapState(g,mode=0,selected=null,preview=null){
- return {mode,region:zones[g.at],selected,preview,tracking:false,yaw:mode===2?.22:-.53,pitch:mode===2?.82:.63,zoom:1,dx:0,dy:0,floor:0,focus:null,pan:false,pivot:null,buttons:[],points:[]}
+ return {mode,region:zones[g.at],selected,preview,tracking:false,yaw:homeYaw(g,mode,preview),pitch:mode===2?.82:.63,zoom:1,dx:0,dy:0,floor:0,focus:null,pan:false,pivot:null,buttons:[],points:[]}
 }
 function miniature(p,project,scale,lit,device,local,special,selected,id){
  // 實際世界座標中的八角平台、橋面與代表性地標，沿當地重力向下擠出。
@@ -85,7 +93,8 @@ function miniature(p,project,scale,lit,device,local,special,selected,id){
    html+=line(a(0,.11,side*2),a(0,.11,side*5.6),gold,1.4)
   }
  }
- if(special>=0){
+ if(id==='wedgeSill')html+=wedgeMark(a,lit,{line,poly,ring,gold,ice,dim,ink})
+ else if(special>=0){
   const themes=[gold,ice,'#a4dcc1','#c3a9e6','#efab79','#ffe99b'],tone=lit?themes[special]:dim
   const circle=(r,h,z,slant)=>Array.from({length:24},(_,i)=>a(r*sin(i*tau/24),h+r*cos(i*tau/24)*cos(slant),z+r*cos(i*tau/24)*sin(slant)))
   if(special===0||special===1||special===2||special===5){
@@ -129,8 +138,8 @@ export function mapView(g,state,W,H,safe=[0,0,0,0]){
  const low=short?headY+54:headY+105,high=bottom-(short?56:mobile?157:130),vw=right-left-(short?155:mobile?42:136),vh=high-low
  let cx=(left+right)/2-(mobile?12:0),cy=(low+high)/2
  let rot=([x,y,z])=>{
-  if(g.s.small&&mode===0&&!preview){
-   const r=g.p.room.r*hp,u=x*cos(r)+y*sin(r)
+  if((g.s.small||g.at==='hub'&&g.s.link)&&mode===0&&!preview){
+   const r=g.p[g.s.small?'room':g.at].r*hp,u=x*cos(r)+y*sin(r)
    y=y*cos(r)-x*sin(r)
    x=u
   }
@@ -164,7 +173,7 @@ export function mapView(g,state,W,H,safe=[0,0,0,0]){
  for(let i=0;i<96;i++){let th=tau*i/96,d=r*.64;b+=line([cx+d*cos(th),cy+d*sin(th)],[cx+(d+(i%4?4:11))*cos(th),cy+(d+(i%4?4:11))*sin(th)],gold,1,'',.22)}
  let visible=id=>m.shown.has(id)
  if(!mech&&!preview){
-  for(let [i,j] of m.gaps)if(!world||m.known.has(i)&&m.known.has(j))b+=line(at(i),at(j),j==='pin'?'#ff917f':dim,1.7,'3 7',.66)
+  for(let [i,j] of m.gaps)if(!world||m.known.has(i)&&m.known.has(j))b+=line(at(i),at(j),j==='pin'?'#ff917f':isWedge(i)||isWedge(j)?'#ff8c7d':dim,1.7,'3 7',.66)
   for(let [i,j] of m.links){
    let a=at(i),d=at(j),live=m.reach.has(i)
    let w=clamp(scale*.77,2,14)
@@ -285,6 +294,7 @@ export function mapView(g,state,W,H,safe=[0,0,0,0]){
  body+=box(left,noteY,inner,bottom-noteY,9,ink,.94,gold,.64)
  body+=line([left+9,noteY+1],[left+35,noteY+1],gold,2.4)
  let title='',note='',act='',desc=''
+ const legend=ids.some(isWedge)?'金線可走　紅虛線未接　青菱為機關':'金線可走　灰虛線未接　青菱為機關'
  if(preview){
   const pair=([i,j])=>names[i]+'–'+names[j]
   const face=upName(preview.old[preview.id].r)+' → '+upName(preview.p[preview.id].r)
@@ -305,11 +315,11 @@ export function mapView(g,state,W,H,safe=[0,0,0,0]){
  }else if(selected){
   const known=m.known.has(selected)
   title=(known?names[selected]:'尚未踏足')+' · '+(selected===g.at?'你在這裡':m.reach.has(selected)?'已接通':'尚未接通')
-  note=known&&tools[selected]||'金線可走　灰虛線未接　青菱為機關'
+  note=known&&tools[selected]||legend
   if(g.at!==selected&&known){act='focus';desc='聚焦'}
  }else{
   title='你在'+names[g.at]
-  note='金線可走　灰虛線未接　青菱為機關'
+  note=legend
  }
  let space=inner-(act?126:28),size=mobile||short?14:16,chars=Math.floor(space/size)
  const clip=(str,n)=>str.length>n?str.slice(0,n-1)+'…':str
@@ -319,12 +329,46 @@ export function mapView(g,state,W,H,safe=[0,0,0,0]){
  if(mobile&&note.length>cap)body+=txt(left+14,noteY+73,clip(note.slice(cap),cap),14,cream,'start')
  if(act)btn(act,desc,right-102,noteY+(bottom-noteY-44)/2,94,44,false,true)
  s.buttons=buttonList;s.points=points;s.labels=hit;s.known=m.known
+ // Give crowded or occluded dots a second, full-size target. Keep labels
+ // outside the tools, and reserve already-clear dots before placing them.
+ if(mode===0&&!preview){
+  const open=[],busy=[...hit,...buttonList.map(([id,x,y,w,h])=>[id,x+w/2,y+h/2,w/2,h/2])]
+  for(const [id,x,y,known] of ordered){
+   if(hit.some(a=>a[0]===id)||x<0||x>W)continue
+   const clear=x>=22&&x<=W-22&&y>=22&&y<=H-22&&
+    !busy.some(([,u,v,w,h])=>abs(x-u)<w+22&&abs(y-v)<h+22)&&
+    !points.some(([k,u,v])=>k!==id&&abs(x-u)<44&&abs(y-v)<44)
+   if(clear)busy.push([id,x,y,22,22])
+   else open.push([id,x,y,known])
+  }
+  for(const [id,x,y,known] of open){
+   const text=known?names[id]:'未踏足',w=Math.max(26,text.length*7+9)
+   let best,score=Infinity
+   for(let v=low+23;v<=high-22;v+=6)for(let u=left+w;u<=right-w;u+=6){
+    const d=(x-u)**2+(y-v)**2
+    if(d>=score||busy.some(([,a,b,c,h])=>abs(u-a)<c+w+2&&abs(v-b)<h+24))continue
+    best=[u,v];score=d
+   }
+   if(!best)continue
+   const [u,v]=best,c=known?gold:dim
+   const label=[id,u,v,w,22,known]
+   busy.push(label);hit.push(label)
+   body+=line([x,y],best,c,1,'',.65)+card(u,v,text,c,14)
+  }
+ }
  if(preview?.landing)body+=drawCourt(preview.landing,left+(short?59:0),low+4,Math.min(310,inner-(short?121:55)),short,true)
  return body+'</svg>'
 }
 export function chartClick(g,s,x,y){
  for(let [k,a,b,w,h] of s.buttons)if(x>=a&&x<=a+w&&y>=b&&y<=b+h)return k
  for(let [id,a,b,w,h,known] of s.labels)if(abs(a-x)<=w&&abs(b-y)<=h)return 'pin:'+id
+ // A CSS pixel grid needs full corners too. Resolve shared pixels by distance.
+ let closest=null,distance=Infinity
+ for(const [id,a,b] of s.points){
+  const dx=abs(a-x),dy=abs(b-y),d=dx*dx+dy*dy
+  if(dx<=22&&dy<=22&&d<distance){closest=id;distance=d}
+ }
+ if(closest)return 'pin:'+closest
  let first=s.points.map(([id,a,b])=>[id,hypot(x-a,y-b)]).sort((a,b)=>a[1]-b[1])[0]
  return first&&first[1]<Math.max(22,s.scale*2.5)?'pin:'+first[0]:null
 }
@@ -335,11 +379,11 @@ export function chartAction(g,s,id){
  if(id.startsWith('mode')){
   Object.assign(s,mapState(g,+id.slice(4)));return
  }
- if(id==='home'){reset();s.pan=false;s.pitch=s.mode===2?.82:.63;s.yaw=s.mode===2?.22:-.53}
+ if(id==='home'){reset();s.pan=false;s.pitch=s.mode===2?.82:.63;s.yaw=homeYaw(g,s.mode,s.preview)}
  if(id==='plus'||id==='minus')s.zoom=clamp(s.zoom*(id==='plus'?1.3:1/1.3),.42,8)
  if(id==='floor'){s.pivot=null;s.floor=s.floor>=.5?0:1}
  if(id==='pan')s.pan=!s.pan
- if(id==='region'){reset();s.region=(s.region+1)%6;s.selected=null}
+ if(id==='region'){reset();s.region=(s.region+1)%chartCount(g.s);s.selected=null}
  if(s.preview&&id!=='me')return
  if(id==='me'){reset();s.focus='me';s.selected=g.at;if(s.mode===1)s.region=zones[g.at];if(s.mode===2)s.zoom=1.65}
  if(id==='obj'||id==='select'){

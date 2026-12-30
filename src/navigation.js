@@ -1,4 +1,8 @@
 import {currentCourt,courts,arrows,landing} from './xuanshi.js'
+import {filterQuarry,wedgeLinks} from './wedgeMap.js'
+import {isWedge} from './wedge-zone-rules.js'
+import {wedgeHint} from './wedgeHints.js'
+import {wedgeRead} from './wedgeGuide.js'
 // 所有通路判斷來自同一份插槽定義。catalog 只用來找斷點，絕不交給碰撞或自動行走。
 import {gardenWater,modelAligned,initial,names,zones,regions,options,poses,bridges,path,area,mod,milestone,clues,ready,flow,demands,nextStep,search,vessels,measure} from './instrument.js'
 import {manual,lesson,outcome,wheelClue,purpose,pinReading} from './guide.js'
@@ -34,6 +38,10 @@ function dockCue(s,at){
 export function goal(g){
  const {s,at}=g
  let make=(id,title,note='',stage=0)=>({id,title,note,stage,region:regions[s.final?5:zones[id]]})
+ if(isWedge(at)){
+  const h=wedgeHint(s,at)
+  return make(h.id,h.title,wedgeRead(s,at))
+ }
  if(s.final)return make('end',g.won?'日心已亮':'沿天階走到日心')
  if(s.study&&s.sun)return make('o','讓配重扣住日銷','水中左右相反，逆齒會再反一次。')
  if(s.sun)return make('o','到初始鉸橋按「轉動初日」')
@@ -77,6 +85,7 @@ export function goal(g){
  if(!s.water)return make('p','到取水口取水',zones[at]===1?wheelClue(s,at):'')
  if(s.study&&s.water===1&&at==='u'&&s.wheel===3)return make('u','讓水落進下方的空心軸')
  if(s.water===1)return make('j','把水送進空心軸',wheelClue(s,at))
+ if(at==='t'&&s.lift===2&&!s.tank)return make('g','沿金線走到分水盤')
  if(!s.tank&&s.valve&&['g','m','r','f','s','e'].includes(at))
   return make('g','在分水盤把水引向西渠',s.slide?'水和渡槽都在北側。':'渡槽已接到蓄水池，水還流向北渠。')
  if(!s.tank)return make('r','把水引到西渠，存進蓄水池')
@@ -100,6 +109,7 @@ export function observation(s){
 }
 export function hints(g){
  let {s,at}=g,ob=goal(g),step
+ if(isWedge(at))return wedgeHint(s,at)
  if(s.final)return {id:'end',lines:['最後的光在長橋上方。','橋升起後，側廊已經成為天階。','前往日心。','沿著天階走到盡頭。']}
  // The rehearsal ends at the far dock, even if the main puzzle now
  // recommends operating a different mechanism. This is a walking hint.
@@ -199,7 +209,7 @@ export function relationships(g){
   rel.push(['l','o',s.gear?'雙輪咬合 · 倒弦':'雙輪分離 · 左弦',true])
   rel.push(['v','l','雙弦橋',!!s.duet])
  }
- return rel
+ return rel.concat(wedgeLinks(g))
 }
 // The skylight has two independent sockets. Derive the visible reason
 // from the live state, never from a remembered hint or the last action.
@@ -251,6 +261,7 @@ export function focusCue(g,leg,near){
   const landing=heading?leg.next:at
   return walk('走到'+names[landing],landing)
  }
+ if(isWedge(at))return leg.next?walk(leg.cue):use(wedgeRead(s,at))
  if(at==='door'){
   const gap=skylightReason(s,'door','room')||skylightReason(s,'i','door')
   if(gap)return block(gap)
@@ -286,6 +297,7 @@ function obstacle(g,a,b){
  const {s,p}=g,edge=[a,b].sort().join('/')
  const deck=currentCourt(s)
  if(deck&&[a,b].includes(deck.id))return deck.title+'的配重和出口還沒對齊'
+ if(isWedge(a)||isWedge(b))return wedgeRead(s,isWedge(a)?a:b)
  if(s.study&&edge==='b/o'&&s.claw&&!s.channel)return '倒庭壓板沒有配重'
  if(s.study&&edge==='i/k'&&!s.brace)return '水下支架未托起橋面'
  if(s.study&&edge==='out/room'&&!s.latch)return '東窗的模型卡榫還沒鬆開'
@@ -348,6 +360,7 @@ export function localModel(g,mode=0,region=zones[g.at]){
  if(s.court!==4&&s.court!==5)shown.delete('wing')
  if(s.court!==2&&s.court!==3)shown.delete('lip')
  if(!s.final&&mode!==2)shown.delete('end')
+ filterQuarry(s,shown)
  const both=([a,b])=>shown.has(a)&&shown.has(b)
  return {shown,known,reach,links:edges.filter(both),gaps:all.filter(e=>both(e)&&!has(edges,...e)&&(known.has(e[0])||known.has(e[1]))),rel:rel.filter(both)}
 }

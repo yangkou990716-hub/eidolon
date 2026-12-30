@@ -40,7 +40,7 @@ export async function engine(canvas){
  gpu.init(W,H,t,dusk,rise,update);
  info.render.calls=info.render.triangles=spots.length=0;
  values.set(cam.position.toArray(),48);values.set(pos.copy(foot).sub(cam.position).toArray(),52);
- let visible=[];
+ let visible=[],fading;
  scene.traverseVisible(m=>{
  if(m.isSprite){spots.push(m);return}
  if(!m.isMesh||!m.layers.mask||!m.geometry.attributes.tint)return;
@@ -48,7 +48,8 @@ export async function engine(canvas){
  if(frustum.intersectsObject(m)){
  let d=pos.copy(g.boundingSphere.center).applyMatrix4(mw).distanceTo(foot);
  m.userData.dist=d;
- if(m.userData.landmark||!(d>49&&g.boundingSphere.radius<14 || d>84&&g.boundingSphere.radius<26 || d>22&&g.boundingSphere.radius<1.6))visible.push(m)
+ if(m.userData.fade<.999)fading=m
+ else if(m.userData.landmark||!(d>49&&g.boundingSphere.radius<14 || d>84&&g.boundingSphere.radius<26 || d>22&&g.boundingSphere.radius<1.6))visible.push(m)
  }
  if(update&&m.layers.mask===1&&cone.intersectsObject(m)){
  values.set(mat.multiplyMatrices(sm,mw).elements,16);
@@ -66,12 +67,11 @@ export async function engine(canvas){
  let corridor=cam.userData.corridor,depth=new Float32Array(bytes,0x620000,W*H)
  let pixels=new Uint32Array(bytes,131072,W*H),layer=false
  visible.sort((a,b)=>(+!!a.userData.cut-+!!b.userData.cut)||a.userData.dist-b.userData.dist)
- for(let m of visible){
- if(corridor&&m.userData.cut&&!layer){
-  layer=true;skyFill()
+ function captureLayer(){
   if(under?.length!==pixels.length){under=new Uint32Array(W*H);underZ=new Float32Array(W*H)}
   under.set(pixels);underZ.set(depth)
  }
+ function drawMesh(m){
  let g=m.geometry,mw=m.matrixWorld;
  values.set(mat.multiplyMatrices(vp,mw).elements,0);
  values.set(mat.multiplyMatrices(sm,mw).elements,16);
@@ -79,6 +79,10 @@ export async function engine(canvas){
  values.set(mat.elements,32);
  gpu.draw(seen.get(g)??upload(g),g.attributes.position.count,g.index.count,0);
  info.render.calls++;info.render.triangles+=g.index.count/3
+ }
+ for(const m of visible){
+  if(corridor&&m.userData.cut&&!layer){layer=true;skyFill();captureLayer()}
+  drawMesh(m)
  }
  
  let f=cam.projectionMatrix.elements[5]
@@ -111,6 +115,17 @@ export async function engine(canvas){
    if(alpha>=.995){pixels[i]=under[i];continue}
    let c=pixels[i],b=under[i],k=1-alpha
    pixels[i]=0xff000000|((b&255)*alpha+(c&255)*k)|(((b>>8&255)*alpha+(c>>8&255)*k)<<8)|(((b>>16&255)*alpha+(c>>16&255)*k)<<16)
+  }
+ }
+ if(fading){
+  captureLayer()
+  drawMesh(fading)
+  const a=fading.userData.fade,b=1-a
+  for(let i=0;i<pixels.length;i++){
+   if(depth[i]<=underZ[i])continue
+   const c=pixels[i],base=under[i]
+   pixels[i]=0xff000000|((c&255)*a+(base&255)*b)|(((c>>8&255)*a+(base>>8&255)*b)<<8)|(((c>>16&255)*a+(base>>16&255)*b)<<16)
+   depth[i]=underZ[i]
   }
  }
  for(let m of spots){

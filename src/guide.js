@@ -1,4 +1,6 @@
 import {currentCourt,arrows} from './xuanshi.js'
+import {wedgeBook,wedgeJourney,wedgePurpose,wedgeResult,wedgeStories} from './wedgeGuide.js'
+import {isWedge} from './wedge-zone-rules.js'
 // Read only the current puzzle state. Photos never determine progress or routes.
 import {reflectedSlot,flow,names,bridges,ready,vessels,capacities,options} from './instrument.js'
 const compass=['南','東','北','西'],bucket=['底部','取水口','最高點','空心軸']
@@ -53,6 +55,7 @@ const open=(s,a,b)=>bridges(s).some(([i,j])=>i===a&&j===b||i===b&&j===a)
 const jug=['站上要倒水的壺，選要倒進哪一壺。','每次倒到來源空或對方滿。倒成 4、4、0 就能走上鐘橋。',jars]
 // How to use it, consequence, live readout. The list is also the discovery order.
 export const book={
+ ...wedgeBook,
  a:['沿橋上的金線走到大圓環下。','回程時，六項條件都完成才能扣上日銷，啟動最後一座橋。',s=>s.final?'天階已開':s.sun?'日銷已扣上':!s.link?'去程':ready(s)?'可扣上日銷':'還有機關沒對齊'],
  o:['站上圓環下的平台，按「翻轉」或「轉回」。','每次轉 90°。左牆能通往側廊，掛鉤後再翻到倒面，才會接上倒庭。',s=>s.final?'已升起':s.sun?'日銷已扣上':side[s.roll]+' · '+(s.claw?'已掛鉤':'未掛鉤')],
  w:['把初始鉸橋翻到左牆，沿金線走。','跟著青色菱形去牽引栓，金色雙環指向初始鉸橋。',s=>s.final?'已變成天階':s.roll===1?'接通鉸橋':'未接通鉸橋'],
@@ -66,7 +69,7 @@ export const book={
  j:['帶滿水的水斗來，走到岸上按「灌入空心軸」。','供水後，螺旋塔就能升降。',s=>water[s.water]],
  t:['站在塔上按「上升」或「下降」。','每次移動一層。底層接月舟，中層接逆齒廊，頂層接花園。',s=>tower[s.lift]+' · '+(s.water===2?'有水壓':'缺水壓')],
  d:['按「逆齒」讓兩輪反向轉，按「順齒」恢復。','改變兩輪連動和降塔捲輪的方向，也影響棲星庭入口。',s=>s.reverse?'反向':'同向'],
- g:['「水流轉向北渠」或「水流轉向西渠」只改水流。「對景接橋」移動渡槽，對準岸邊的環後放開。','西渠通往蓄水池，北渠通往水車。也可直接用「渡槽往北移」或「渡槽往南移」移槽。',s=>(s.valve?'北渠':'西渠')+(flow(s).south||flow(s).north?'通水':'沒對準')],
+ g:['「改水流」切換北渠和西渠。用「對景接橋」移動渡槽，對準岸邊的環後放開。','西渠通往蓄水池，北渠通往水車。也可直接用「渡槽往北移」或「渡槽往南移」移槽。',s=>(s.valve?'北渠':'西渠')+(flow(s).south||flow(s).north?'通水':'沒對準')],
  m:['按「渡槽往南移」或「渡槽往北移」移動渡槽。','渡槽和下方的槽底一起移動，接通不同的路。',s=>s.slide?'在北側':'在南側'],
  r:['西渠通水時，按「封存水壓」。','蓄水後可以切換水路，底閘還能用這份水壓。',s=>['尚未蓄水','已儲存水壓','水壓已釋放'][s.tank]],
  e:['把水引到北渠，讓渡槽接上北渠，再打開底閘。','水車運轉時，倒影廳能通往天窗，房屋也能旋轉。',pump],
@@ -125,12 +128,13 @@ export function outcome(s,id,a){
   const moved=n.stone!==s.stone||n.copper!==s.copper
   return result('重力 '+arrows[n.tilt],(moved?'配重滑到槽底。':'配重停在原處。')+'出口朝'+arrows[board.target[0]]+'。')
  }
+ if(isWedge(id))return result(a.label,wedgeResult(s,id,n))
  if(s.study){
   if(id==='hub'&&!s.link){
    const moved=pins.filter(([key])=>s[key]!==n[key])
    const short='翻動'+moved.map(([,name])=>name).join('、')+'銷'
    const change=moved.map(([key,name])=>name+'銷'+(n[key]?'落下':'升起')).join('，')
-   return result(short,change+'。'+(n.link?'三銷扣合，迴廊接通了。':'迴廊未接通，再拉同一條索可復原。'))
+   return result(short,change+'。'+(n.link?'三銷扣合，迴廊接通了。西邊的金線通往楔岩索廊。':'迴廊未接通，再拉同一條索可復原。'))
   }
   if(id==='c'&&n.claw)return result('接上銅鏈','倒庭已連到菱形壓板。回橋觀察配重會掉在哪裡。',[['c','o'],['o','b']])
   if(id==='o'&&s.sun&&a.label==='試放配重'){
@@ -206,6 +210,7 @@ export function lastAction(g){
 }
 
 export const stories={
+ ...wedgeStories,
     o:'橋身共有三個停點。',w:'石壁上刻著另一座庭院的輪廓。',c:'牽引栓通向橋下那條軌道。',b:'上方的石廊，如今懸在你的腳下。',
     y:'八刻水，兩口鐘。將水分成相等的兩份。',cup5:'滿則止，空亦止。三座浮鐘跟著水位升降。',v:'南端接長橋，西邊的空廊仍在等待。',n:'月舟能沿環公轉，也能繞自己的軸翻面。',l:'銅鏈繃緊時，水斗會追隨月舟。',u:'一邊是泉口，另一邊是空心軸。',t:'塔身每升一層，出口就轉過一個直角。',d:'逆齒也牽著花園西側的舊吊索。',
     g:'一座渡槽，兩條河床。',r:'合上蓄池，水離開後，壓力仍在。',i:'橋下的底閘比這裡更低。',k:'對岸那圈水痕，低了整整一層。',bolt:'配重的另一端，正繫在你腳下。',door:'北渠的水輪正推動整座房屋。',room:'一面朝內，一面朝外。牆上有兩個不同的開口。',key:'直索向內進給，交叉索向外進給。另一端牽著天井。',out:'那扇窗外，就是你走過的星儀。',
@@ -215,6 +220,7 @@ export const stories={
 // Field identifications are safe to read before a visit. No routes,
 // button sequences or story text belong in these descriptions.
 export const purpose={
+ ...wedgePurpose,
  a:'旅人每晚在這座長橋上，等對岸的燈火。',o:'會翻面的橋。橋一轉，牆也能變成地板。',w:'貼著牆轉彎的石廊。',c:'把銅鏈掛上橋軸的栓扣。',b:'懸在長橋背面的庭院。',v:'倒庭盡頭的月舟渡口。',
  n:'載你換岸的平台。翻舟只改變腳下的正反面。',l:'控制月舟和水斗輪是否一起轉。',u:'用水斗把水從一岸運到另一岸。',p:'替水斗裝水的泉口。',j:'把水壓送進螺旋塔的空心管。',t:'靠水壓升降，連接不同樓層。',d:'改變兩輪傳動的方向。',
  g:'分別控制水流方向和渡槽位置。',s:'花園裡的水源。',f:'花園北側的水道，供水給水車。',m:'能移動的水橋，橋下還有一層槽底。',r:'把西渠的水壓存起來。',e:'靠北渠水流轉動的大輪。',h:'連接花園上下兩面的翻橋。',i:'花園下方映著水光的長廳。',k:'渡槽下的平台，虹吸能把水吸進來，讓平台下沉。',x:'花園下方的水門。打開後，北渠的水才能推動水車。',z:'西邊藏著星光的小庭院。',
@@ -242,6 +248,6 @@ export function journey(g){
   s.hook||s.shutter||reached('door','room','key','bolt')?4:
   s.tank||reached('g','f','s','m','e','h','i','k','x','r')?3:
   s.water||s.lift||reached('n','l','u','j','p','t','d')?2:reached('b','v')?1:0
- return discoveries.slice(0,last+1).reverse().map(([id,title,text,reason])=>({id,title,text,reason}))
+ return wedgeJourney(g,discoveries.slice(0,last+1).reverse().map(([id,title,text,reason])=>({id,title,text,reason})))
 }
 export const discovery=id=>discoveries.find(row=>row[0]===id)?.[2]

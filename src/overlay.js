@@ -62,7 +62,7 @@ function drive(A,B,gap,reduced,t){
  }else svg+=line(at(.43),at(.57),ice,2,'3 6')+ring(...at(reduced?.5:(t*.64)%1),5,cream,1.7,ice)
  return svg+seal(A)+seal(B)+'</g>'
 }
-export function dial(g,W,H,mobile,status,caption,actions,labels,press,margin=[0,0,0,0],blocked=false){
+export function dial(g,W,H,mobile,status,caption,actions,labels,press,margin=[0,0,0,0],blocked=false,resting=false){
  const simple=compactHUD(g)
  const low=H<510,p=narrowHUD(W,H),m=g.prefs.mode,ob=goal(g),watch=g.observe,pr=g.preview
  const left=max(p?14:low?16:28,margin[3]+6),right=W-max(p?11:low?16:28,margin[1]+6)
@@ -82,15 +82,18 @@ export function dial(g,W,H,mobile,status,caption,actions,labels,press,margin=[0,
  // Explicit blocking reasons replace the ordinary cue. Keep instructions
  // following the first sentence for the optional detailed view.
  const cue=simple?(blocked&&caption?{kind:'blocked',label:caption.split('。')[0]}:focusCue(g,leg,near)):null
+ const reading=z===6&&near&&!watch&&!g.survey&&!pr?status:''
+ const extraReading=reading&&reading!==cue?.label
  const aim=leg&&!watch&&(!cue||cue.kind==='walk')?bearing(g,cue?.target||leg.target):null
  const inspectMill=watch&&(['e','door'].includes(g.inspect||at)||(g.inspect||at)==='i'&&(!g.s.study||g.s.gate))
  const millGap=inspectMill&&skylightReason(g.s,'i','door')
  const showWheels=near&&guided&&!ob.stage&&!watch&&!g.survey&&!g.anim&&!g.ending&&['n','l','u','p','j','d'].includes(at)
  const rack=currentCourt(g.s)?.id===at&&atLanding(g)&&!g.anim&&!g.survey&&!watch
+ const courtPuzzle=rack&&['fork','wing','well','wick'].includes(at)&&actions.some(a=>a.index!=null)
  const rackWidth=low?min(326,Math.max(218,W*.5-left-42)):min(326,right-left)
  const instrument=rack?drawCourt(pr?.landing||g.s,left,y+(low?99:106),rackWidth,low,!!pr?.landing):
   near&&(!simple||guided||at==='room'&&!g.s.small||at==='o'&&g.s.sun)&&g.s.study&&!g.anim&&!g.ending&&!g.survey&&!watch&&readout(pr?.next||g.s,g.prefs.reduce&&at==='c'&&g.s.claw?'o':at,left,y+(low?99:106),min(320,right-left),g.city.workshop.observatory,!!pr?.next)
- const align=!!g.s.link&&!g.s.final&&!g.anim&&!g.ending
+ const align=z!==6&&!!g.s.link&&!g.s.final&&!g.anim&&!g.ending
  const recent=(g.result?.id!=='c'||at==='c')&&(!simple||near&&g.result?.id===at)&&!pr&&!watch&&!g.anim&&!g.ending&&g.result&&g.time-g.result.started<7?g.result:null
  const reach=area(g.edges,g.at)
  const V=put(vec(g.pos)),reduced=g.prefs.reduce
@@ -103,6 +106,74 @@ export function dial(g,W,H,mobile,status,caption,actions,labels,press,margin=[0,
   return '<polyline points="'+points.map(pt).join(' ')+'" fill="none" stroke="'+c+'" stroke-width="2.2" opacity=".95"/>'
  }
  let o='<svg xmlns="http://www.w3.org/2000/svg" width="'+W+'" height="'+H+'" viewBox="0 0 '+W+' '+H+'"><defs><linearGradient id="haze" x1="0" y1="0" x2="0" y2="1"><stop stop-color="#041321" stop-opacity=".92"/><stop offset=".64" stop-color="#061522" stop-opacity=".57"/><stop offset="1" stop-color="#08131e" stop-opacity="0"/></linearGradient></defs>'
+ // Four actions must leave the rear exit visible beside the joystick.
+ let count=actions.length,bar=p?min(W-128,270):mobile?min(right-left-198,simple&&count>=4?452:520):min(W-240,670)
+ let rows=p&&count>=3?2:1,cols=Math.ceil(count/rows)||1
+ const single=p&&count===1?clamp(actions[0].label.length*15+20,126,192):192
+ let width=min(count===1?single:count>=3?135:161,Math.floor((bar-(cols-1)*7)/cols)),height=p?47:low?44:52
+ let start=mobile?right-(width+7)*cols+7:W*.5-((width+7)*cols-7)*.5
+ function drawActions(){
+ for(let [j,a] of actions.entries()){
+  let x=start+(width+7)*(j%cols),Y=bottom-(rows-Math.floor(j/cols))*(height+6)+6
+  let active=press===j,bright=guided&&!a.blocked&&a.index!==undefined&&a.index===ob.index&&!g.route.length
+  if(!bright&&!a.blocked&&!a.quiet&&!intro(g)&&actions.filter(a=>!a.blocked).length===1)bright=true
+  if(at==='t'&&g.s.lift===2&&ob.id==='g')bright=false
+  let c=bright?ink:a.blocked?'#b7c3ca':cream
+  o+='<g data-primary="'+bright+'">'
+  o+=box(x,Y,width,height,12,bright?gold:active?'#296376':ink,.95,a.blocked?dim:gold,a.blocked?.2:.54)
+  if(bright)o+=symbol(x+10,Y+10,ink,4)
+  if(a.blocked)o+=ring(x+10,Y+10,5,dim,1.4)+line([x+7,Y+13],[x+13,Y+7],dim,1.6)
+  if(active)o+=box(x+3,Y+3,width-6,height-6,9,'none',0,bright?ink:ice,1)
+  let extra=a.key&&!mobile?16:0
+  if(extra){o+=ring(x+23,Y+height/2,13,bright?ink:gold,1)+txt(x+23,Y+height/2+5,a.key,15,c)}
+  const X=x+width/2+extra
+  o+=txt(X,Y+height/2+6,a.label,min(p||low?15:17,Math.floor((width-extra*2-5)/a.label.length)),c)
+  o+='</g>'
+  safe('act'+j,x,Y,width,height)
+ }
+ }
+ if(g.mapTarget&&!pr&&!g.anim&&!g.ending){
+  const next=path(g.edges,at,g.mapTarget)?.[1]
+  if(next){
+   const start=v(...vec(g.p[at])),dir=v(...vec(g.p[next])).sub(start).normalize()
+   start.add(v(0,.3,0).applyQuaternion(g.frame()))
+   const A=put(start.clone().addScaledVector(dir,2.8).toArray())
+   const B=put(start.clone().addScaledVector(dir,7).toArray())
+   let point=B
+   o+='<g data-map-direction="'+g.mapTarget+'">'
+   if(Math.abs(A[2])<1&&Math.abs(B[2])<1){
+    const tip=[clamp(B[0],left+10,right-10),clamp(B[1],y+158,bottom-110)]
+    o+=line(A,tip,ink,7,'',.92)+line(A,tip,ice,3)+head(A,tip,ice,13)
+   }else{
+    const route=bearing(g,next)
+    const mark=route.x<-.16?'‹':route.x>.16?'›':'↓'
+    point=[W/2+route.x*(W/2-45),clamp(V[1]+route.y*74,y+176,bottom-135)]
+    o+=txt(point[0],point[1]+15,mark,23,ice)
+   }
+   o+=card(clamp(point[0],left+44,right-44),clamp(point[1]-20,y+150,bottom-136),names[g.mapTarget],ice,14)+'</g>'
+  }
+ }
+ if(resting){
+  const x=right-22,Y=y+21
+  if(courtPuzzle){
+   const cx=x-48
+   o+=drawCourt(g.s,left,y+44,right-left,low,false,45)
+   o+=txt(left+12,y+26,names[at],16,gold,'start')
+   o+=ring(cx,Y,21,'#9aa6a7',1.1,ink,.92)+txt(cx,Y+8,'?',24,cream)
+   safe('help',cx-22,Y-22,44,44)
+  }
+  if(z===6){
+   const width=right-left
+   o+=box(left,y-1,width,44,10,ink,.94,gold,.54)
+   o+=txt(left+12,y+16,names[at],13,gold,'start')
+   o+=txt(left+12,y+35,status,min(15,Math.floor((width-60)/status.length)),cream,'start')
+  }
+  o+=ring(x,Y,21,'#9aa6a7',1.1,ink,.92)
+  for(const dx of [-4,4])o+=line([x+dx,Y-7],[x+dx,Y+7],cream,2.5)
+  safe('pause',x-22,Y-22,44,44)
+  drawActions()
+  return {svg:o+'</svg>',boxes}
+ }
  const top=put(vec(g.pos,...v(0,2.18,0).applyQuaternion(g.frame()).toArray()))
  const avoid=clamp(Math.hypot(top[0]-V[0],top[1]-V[1]),22,H*.25)
  o+='<defs><mask id="traveller"><rect width="100%" height="100%" fill="#fff"/><ellipse cx="'+V[0]+'" cy="'+(V[1]-avoid*.5)+'" rx="'+(avoid*.43)+'" ry="'+(avoid*.71)+'" fill="black"/></mask></defs><g mask="url(#traveller)">'
@@ -226,11 +297,22 @@ export function dial(g,W,H,mobile,status,caption,actions,labels,press,margin=[0,
   }
  }
  o+='</g>'
+ if(at==='wedgeSill'&&!pr&&!g.anim&&g.result?.id===at&&g.time-g.result.started<2.6){
+  for(const [i,p] of g.city.wedgeGate.witnessPoints().entries()){
+   const point=put(p.toArray())
+   if(!visible(point))continue
+   const [x,y]=point
+   o+='<g data-wedge-outline="'+i+'">'
+   o+=i?ring(x,y,7,ink,3)+ring(x,y,7,ice,1.7):
+    box(x-8,y-4,16,8,2,'none',0,ink,1)+box(x-7,y-3,14,6,2,'none',0,ice,1)
+   o+='</g>'
+  }
+ }
  if(g.survey&&!pr&&!watch&&!g.anim&&!g.ending)o+=ring(V[0],V[1],15,ink,4)+ring(V[0],V[1],15,ice,2)
  o+=box(0,0,W,low?121:p?127:184,0,'url(#haze)')
  const clock=g.s.water===2&&(sidePath.includes(at)||at==='y')
  const buttons=p?['map']:['undo','overview','map'],gap=p?48:53
- if(!simple||clock)buttons.push('help')
+ if(!simple||clock||courtPuzzle)buttons.push('help')
  else safe('help',-120,-80,44,44)
  buttons.push('pause')
  const edge=right-(buttons.length-1)*gap-44
@@ -253,8 +335,9 @@ export function dial(g,W,H,mobile,status,caption,actions,labels,press,margin=[0,
  }
  if(p)for(let key of ['undo','overview'])safe(key,-120,-80,44,44)
  if(!g.anim&&!g.ending){
-  const cueWidth=p&&cue&&!inspectMill?clamp(112+cue.label.length*16,216,326):340
-  const cy=y+50,h=low||p?45:51,bw=68,w=simple?min(cueWidth,right-left-(!p&&recent?99:0)):min(p?310:326,right-left-bw-6-(!p&&recent?98:0))
+  const cueLength=Math.max(cue?.label.length||0,reading.length)
+  const cueWidth=p&&cue&&!inspectMill?clamp(112+cueLength*16,216,326):340
+  const cy=y+50,cardHeight=low||p?45:51,h=cardHeight+(extraReading?20:0),bw=68,w=simple?min(cueWidth,right-left-(!p&&recent?99:0)):min(p?310:326,right-left-bw-6-(!p&&recent?98:0))
   let content=guided?ob.title:'查看任務',size=min(low||p?15:17,Math.floor((w-48)/content.length))
   const concise=guided&&!ob.stage&&leg&&!g.survey
   const name=ob.stage?'新手任務 '+ob.stage+' / 7':g.rehearsal&&g.s.duet&&!g.memories.includes('duet')?'雙弦合鳴':showWheels?'長期目標':'目前任務'
@@ -264,7 +347,7 @@ export function dial(g,W,H,mobile,status,caption,actions,labels,press,margin=[0,
   o+='<g data-focus="'+(cue?.kind||'detail')+'">'
   o+=box(left,cy,w,h,9,ink,.94,tint,.64)
   o+=line([left+9,cy+1],[left+35,cy+1],tint,2.4)
-  const x=left+22,Y=cy+h/2
+  const x=left+22,Y=cy+cardHeight/2
   if(inspectMill){
    // The camera may not fit both stations. Keep the pair inside the
    // existing card even when a station is off screen or motion is reduced.
@@ -281,7 +364,8 @@ export function dial(g,W,H,mobile,status,caption,actions,labels,press,margin=[0,
    if(cue){
     const limit=Math.max(7,Math.floor((w-108)/14))
     const label=cut(cue.label,limit*2)
-    if(label.length<=limit)o+=txt(left+45,Y+5,label,min(16,Math.floor((w-108)/label.length)),cream,'start')
+    if(reading===cue.label)o+=txt(left+45,Y+5,reading,min(16,Math.floor((w-108)/reading.length)),cream,'start')
+    else if(label.length<=limit)o+=txt(left+45,Y+5,label,min(16,Math.floor((w-108)/label.length)),cream,'start')
     else{
      let split=Math.ceil(label.length/2)
      while(split<limit&&'，。！？、」） ·'.includes(label[split]))split++
@@ -292,8 +376,9 @@ export function dial(g,W,H,mobile,status,caption,actions,labels,press,margin=[0,
    }else if(concise){
     const label=leg.next||showWheels?info:content
     o+=txt(left+46,Y+5,label,min(16,Math.floor((w-59)/label.length)),cream,'start')+txt(left+w-12,Y+5,'›',17,gold)
-   }else o+=txt(left+44,cy+(low?16:19),info,min(13,Math.floor((w-48)/info.length)),ice,'start')+txt(left+44,cy+h-7,content,size,cream,'start')
+   }else o+=txt(left+44,cy+(low?16:19),info,min(13,Math.floor((w-48)/info.length)),ice,'start')+txt(left+44,cy+cardHeight-7,content,size,cream,'start')
   }
+  if(extraReading)o+=txt(left+14,cy+h-8,reading,min(15,Math.floor((w-28)/reading.length)),ice,'start')
   o+='</g>'
   safe('track',left,cy,w,h)
   const bx=left+w+6
@@ -316,17 +401,11 @@ export function dial(g,W,H,mobile,status,caption,actions,labels,press,margin=[0,
    const top=cy+h+5+(align?48:0),width=min(326,right-left)
    o+=wheelPanel(left,top,width,pr?.next||g.s,pr||recent,at,!!g.dialDrag)
    if(['n','u','l','d'].includes(at)&&!g.route.length)safe('wheelPad',left,top,width,56)
-  }else if(!simple&&!inspectMill&&!align&&!low&&!pr&&(watch||!ob.stage&&m!==2&&(zones[at]>0||m===0))){
+  }else if(!reading&&!simple&&!inspectMill&&!align&&!low&&!pr&&(watch||!ob.stage&&m!==2&&(zones[at]>0||m===0))){
    const info=watch?(tools[g.inspect||at]||'金線可走，青菱可操作，灰線尚未接通。'):status.split('\n')[0]
    o+=txt(left,y+122,cut(info,Math.floor((right-left)/14)),14,watch?ice:cream,'start')
   }
  }else for(const id of ['track','guidebook'])safe(id,-140,-80,44,44)
- // Four actions must leave the rear exit visible beside the joystick.
- let count=actions.length,bar=p?min(W-128,270):mobile?min(right-left-198,simple&&count>=4?452:520):min(W-240,670)
- let rows=p&&count>=3?2:1,cols=Math.ceil(count/rows)||1
- const single=p&&count===1?clamp(max(actions[0].label.length*15,(actions[0].short||'').length*13)+20,126,192):192
- let width=min(count===1?single:count>=3?135:161,Math.floor((bar-(cols-1)*7)/cols)),height=p?47:low?44:52
- let start=mobile?right-(width+7)*cols+7:W*.5-((width+7)*cols-7)*.5
  let obsX=mobile&&!p?left+115:mobile?right-76:left,obsY=mobile&&p?bottom-rows*(height+7)-47:bottom-45
  // On a short portrait screen a two-row dock leaves no room below the
  // traveller. Show the wheel result immediately under the scales instead.
@@ -353,12 +432,23 @@ export function dial(g,W,H,mobile,status,caption,actions,labels,press,margin=[0,
  if(!caption&&!g.survey&&!g.route.length&&!g.count&&!g.s.roll&&!g.anim&&!watch&&!pr&&!g.offer&&!g.rehearsal&&['a','o'].includes(at)&&!g.visited.includes('w')){
   text=opening+(at==='a'&&guided?(mobile?'推左下搖桿走路。':'用方向鍵走路。'):'')
  }
+ const captionFont=p||low?14:16
+ const capacity=Math.max(12,Math.floor((beside?W/2-85:right-left-34)/captionFont))
+ const captionLines=[]
+ // Keep instructions intact at phone widths, including the final verb.
+ for(let from=0;from<text.length;){
+  let to=Math.min(text.length,from+capacity)
+  if(to<text.length&&'，。！？、」）'.includes(text[to]))to--
+  captionLines.push(text.slice(from,to))
+  from=to
+ }
+ const captionHeight=37+Math.max(0,captionLines.length-1)*21
  let occupied=[[V[0],V[1]-27,p?41:45,58]]
  // Keep non-interactive portrait narration by the objective, off the return path.
  // Leave offers, previews and the short-screen wheel layout in their own slots.
- const noteTop=y+101+(rack?128:instrument?68:showWheels?56:!simple?36:0)+(align?48:0)
- const above=p&&text&&!pr&&!watch&&!g.offer&&!underScales&&noteTop+70<Math.min(top[1],V[1])
- if(above)occupied.push([W/2,noteTop+29,W/2,29])
+ const noteTop=y+101+(extraReading?20:0)+(rack?128:instrument?68:showWheels?56:!simple?36:0)+(align?48:0)
+ const above=p&&text&&!pr&&!watch&&!g.offer&&!underScales&&noteTop+captionHeight+12<Math.min(top[1],V[1])
+ if(above)occupied.push([W/2,noteTop+captionHeight/2,W/2,captionHeight/2])
  for(let [id,x,Y,label,cls] of labels){
   if(inspectMill&&id!=='e'&&id!=='door'){safe('pin_'+id,-150,-70,68,44);continue}
   const isGoal=id===aim?.next,ghost=cls.includes('ghost'),here=cls.includes('here'),device=!!options(g.s,id).length
@@ -366,7 +456,7 @@ export function dial(g,W,H,mobile,status,caption,actions,labels,press,margin=[0,
   const fork=at==='w'&&!g.s.final&&(id==='c'||id==='o')
   const c=ghost?dim:fork?(id==='o'?gold:ice):isGoal?gold:device?ice:cream
   x=clamp(x,left+w/2,right-w/2)
-  let maxY=!above&&(text||watch)&&!underScales?capY-(beside||text&&text.length>Math.floor((right-left-34)/(p||low?14:16))?72:52):mobile&&p?obsY-28:bottom-height-33
+  let maxY=!above&&(text||watch)&&!underScales?capY-(beside?72:captionHeight+15):mobile&&p?obsY-28:bottom-height-33
   let valid=false
   const offsets=g.survey?[-w/2-59,w/2+59,0]:[0,-w-4,w+4]
   for(let dx of offsets)for(let shift of [0,-47,47,-94,94]){
@@ -390,24 +480,7 @@ export function dial(g,W,H,mobile,status,caption,actions,labels,press,margin=[0,
   o+=txt(x+(device?7:0),Y+5,label,size,c)
   safe('pin_'+id,x-w/2,Y-22,w,44)
  }
- for(let [j,a] of actions.entries()){
-  let x=start+(width+7)*(j%cols),Y=bottom-(rows-Math.floor(j/cols))*(height+6)+6
-  let active=press===j,bright=guided&&!a.blocked&&a.index!==undefined&&a.index===ob.index&&!g.route.length
-  if(!bright&&!a.blocked&&!a.quiet&&!intro(g)&&actions.filter(a=>!a.blocked).length===1)bright=true
-  let c=bright?ink:a.blocked?'#b7c3ca':cream
-  o+='<g data-primary="'+bright+'">'
-  o+=box(x,Y,width,height,12,bright?gold:active?'#296376':ink,.95,a.blocked?dim:gold,a.blocked?.2:.54)
-  if(bright)o+=symbol(x+10,Y+10,ink,4)
-  if(a.blocked)o+=ring(x+10,Y+10,5,dim,1.4)+line([x+7,Y+13],[x+13,Y+7],dim,1.6)
-  if(active)o+=box(x+3,Y+3,width-6,height-6,9,'none',0,bright?ink:ice,1)
-  let extra=a.key&&!mobile?16:0
-  if(extra){o+=ring(x+23,Y+height/2,13,bright?ink:gold,1)+txt(x+23,Y+height/2+5,a.key,15,c)}
-  const X=x+width/2+extra
-  o+=txt(X,Y+height/2+(a.short?-2:6),a.label,min(p||low?15:17,Math.floor((width-extra*2-5)/a.label.length)),c)
-  if(a.short)o+=txt(X,Y+height/2+16,a.short,min(13,Math.floor((width-extra*2-6)/a.short.length)),bright?ink:a.blocked?'#ffb7a5':ice)
-  o+='</g>'
-  safe('act'+j,x,Y,width,height)
- }
+ drawActions()
  if(g.anim){
   const {socket,rack,observatory}=g.city.workshop
   if(g.s.study&&at==='o'&&g.s.sun&&['miss','final'].includes(g.anim.kind)){
@@ -437,23 +510,16 @@ export function dial(g,W,H,mobile,status,caption,actions,labels,press,margin=[0,
   // In landscape leave the centre free for the character and keep
   // captions above the single row of controls.
   const cx=beside?W*.75+7:W/2
-  let fs=p||low?14:16,n=Math.max(12,Math.floor((beside?W/2-85:right-left-34)/fs))
-  const short=cut(text,n*2)
-  let lines=Math.min(2,Math.ceil(short.length/n))
-  if(lines===2){
-   const limit=n
-   n=Math.ceil(short.length/2)
-   while(n<limit&&'，。！？、」） ·'.includes(short[n]))n++
-  }
-  let a=min(n,short.length)*fs+29
-  const baseline=above?noteTop+19+(lines-1)*21:capY
+  const width=max(...captionLines.map(line=>line.length))*captionFont+29
+  const baseline=above?noteTop+captionHeight-18:capY
+  const top=baseline+18-captionHeight
   if(g.offer&&!pr&&!watch){
    let x=W/2-131
    o+=box(x,capY-23,262,46,18,ink,.96,gold)+txt(x+77,capY+5,text,15)+txt(x+180,capY+5,'看看',15,ice)+txt(x+236,capY+5,'略過',15,dim)
    safe('ask',x+149,capY-22,61,44);safe('skip',x+211,capY-22,48,44)
   }else{
-   o+=box(cx-a/2,baseline-19-(lines-1)*21,a,37+(lines-1)*21,12,ink,.9,pr?ice:gold,.23)
-   for(let j=0;j<lines;j++)o+=txt(cx,baseline+5-(lines-1-j)*21,short.slice(j*n,(j+1)*n),fs,pr?ice:cream)
+   o+=box(cx-width/2,top,width,captionHeight,12,ink,.9,pr?ice:gold,.23)
+   for(const [i,captionLine] of captionLines.entries())o+=txt(cx,top+24+i*21,captionLine,captionFont,pr?ice:cream)
   }
  }
  if(!g.offer||pr||watch){safe('ask',-160,-60,50,44);safe('skip',-160,-60,50,44)}

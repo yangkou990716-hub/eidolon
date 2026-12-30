@@ -18,6 +18,17 @@ assert(!render(mapState(g,2)).includes('楔岩'))
 for(const [i,k] of search(s,'a',u=>u.link).list)s=options(s,i)[k].next
 g.resetTo({s,at:'hub'})
 assert(render(mapState(g,2)).includes('data-site="楔岩索廊"'))
+g.resetTo({s,at:'wedgeSill'})
+const entrance=mapState(g,0)
+render(entrance)
+const [,gateX,gateY]=entrance.points.find(([id])=>id==='wedgeSill')
+const [,hubX,hubY]=entrance.points.find(([id])=>id==='hub')
+assert(Math.abs(gateY-hubY)>2*Math.abs(gateX-hubX),'the local west bridge uses the height of the portrait map')
+const homeYaw=entrance.yaw
+entrance.yaw=0
+chartAction(g,entrance,'home')
+assert.equal(entrance.yaw,homeYaw)
+g.resetTo({s,at:'hub'})
 const region=mapState(g,1)
 for(let j=0;j<2;j++)chartAction(g,region,'region')
 assert.equal(region.region,6)

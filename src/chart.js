@@ -58,8 +58,13 @@ function ribbon(a,b,c,go=true,motion=true){
 }
 const marks=['初始鉸橋','月舟','懸河水車','雙穹室','迴流臺','日心']
 const hubs=['o','n','e','room','hub','end','wedgeSill']
+function homeYaw(g,mode,preview){
+ // Show the long west bridge along the tall axis so the gate sockets spread out.
+ if(mode===0&&g.at==='wedgeSill'&&!preview)return -1.48
+ return mode===2?.22:-.53
+}
 export function mapState(g,mode=0,selected=null,preview=null){
- return {mode,region:zones[g.at],selected,preview,tracking:false,yaw:mode===2?.22:-.53,pitch:mode===2?.82:.63,zoom:1,dx:0,dy:0,floor:0,focus:null,pan:false,pivot:null,buttons:[],points:[]}
+ return {mode,region:zones[g.at],selected,preview,tracking:false,yaw:homeYaw(g,mode,preview),pitch:mode===2?.82:.63,zoom:1,dx:0,dy:0,floor:0,focus:null,pan:false,pivot:null,buttons:[],points:[]}
 }
 function miniature(p,project,scale,lit,device,local,special,selected,id){
  // 實際世界座標中的八角平台、橋面與代表性地標，沿當地重力向下擠出。
@@ -373,7 +378,7 @@ export function chartAction(g,s,id){
  if(id.startsWith('mode')){
   Object.assign(s,mapState(g,+id.slice(4)));return
  }
- if(id==='home'){reset();s.pan=false;s.pitch=s.mode===2?.82:.63;s.yaw=s.mode===2?.22:-.53}
+ if(id==='home'){reset();s.pan=false;s.pitch=s.mode===2?.82:.63;s.yaw=homeYaw(g,s.mode,s.preview)}
  if(id==='plus'||id==='minus')s.zoom=clamp(s.zoom*(id==='plus'?1.3:1/1.3),.42,8)
  if(id==='floor'){s.pivot=null;s.floor=s.floor>=.5?0:1}
  if(id==='pan')s.pan=!s.pan

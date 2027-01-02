@@ -44,6 +44,11 @@ async function shot(name){
  g.photo(true)
  await (await compose(draw().svg)).jpeg({quality:88}).toFile(process.env.SHOTS+'/'+name+'.jpg')
 }
+function seatBridge(){
+ assert.equal($('menu').dataset.page,'fitting/i')
+ for(const choice of ['右緣','三格','試托實橋'])menuButton(choice).click()
+ assert(!ui.paused&&g.anim)
+}
 function act(label){
  const {boxes}=draw()
  const i=$('dock').children.findIndex(b=>b.textContent.includes(label))
@@ -59,7 +64,7 @@ function act(label){
   const page=$('menu').dataset.page
   if(page==='fitting/i'){
    assert.equal(label,'移動支架')
-   for(const choice of ['右緣','三格','試托實橋'])menuButton(choice).click()
+   seatBridge()
   }else{
    assert.equal(page,'fitting/room')
    assert.equal(label,'進入模型')
@@ -130,7 +135,8 @@ transfer();checkRiver(1,1);await shot('reflection')
 act('浮回水面');checkRiver(0,1);await shot('raised')
 g.undo();tick(.1);checkRiver(1,1)
 act('移動支架');act('浮回水面');checkRiver(0,0)
-tapKey('KeyE');finish();tapKey('KeyE');finish();tapKey('KeyQ');finish()
+tapKey('KeyE');finish();tapKey('KeyE')
+seatBridge();finish();tapKey('KeyQ');finish()
 checkRiver(0,1)
 for(const dest of ['k','i']){
  g.route=[dest];tick(4)

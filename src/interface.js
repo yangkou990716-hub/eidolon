@@ -594,7 +594,7 @@ function fittingMenu(kind,title){
   el('strong',targetLabels[i],'',row)
   return labels.map((label,j)=>el('span',j===value?'◇ '+label:'·',j===value?'socket':'',row))
  })
- let trial=0
+ let trial=kind==='room'?1:0
  const trialView=el('div','','fittingTarget fittingSample',panel)
  trialView.hidden=true
  const sample=el('p','','fittingTrial',panel)

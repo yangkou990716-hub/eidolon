@@ -347,13 +347,12 @@ body:not(.iii) #align{display:none}
 .iii #menu .fitting{width:min(100%,360px);display:grid;gap:10px;text-align:left}
 .iii #menu .fitting p{font-size:15px;line-height:1.5;text-wrap:pretty}
 .fittingTarget,.fittingAxes{display:grid;gap:6px}
-.fittingWitness{display:flex;align-items:center;flex-wrap:wrap;gap:5px;padding:6px 8px;background:#122c38;border-radius:6px}
-.fittingWitness strong{font-size:14px;margin-right:auto}
-.fittingWitness span{min-width:20px;text-align:center;border:1px solid transparent;border-radius:4px}
+.fittingWitness{display:grid;grid-template-columns:1fr repeat(4,clamp(42px,13vw,53px));align-items:center;gap:3px;padding:6px 8px;background:#122c38;border-radius:6px}
+.fittingWitness strong{font-size:14px}
+.fittingWitness span{font-size:14px;text-align:center;border:1px solid transparent;border-radius:4px;white-space:nowrap}
 .fittingWitness .socket{color:#ffe0a6}
 .fittingWitness .contact{color:#fff;border-color:#9df0ec;background:#205865}
 .fittingWitness .contact:not(.socket){font-weight:700}
-.fittingSample .fittingWitness span{min-width:32px}
 .fittingSample:not([hidden]){display:grid}
 .fittingAxis strong{display:block;font-size:14px;margin-bottom:3px}
 .fittingChoices{display:flex;gap:5px}

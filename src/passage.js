@@ -1,6 +1,7 @@
 import {isWedge} from './wedge-zone-rules.js'
 import {markFold,tickPartner,cancelPartner} from './partner.js'
 import {ground,locate,tread} from './support.js'
+import {currentCourt} from './xuanshi.js'
 import {preferences,intro,deltaOf,interpolate,tools,forecast} from './navigation.js'
 import {knownSignals,respond} from './signals.js'
 import {normalize} from './migration.js'
@@ -208,6 +209,8 @@ export class Passage{
   })
   if(repeat&&this.count&&!['n','l','u'].includes(i)&&['wheel','slide','leaf','pour','screw','hinge','house','lift'].includes(kind))
    time=Math.max(1.05,time*.59)
+  if(kind==='hinge'&&currentCourt(s)?.id===i&&s.court===next.court&&
+     this.stack.some(d=>d.at===i&&d.s.court===s.court))time=.92
   this.returnBend=false;this.crossing=null
   // 落空只回報本次落點，復原仍指向最近一次真正的機關變化。
   if(kind!=='miss'){

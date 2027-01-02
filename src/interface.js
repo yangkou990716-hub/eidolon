@@ -1,4 +1,5 @@
-import {courtFields} from './xuanshi.js'
+import {arrows,courtFields,currentCourt,fall} from './xuanshi.js'
+import {fittingFor,fittings,fittingResult,projectFitting} from './fitting.js'
 import {wedgeRead} from './wedgeGuide.js'
 import {wedgeSaveKeys} from './wedgeSave.js'
 import {runFrames} from './frame.js'
@@ -201,6 +202,7 @@ function arm(b,index){
  const show=()=>{
   if(down)used=true
   if(g.anim||paused||!g.prefs.preview||g.prefs.mode===2||g.route.length)return
+  if(fittingFor(g.s,g.at,index))return
   const p=forecast(g.s,g.at,index);g.preview=p;g.offer=false
   if(down){if(p.next)openMap(0,null,p);else say(p.blocked,3)}
  }
@@ -359,7 +361,17 @@ function el(tag,txt='',cls='',parent=$('menu')){
  let e=document.createElement(tag);e.textContent=txt;if(cls)e.className=cls;parent.append(e);return e
 }
 function button(txt,fn,cls='',where){let b=el('button',txt,cls,where);b.onclick=fn;return b}
-function command(i){if(!paused){cancelPress();if(g.observe)observe(false);g.command(i);changed=''}}
+function command(i){
+ if(paused)return
+ cancelPress()
+ if(g.observe)observe(false)
+ const fit=fittingFor(g.s,g.at,i)
+ if(fit&&!g.anim&&!g.ending&&!g.sight){
+  if(!atLanding(g)){say('請靠近機關中央。',2);return}
+  return menu('fitting/'+fit)
+ }
+ g.command(i);changed=''
+}
 function toggleSight(parallax=false){
  if(paused||g.anim||g.ending||g.pending)return
  release()
@@ -400,12 +412,16 @@ function refresh(){
    let b=button('',()=>{},a.blocked?'locked':'',dock)
    arm(b,i)
    el('b',acts.length===1?'ㄍ':'ㄆㄍㄑㄒ'[i],'',b);b.append(document.createTextNode(a.label))
-   b.title=a.blocked||'長按預演'
+   b.title=a.blocked||(fittingFor(g.s,id,i)?'打開對位盤':'長按預演')
    b.setAttribute('aria-disabled',String(!!a.blocked))
    const label=id==='g'?(i?'移水橋':'改水流'):a.label
    b.setAttribute('aria-label',label+'。'+b.title)
    readout.push({label,index:i,blocked:a.blocked,key:acts.length===1?'ㄍ':'ㄆㄍㄑㄒ'[i]})
   })
+  if(id==='b'&&currentCourt(g.s)?.id===id){
+   button('試落配重',()=>menu('court-trial'),'',dock)
+   readout.push({label:'試落配重'})
+  }
   if(id==='g'){
    const b=button('對景接橋',toggleSight,'',dock)
    b.setAttribute('aria-label','對景接橋，拖曳或按左右鍵對準河岸')
@@ -541,6 +557,98 @@ function survey(){
  if(g.survey)say('金線是通路，紅色斷線是缺口。拖曳環視。',3.4)
  else say('',0)
 }
+function courtTrial(title,para,go){
+ title('試落配重')
+ const read=para('','note')
+ read.setAttribute('aria-live','polite')
+ const board=el('div','','trialRack')
+ board.setAttribute('aria-hidden','true')
+ const walls=[7,21],start={stone:2,copper:-1}
+ let stone=start.stone,tilt=2
+ function draw(){
+  board.replaceChildren()
+  for(let i=0;i<25;i++)el('span',i===stone?'●':walls.includes(i)?'■':'·','',board)
+  read.textContent='重力 '+arrows[tilt]+'　'+(stone===2?'試石還在原位。':'試石沿箭頭滑到第一個擋塊或槽邊。')
+ }
+ const controls=el('div','','pairs')
+ for(const [label,dir] of [['試向左翻',1],['試向右翻',-1]]){
+  button(label,()=>{
+   tilt=(tilt+dir+4)%4
+   stone=fall({walls},start,tilt,0).stone
+   draw()
+  },'',controls)
+ }
+ draw()
+ go('回到石槽')
+}
+function fittingMenu(kind,title){
+ const fit=fittings[kind],index=kind==='i'?1:2
+ title(fit.title)
+ const panel=el('div','','fitting')
+ el('p',fit.clue,'',panel)
+ const target=el('div','','fittingTarget',panel)
+ const targetLabels=kind==='i'?['實橋缺口','承口刻數']:['實橋窗記','軌道刻數','外側窗榫']
+ const sockets=fit.target.map((value,i)=>{
+  const [,labels]=fit.axes[i]
+  const row=el('div','','fittingWitness',target)
+  el('strong',targetLabels[i],'',row)
+  return labels.map((label,j)=>el('span',j===value?'◇ '+label:'·',j===value?'socket':'',row))
+ })
+ let trial=0
+ const trialView=el('div','','fittingTarget fittingSample',panel)
+ trialView.hidden=true
+ const sample=el('p','','fittingTrial',panel)
+ sample.setAttribute('aria-live','polite')
+ button('推動試件',()=>{
+  trialView.hidden=false
+  trialView.replaceChildren()
+  const setting=kind==='i'?[trial*3,0]:[0,0,trial]
+  const [size,axis]=kind==='i'?[4,0]:[3,1]
+  const marks=kind==='i'?['水下','水面']:['模型','實橋']
+  const positions=[setting[axis],projectFitting(kind,setting)[axis]]
+  positions.forEach((position,i)=>{
+   const row=el('div','','fittingWitness',trialView)
+   el('strong',marks[i],'',row)
+   for(let j=0;j<size;j++)el('span',j===position?'●':'·',j===position?'contact':'',row)
+  })
+  sample.textContent=fit.trial[trial]+'。'+fit.trialResult[trial]
+  trial=1-trial
+ },'minor',panel)
+ const chosen=Array(fit.axes.length).fill(null),readout=el('div','','fittingAxes',panel)
+ const status=el('p','選好各項設定，就能試合一次。','fittingResult',panel)
+ status.setAttribute('aria-live','polite')
+ fit.axes.forEach(([label,labels],i)=>{
+  const group=el('div','','fittingAxis',readout)
+  group.setAttribute('role','group')
+  group.setAttribute('aria-label',label)
+  el('strong',label,'',group)
+  const row=el('div','','fittingChoices',group)
+  const buttons=labels.map((label,j)=>button(label,()=>{
+   chosen[i]=j
+   buttons.forEach((item,k)=>item.setAttribute('aria-pressed',String(j===k)))
+   for(const axis of sockets)for(const cell of axis)cell.classList.remove('contact')
+   check.disabled=chosen.includes(null)
+   status.textContent=check.disabled?'還有設定未選。':'可以試合。'
+  },'',row))
+  for(const item of buttons)item.setAttribute('aria-pressed','false')
+ })
+ const check=button(fit.test,()=>{
+  if(chosen.includes(null))return
+  const result=fittingResult(kind,chosen)
+  result.projected.forEach((value,i)=>sockets[i][value].classList.add('contact'))
+  status.textContent=result.text
+  if(!result.matches)return
+  close()
+  g.command(index);changed=''
+ },'word',panel)
+ check.disabled=true
+ const footer=el('div','','pairs',panel)
+ button('羅盤提示',()=>{
+  const back=rememberPage()
+  menu('guide',()=>{$('menu').dataset.page='fitting/'+kind;back()})
+ },'',footer)
+ button('收起對位盤',close,'',footer)
+}
 function menu(page='pause',back=null){
  if(!g.live)return
  if(sheet)closeMap()
@@ -556,6 +664,8 @@ function menu(page='pause',back=null){
  if(page!=='win')sound.pause(true)
  const z=zones[g.at],s=g.s,m=milestone(s)
  let eyebrow=txt=>el('div',txt,'caps'),title=txt=>el('h2',txt),para=(txt,cls)=>el('p',txt,cls),go=txt=>button(txt,close,'word')
+ if(page==='court-trial')return courtTrial(title,para,go)
+ if(page.startsWith('fitting/'))return fittingMenu(page.slice(8),title)
  if(extra(page,{eyebrow,title,para,go}))return
  if(page==='win'){
   eyebrow('雲上天文臺 · 第三章')

@@ -22,6 +22,7 @@
   "./wedge-zone-rules.js",
   "./wedge.js",
   "./instrument.js",
+  "./fitting.js",
   "./signals.js",
   "./wedgeGuide.js",
   "./guide.js",

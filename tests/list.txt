@@ -39,3 +39,4 @@ tests/wedge-guide.mjs
 tests/wedge-save.mjs
 tests/wedge-walk.mjs
 tests/release-playtest.mjs
+tests/observe-predict.mjs

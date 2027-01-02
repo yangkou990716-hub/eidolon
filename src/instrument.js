@@ -221,6 +221,8 @@ export function options(s,id,access=''){
  cmd(s.slide?'渡槽往南移':'渡槽往北移',{slide:1-s.slide},'slide',id!=='k'&&s.tank===1&&!s.valve&&!s.slide?'西渠還有水。先在分水盤把水引向北渠。':'')
  if(id==='k'&&s.tank===1)cmd(s.siphon?'回灌升起':'虹吸下沉',{siphon:1-s.siphon},'lift',
    s.siphon||s.slide&&s.valve?'':'虹吸管只在北渠通水時能吸入第一口水。')
+ if(id==='k'&&s.study&&s.tank===1&&!s.slide&&s.siphon&&!s.gate)
+  cmd('拉索開底閘',{gate:1,tank:2,siphon:0},'lift')
  break
  case 'r':
  if(!s.tank)cmd('封存水壓',{tank:1},'leaf',!F.south?'西渠沒有水。':'')

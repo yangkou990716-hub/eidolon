@@ -343,6 +343,30 @@ body:not(.iii) #align{display:none}
 }
 .iii #menu[data-page=guide] .on{border-left:4px solid var(--metal);color:#fff5dc}
 .iii #menu[data-page=guide]>button:last-child{background:transparent;color:var(--metal)}
+.iii #hud:has(~ #menu:is([data-page^="fitting/"],[data-page="court-trial"]):not([hidden])){opacity:0}
+.iii #menu .fitting{width:min(100%,360px);display:grid;gap:10px;text-align:left}
+.iii #menu .fitting p{font-size:15px;line-height:1.5;text-wrap:pretty}
+.fittingTarget,.fittingAxes{display:grid;gap:6px}
+.fittingWitness{display:flex;align-items:center;flex-wrap:wrap;gap:5px;padding:6px 8px;background:#122c38;border-radius:6px}
+.fittingWitness strong{font-size:14px;margin-right:auto}
+.fittingWitness span{min-width:20px;text-align:center;border:1px solid transparent;border-radius:4px}
+.fittingWitness .socket{color:#ffe0a6}
+.fittingWitness .contact{color:#fff;border-color:#9df0ec;background:#205865}
+.fittingWitness .contact:not(.socket){font-weight:700}
+.fittingSample .fittingWitness span{min-width:32px}
+.fittingSample:not([hidden]){display:grid}
+.fittingAxis strong{display:block;font-size:14px;margin-bottom:3px}
+.fittingChoices{display:flex;gap:5px}
+.iii #menu .fittingChoices button{flex:1;padding:4px;border:1px solid #7092a6;border-radius:6px;color:#fff3d9;background:#102c3b}
+.iii #menu .fittingChoices button[aria-pressed=true]{border-color:#ffdf9f;background:#325666}
+.iii #menu .fitting button.word{border:1px solid #ffdf9f;border-radius:7px}
+.iii #menu .fitting button:disabled{opacity:.57}
+.iii #menu .fitting button.minor{justify-self:start;padding-inline:9px}
+.fittingTrial:empty{display:none}
+.fittingResult{min-height:1.5em;color:#a9f3e5}
+.fitting .pairs{width:100%}
+.trialRack{display:grid;grid-template-columns:repeat(5,32px);border:1px solid #7092a6;background:#102c3b}
+.trialRack span{display:grid;place-items:center;width:32px;height:32px;border:1px solid #34596c;color:#ffe3ab}
 .iii #hud #wheelPad{touch-action:none;cursor:ew-resize}
 .iii #hud :is(#dock button,#controls button,#chapter):focus-visible{outline:3px solid #87ede3;outline-offset:2px;opacity:1;background:#081c2d;color:white}
 @media(max-height:510px){.iii #menu>h2{font-size:21px}.iii #menu>.note{font-size:14px}}

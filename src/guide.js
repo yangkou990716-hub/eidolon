@@ -106,7 +106,7 @@ export function lesson(g){
    return task(5,'o','沿金線回初始鉸橋','走到大圓環下，觀察兩條導軌。')
   if(approachingCorner)return task(5,'w','回到側廊的圓臺再轉彎','維持方向就能過彎，也可以轉向金色雙環。')
   if(at==='c'||at==='w')return task(5,'o',at==='c'?'穿過側廊，回初始鉸橋':'沿金線回初始鉸橋',s.study?'銅鏈掛好了。回橋觀察兩條導軌和壓板。':'已掛鉤。回到橋上再翻一次，倒庭才會移過來。')
-  if(s.study)return task(6,'o','讓配重落在菱形壓板','配重沿凹槽滑落，菱形壓板連到倒庭。')
+  if(s.study)return task(6,'o','找出通往倒庭的壓板','看銅鏈從哪塊壓板牽向倒庭。')
   return task(6,'o','再按「翻轉」接上倒庭','倒庭會移到橋邊，左牆的路會斷開。',1)
  }
  if(s.study&&!s.channel)return task(6,'o','觀察配重的落點','圓板沒有接橋。回到左牆才能調整導軌。')
@@ -187,6 +187,7 @@ export function outcome(s,id,a){
  case 'g':if(s.valve!==n.valve)return result('渡槽不動','水已轉向'+(n.valve?'北渠':'西渠')+'，渡槽不動。'+(flow(n).south?'蓄水池可以蓄水。':flow(n).north?pump(n)+'。':'渡槽還沒對準。'),[['g','m'],['m',n.valve?'e':'r']])
  // Moving the aqueduct from the control panel or either floor is one command.
  case 'm':case 'k':
+  if(s.gate!==n.gate)return result('拉開底閘','拉索帶動底閘，槽底升起。北渠通水後，水車就會轉。',[['k','x'],['x','e']])
   if(s.siphon!==n.siphon)return result(n.siphon?'槽底到下層':'槽底到上層',n.siphon?'上方渡槽不動。槽底已下沉，現在能移往南邊的底閘。':n.slide?'槽底已升起，接回倒影廳。':'槽底已升起，向北移就能接回倒影廳。')
   return result('水流方向不變','渡槽和槽底一起往'+(n.slide?'北':'南')+'移，水流方向不變。'+(flow(n).south?'西渠通水。':flow(n).north?'北渠通水。':'水路中斷。'),[['m','k']])
  case 'r':return result('儲存水壓','水壓已存好。現在可以改水路，去下層開底閘。',[['r','x']])

@@ -11,5 +11,5 @@ source=json.dumps(pack,ensure_ascii=False).replace('<',r'\u003c')
 page=(src/'page.html').read_text().replace('{{styles}}',style).replace('{{scripts}}',source)
 dst=Path(sys.argv[1]) if len(sys.argv)>1 else root/'dist/index.html'
 dst.parent.mkdir(exist_ok=True,parents=True)
-dst.write_text(page)
+dst.write_text(page, encoding='utf-8', newline='\n')
 print(dst, dst.stat().st_size, 'bytes,', len(files),'modules')

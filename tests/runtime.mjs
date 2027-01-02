@@ -26,6 +26,12 @@ class Node{
  getBoundingClientRect(){return {x:10,y:innerHeight-108,width:88,height:88}}
 }
 export function $(id){return nodes[id]??=new Node('div',id)}
+export function menuButton(label){
+ const find=node=>node.tagName==='BUTTON'&&node.textContent===label?node:node.children.map(find).find(Boolean)
+ const button=find($('menu'))
+ if(!button)throw Error('找不到選單按鈕 '+label)
+ return button
+}
 export function install(W=390,H=844,hash=''){
  const view=nodes.view=createCanvas(W,H),ctx=view.getContext.bind(view)
  const native=ctx('2d'); view.getContext=k=>k==='webgl2'?null:{getImageData:(...a)=>native.getImageData(...a),putImageData:(im,x,y)=>native.putImageData(new ImageData(im.data.slice(),im.width,im.height),x,y)};view.classList={toggle:()=>{}};view.style={};view.setPointerCapture=()=>{}

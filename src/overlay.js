@@ -1,6 +1,6 @@
 import {currentCourt} from './xuanshi.js'
 import {modelScale,zones,names,regions,options,area,path,demands,sidePath} from './instrument.js'
-import {goal,directions,tools,relationships,upName,intro,localModel,compactHUD,atLanding,focusCue,skylightReason,narrowHUD} from './navigation.js'
+import {goal,directions,tools,relationships,upName,intro,localModel,compactHUD,atLanding,focusCue,skylightReason,narrowHUD,workingPuzzle} from './navigation.js'
 import {drawCourt,txt,ring,box,line,poly,symbol,card,head,face,vec,ribbon,pt,ice,gold,cream,amber,ink,dim,glyph} from './chart.js'
 import {readout,sunDial} from './workshopView.js'
 import {wheels,opening} from './guide.js'
@@ -79,6 +79,7 @@ export function dial(g,W,H,mobile,status,caption,actions,labels,press,margin=[0,
  const visible=([x,y,d])=>Math.abs(d)<1&&x>=-100&&x<W+100&&y>0&&y<H
  const guided=g.prefs.track&&m!==2,leg=guided&&!g.anim&&!g.ending?directions(g):null
  const near=(!simple&&ob.stage!==5)||atLanding(g)
+ const focused=near&&workingPuzzle(g)&&!g.survey&&!watch
  // Explicit blocking reasons replace the ordinary cue. Keep instructions
  // following the first sentence for the optional detailed view.
  const cue=simple?(blocked&&caption?{kind:'blocked',label:caption.split('。')[0]}:focusCue(g,leg,near)):null
@@ -94,7 +95,7 @@ export function dial(g,W,H,mobile,status,caption,actions,labels,press,margin=[0,
  const instrument=rack?drawCourt(pr?.landing||g.s,left,y+(low?99:106),rackWidth,low,!!pr?.landing):
   near&&(!simple||guided||at==='room'&&!g.s.small||at==='o'&&g.s.sun)&&g.s.study&&!g.anim&&!g.ending&&!g.survey&&!watch&&readout(pr?.next||g.s,g.prefs.reduce&&at==='c'&&g.s.claw?'o':at,left,y+(low?99:106),min(320,right-left),g.city.workshop.observatory,!!pr?.next)
  const align=z!==6&&!!g.s.link&&!g.s.final&&!g.anim&&!g.ending
- const recent=(g.result?.id!=='c'||at==='c')&&(!simple||near&&g.result?.id===at)&&!pr&&!watch&&!g.anim&&!g.ending&&g.result&&g.time-g.result.started<7?g.result:null
+ const recent=!focused&&(g.result?.id!=='c'||at==='c')&&(!simple||near&&g.result?.id===at)&&!pr&&!watch&&!g.anim&&!g.ending&&g.result&&g.time-g.result.started<7?g.result:null
  const reach=area(g.edges,g.at)
  const V=put(vec(g.pos)),reduced=g.prefs.reduce
  const t=reduced?0:g.time,beat=round((sin(t*3.3)+1)*2)/4
@@ -115,7 +116,7 @@ export function dial(g,W,H,mobile,status,caption,actions,labels,press,margin=[0,
  function drawActions(){
  for(let [j,a] of actions.entries()){
   let x=start+(width+7)*(j%cols),Y=bottom-(rows-Math.floor(j/cols))*(height+6)+6
-  let active=press===j,bright=guided&&!a.blocked&&a.index!==undefined&&a.index===ob.index&&!g.route.length
+  let active=press===j,bright=guided&&!focused&&!a.blocked&&a.index!==undefined&&a.index===ob.index&&!g.route.length
   if(!bright&&!a.blocked&&!a.quiet&&!intro(g)&&actions.filter(a=>!a.blocked).length===1)bright=true
   if(at==='t'&&g.s.lift===2&&ob.id==='g')bright=false
   let c=bright?ink:a.blocked?'#b7c3ca':cream
@@ -420,7 +421,7 @@ export function dial(g,W,H,mobile,status,caption,actions,labels,press,margin=[0,
   o+=box(x,Y,92,h,12,'#103848',.96,ice,.72)+txt(x+46,Y+h/2+5,'查看變化 ›',15,ice)
   safe('change',x,Y,92,h)
  }else safe('change',-140,-80,92,45)
- let text=pr?pr.blocked||'預演 · '+pr.note+'　／　'+upName(pr.p[at].r):watch&&g.inspect?names[g.inspect]+' · '+(tools[g.inspect]||'這裡是通行平台。'):g.offer?'需要一點方向嗎？':caption
+ let text=pr?pr.blocked||'預演 · '+pr.note+'　／　'+upName(pr.p[at].r):watch&&g.inspect?names[g.inspect]+' · '+(tools[g.inspect]||'這裡是通行平台。'):g.offer?'需要一點方向嗎？':focused&&!blocked?'':caption
  if(!text&&!watch&&!g.survey&&!g.anim&&!g.route.length&&!rack&&guided&&intro(g))text=ob.stage===1?(mobile?'推左下搖桿走路，拖曳空白處轉頭。':'用方向鍵走路，拖曳畫面轉頭。')+(low?'':'沿金線走到大圓環下。'):ob.note
  if(!rack&&!simple&&!text&&!watch&&!g.survey&&!g.anim&&!g.route.length&&guided&&ob.note&&m===0)text=ob.note
  if(simple&&blocked)text=''

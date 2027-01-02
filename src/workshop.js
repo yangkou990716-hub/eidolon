@@ -59,6 +59,9 @@ export function buildWorkshop(root,nodes){
  basin.bake(river)
  const ring=new Batch().hoop(water,0,.17,0,1.48,.056)
   .hoop(light,0,.18,0,1.22,.031).bake(nodes.i)
+ const gatePull=new Batch().hoop(brass,1.66,.72,1.55,.25,.05,0)
+  .box(brass,1.66,.31,1.55,.07,.66,.07)
+  .box(water,1.66,.13,1.55,.43,.10,.38).bake(nodes.k)
  // East is a diamond, west a circle. Keep the markings above the water
  // even when the deck drops and the two shores no longer meet.
  const ends=new Batch().hoop(gold,1.87,.03,1.72,.35,.065,0)
@@ -115,6 +118,7 @@ export function buildWorkshop(root,nodes){
   .box(gold,.41,.501,0,.81,.014,.073)
   .hoop(gold,0,.505,0,.124,.015).bake(model)
  function update(s,id,anim){
+  gatePull.visible=!!(s.study&&s.tank===1&&!s.slide&&s.siphon&&!s.gate)
   const attaching=id==='c'&&anim?.kind==='slide'&&anim.next.claw
   relay.visible=!!(s.study&&s.roll===1&&!s.final&&['c','w','o'].includes(id)&&(attaching||s.claw))
   rack.visible=!!s.study&&!s.final&&(id==='o'||relay.visible)

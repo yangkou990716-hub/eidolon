@@ -2,6 +2,7 @@ import {currentCourt,courts,arrows,landing} from './xuanshi.js'
 import {filterQuarry,wedgeLinks} from './wedgeMap.js'
 import {isWedge} from './wedge-zone-rules.js'
 import {wedgeHint} from './wedgeHints.js'
+import {fittingFor,fittings} from './fitting.js'
 import {wedgeRead} from './wedgeGuide.js'
 // 所有通路判斷來自同一份插槽定義。catalog 只用來找斷點，絕不交給碰撞或自動行走。
 import {gardenWater,modelAligned,initial,names,zones,regions,options,poses,bridges,path,area,mod,milestone,clues,ready,flow,demands,nextStep,search,vessels,measure} from './instrument.js'
@@ -49,7 +50,7 @@ export function goal(g){
  if(deck){
   const target=deck.target[2]==null?'白石落在菱座':'白石對菱，銅石對圓'
   return make(deck.id,at===deck.id?deck.title+' · '+target:'沿金線走到'+names[deck.id],
-   '重力要朝'+arrows[deck.target[0]]+'。'+deck.hint,intro(g)?7:0)
+   '比較重力箭頭、擋塊和空著的座。',intro(g)?7:0)
  }
  if(intro(g)){
   const task=lesson(g)
@@ -67,7 +68,7 @@ export function goal(g){
  }
  if(vessels.includes(at)&&s.water===2&&(s.v8!==4||s.v5!==4))return make('y','支線 · 把八刻水平分','離開三壺即可回到主線。')
  if(!s.claw&&!s.link)return make('c','找到牽引栓，按「掛鉤」')
- if(s.study&&at==='o'&&s.claw&&!s.link&&s.roll===1)return make('o','讓配重落在菱形壓板')
+ if(s.study&&at==='o'&&s.claw&&!s.link&&s.roll===1)return make('o','找出通往倒庭的壓板')
  if(s.study&&at==='o'&&s.claw&&!s.link&&s.roll===2&&!s.channel)
   return make('o','找能壓住倒庭的凹槽','配重離開壓板後才能改道。')
  if(s.study&&at==='i'&&!s.gate){
@@ -89,7 +90,7 @@ export function goal(g){
  if(!s.tank&&s.valve&&['g','m','r','f','s','e'].includes(at))
   return make('g','在分水盤把水引向西渠',s.slide?'水和渡槽都在北側。':'渡槽已接到蓄水池，水還流向北渠。')
  if(!s.tank)return make('r','把水引到西渠，存進蓄水池')
- if(!s.gate)return make('x','打開花園下方的底閘',observation(s))
+ if(!s.gate)return make(s.study&&s.siphon&&!s.slide&&s.tank===1&&at==='k'?'k':'x','打開花園下方的底閘',observation(s))
  if(!s.link&&!flow(s).power&&zones[at]<=2)return make('e','讓北渠通水，帶動水車')
  if(!s.hook&&!s.shutter)return make('key','找到壁上曲柄，接好繩索')
  if(!s.shutter)return make('bolt','放下配重，打開東窗')
@@ -137,6 +138,8 @@ export function hints(g){
  step??=nextStep(s,at).list?.[0]||search(s,at).list?.[0]
  if(!step)return {id:at,lines:Array(4).fill('這個位置沒有可用的操作，試著復原。')}
  const [id,index]=step,a=options(s,id)[index]
+ const fit=fittings[fittingFor(s,id,index)]
+ if(fit)return {id,index,lines:[fit.clue,fit.rule,fit.direction,fit.answer]}
  if(s.study){
   if(id==='hub'&&!s.link)return {id,index,lines:[
    '三枚插銷都落下，迴廊才會接通。目前是 '+pinReading(s)+'。',
@@ -236,8 +239,12 @@ export function atLanding(g){
 }
 // A narrow phone has no permanent overview button in its top row.
 export const narrowHUD=(w,h)=>w<625&&!(h<510&&w>=540)
+export function workingPuzzle(g){
+ const {s,at}=g
+ return !!(at==='b'&&currentCourt(s)?.id===at||at==='i'&&s.study&&!s.gate||at==='room'&&s.study&&s.shutter&&!s.latch)
+}
 export function compactHUD(g){
- return !intro(g)&&!g.rehearsal&&!g.partner&&!g.s.final&&!g.ending&&!g.anim&&
+ return (!intro(g)||workingPuzzle(g))&&!g.rehearsal&&!g.partner&&!g.s.final&&!g.ending&&!g.anim&&
   !g.sight&&!g.survey&&!g.observe&&!g.preview&&!g.pending&&!g.offer
 }
 export function focusCue(g,leg,near){
@@ -249,6 +256,8 @@ export function focusCue(g,leg,near){
  if(at==='bolt'&&s.shutter&&s.hook===2)return walk('沿金線走回雙穹室','room')
  if(near&&at==='hub'&&s.study&&!s.link)return use('三銷全落接橋　'+pinReading(s))
  if(!leg)return {kind:'journal',label:'任務、圖鑑與提示'}
+ if(near&&at==='b'&&currentCourt(s)?.id===at)return use('看石槽擋塊、重力和空座')
+ if(near&&at==='k'&&s.study&&!s.gate&&s.tank===1&&!s.slide&&s.siphon)return use('槽底與底閘等高，拉索已繃緊')
  if(s.small&&modelAligned(s)){
   if(!near||at!==(s.latch?'room':'pin'))
    return s.latch?walk('沿金線向左回圓座','room'):walk('沿金線向右走到東窗內榫','pin')
@@ -279,6 +288,7 @@ export function focusCue(g,leg,near){
   if(!leg.next)return use('比較實橋和水中的橋影')
  }
  if(at==='room'&&s.small)return block(!s.shutter?'模型內 · 百葉未開，回原屋找配重':'模型內 · 東窗和橋尚未對齊')
+ if(at==='room'&&near&&modelAligned(s)&&!s.latch)return use('比對窗記、軌道與橋面')
  if(at==='g'){
   if(!s.slide&&s.valve)return use('水流向北渠，渡槽已接到蓄水池')
   if(flow(s).south)return use(s.tank?'西渠通水，蓄水池已蓄壓':'西渠通水，蓄水池可以蓄水')

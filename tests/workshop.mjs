@@ -1,5 +1,5 @@
 import assert from 'node:assert/strict'
-import {install,load,ready,$,emit,resize,compose} from './runtime.mjs'
+import {install,load,ready,$,emit,resize,compose,menuButton} from './runtime.mjs'
 import {journeyStart,gardenWater,flow,options,search,bridges,path,poses} from '../src/instrument.js'
 import {forecast,has} from '../src/navigation.js'
 import {lastAction} from '../src/guide.js'
@@ -44,6 +44,11 @@ async function shot(name){
  g.photo(true)
  await (await compose(draw().svg)).jpeg({quality:88}).toFile(process.env.SHOTS+'/'+name+'.jpg')
 }
+function seatBridge(){
+ assert.equal($('menu').dataset.page,'fitting/i')
+ for(const choice of ['右緣','三格','試托實橋'])menuButton(choice).click()
+ assert(!ui.paused&&g.anim)
+}
 function act(label){
  const {boxes}=draw()
  const i=$('dock').children.findIndex(b=>b.textContent.includes(label))
@@ -54,7 +59,20 @@ function act(label){
   const e={pointerType:'touch',isPrimary:true,pointerId:8,clientX:left+w/2,clientY:top+h/2,timeStamp:0}
   b.onpointerdown(e);b.onpointerup({...e,timeStamp:75})
  }
- b.click();finish()
+ b.click()
+ if(ui.paused){
+  const page=$('menu').dataset.page
+  if(page==='fitting/i'){
+   assert.equal(label,'移動支架')
+   seatBridge()
+  }else{
+   assert.equal(page,'fitting/room')
+   assert.equal(label,'進入模型')
+   for(const choice of ['東窗','一格','朝外','試接窗榫'])menuButton(choice).click()
+  }
+  assert(!ui.paused&&g.anim)
+ }
+ finish()
 }
 function transfer(){
  const before=structuredClone(g.snapshot()),depth=g.stack.length
@@ -117,7 +135,8 @@ transfer();checkRiver(1,1);await shot('reflection')
 act('浮回水面');checkRiver(0,1);await shot('raised')
 g.undo();tick(.1);checkRiver(1,1)
 act('移動支架');act('浮回水面');checkRiver(0,0)
-tapKey('KeyE');finish();tapKey('KeyE');finish();tapKey('KeyQ');finish()
+tapKey('KeyE');finish();tapKey('KeyE')
+seatBridge();finish();tapKey('KeyQ');finish()
 checkRiver(0,1)
 for(const dest of ['k','i']){
  g.route=[dest];tick(4)

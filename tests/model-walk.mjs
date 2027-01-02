@@ -1,5 +1,5 @@
 import assert from 'node:assert/strict'
-import {install,load,ready,$,resize} from './runtime.mjs'
+import {install,load,ready,$,resize,menuButton} from './runtime.mjs'
 import {journeyStart,options,search} from '../src/instrument.js'
 import {atLanding} from '../src/navigation.js'
 install()
@@ -38,6 +38,11 @@ function press(label,cancel=false){
  if(cancel)button.onpointermove({...e,clientX:left-1})
  button.onpointerup({...e,timeStamp:90});button.click()
  if(cancel){assert.ok(!g.pending&&!g.anim);return}
+ if(label==='進入模型'&&ui.paused){
+  assert.equal($('menu').dataset.page,'fitting/room')
+  for(const choice of ['東窗','一格','朝外','試接窗榫'])menuButton(choice).click()
+  assert.ok(!ui.paused)
+ }
  assert.ok(g.anim||g.pending)
  for(let n=0;g.anim||g.pending;n++){
   assert.ok(n<180)
